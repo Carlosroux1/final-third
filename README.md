@@ -1,12 +1,15 @@
-# Final Third 0.6
+# Final Third 0.7
 
 Live: https://final-third-football-iq.vercel.app
 
-Six club-specific tactical drills inspired by 2026/27 match analysis: Real Madrid, Barcelona, Arsenal, Manchester City, PSG, Bayern. Source links and match dates live in club-tactics.js. Synthetic formations and player routes, not exact tracking data or real player lineups. Generic engine, three options, continuous possession and three-second protected reading windows preserved.
+Independent tactical football game. Original matchday editorial visual identity, responsive pitch/control layout, three suggested outlets, three-second protected reads, automatic power, multi-pass possessions and action replay. Tactical engine uses club-specific run patterns, unique defensive marking assignments, zonal support and short-pass return runs. This is a heuristic model, not a full professional tracking simulation. Replay covers ball-flight actions, not every moment of the possession.
 
-- club-tactics.js: evidence, scenario setup, coaching objectives.
-- possession.js: movement, club-specific patterns, scoring, physics.
-- game.js: UI and daily/practice flow.
-- tests/possession.test.cjs: run node tests/possession.test.cjs.
+- index.html: semantic UI layout
+- style.css: original responsive theme
+- mark.svg: original brand mark
+- club-tactics.js: scenario catalog, existing source metadata
+- possession.js: tactical engine
+- game.js: rendering, timers, input, replay, local daily scores
+- tests/possession.test.cjs: node tests/possession.test.cjs
 
-No dependencies; serve with python3 -m http.server 8000. Daily scores stored locally by version.
+No dependencies. Serve with python3 -m http.server 8000. Daily scores are local and versioned; no server leaderboard yet.
