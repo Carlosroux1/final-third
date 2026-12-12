@@ -41,6 +41,7 @@ with sync_playwright() as pw:
                 assert page.evaluate('executed')[:2]==[9,kind]
                 if page.is_visible('#shot') and page.is_enabled('#shot'):
                     page.tap('#shot')
+                    page.tap('#driven')
                 page.wait_for_selector('#feedback')
             page.tap('#next')
         assert not errors,errors

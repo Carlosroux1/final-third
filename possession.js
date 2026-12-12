@@ -8,6 +8,8 @@
   const formations = g.FTClubTactics;
   if (!g.FTGrading && typeof require==='function') require('./grading');
   const G=g.FTGrading;
+  if(!g.FTShotPhysics&&typeof require==='function')require('./shot-physics');
+  const S=g.FTShotPhysics;
 
   function make(k, mirror = false) {
     const f = formations[k % formations.length],
@@ -225,25 +227,10 @@
       .32 * clamp(1 - room / 25, 0, 1) + displacement * .14, 0, 1);
   }
 
-  function shotPlan(s, aim) {
-    const h = holder(s),
-      keeper = s.d.find(p => p.id === 1);
-    const projected = h.y + (P.cy - h.y) * clamp((keeper.x - h.x) / (P.right - h.x), 0, 1);
-    const sign = Math.abs(keeper.y - projected) < 1e-6 ? (s.mirror ? 1 : -1) : Math.sign(projected - keeper
-      .y);
-    const chosen = aim == null ? P.cy + sign * (P.goalWidth / 2 - 4) : clamp(aim, P.goalTop + .6, P
-      .goalBottom - .6);
-    const q = quality(s),
-      range = Math.hypot(P.right - h.x, h.y - P.cy) / P.scale;
-    // Harder strikes lose accuracy. Stable placement makes replay and preview agree.
-    const pressure = clamp(1 - Math.min(...s.d.filter(d => d.id !== 1).map(d => dist(d, h))) / 25, 0, 1);
-    const drift = Math.max(0, .44 - q) * 11 + Math.max(0, range - 24) * .51 + pressure * (1.4 + range *
-      .245);
-    return {
-      q,
-      y: chosen + (Math.sign(chosen - P.cy) || sign) * drift,
-      speed: 132 + q * 32
-    };
+  function shotPlan(s, aim, type='driven') {
+    const h=holder(s),keeper=s.d.find(p=>p.id===1);
+    const pressure=clamp(1-Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,h)))/25,0,1);
+    return S.plan({origin:{x:h.x,y:h.y},goal:{x:P.right+P.ballRadius,y:P.cy},quality:quality(s),pressure,keeper,aim,mirror:s.mirror,scale:P.scale,goalWidth:P.goalWidth,type});
   }
 
   function rankOptions(s) {
@@ -484,8 +471,15 @@
     s.marks = defensiveAssignments(s, b, [press, cover]);
     for (const p of s.d) {
       if (p.id === 1) {
-        move(p, P.right - (b.x > 485 ? 24 : 14), clamp(185 + (b.y - 185) * .15, P.goalTop + 2, P
-          .goalBottom - 2), 21, dt);
+        if(!s.shotFlight){
+          const close=b.x>=P.right-20*P.scale&&Math.abs(b.y-P.cy)<P.penaltyWidth/2;
+          const isolated=dist(nearest[0],b)>4*P.scale;
+          s.keeperRush=!s.arrival&&close&&isolated&&b.x<p.x-2*P.scale;
+          if(s.keeperRush)move(p,Math.max(P.right-P.penaltyDepth+4,b.x+4),b.y,36,dt,46);
+          else move(p,P.right-(b.x>485?24:14),clamp(185+(b.y-185)*.15,P.goalTop+2,P.goalBottom-2),21,dt);
+        }else if(s.shotFlight.time>.18){
+          move(p,Math.max(P.right-P.penaltyDepth+4,Math.min(p.x,P.right-5)),b.y,28,dt,55);
+        }
         continue;
       }
       if (s.touch?.fooled===p.id && s.touch.time<.48) {
@@ -637,6 +631,8 @@
       s.tackle = close < CONTACT_RADIUS ? s.tackle + dt : Math.max(0, s.tackle - dt * 2);
       if (s.touch && close<5.5 && s.touch.time>.18) s.terminal='Tackled';
       if (s.tackle > TACKLE_TIME) s.terminal = 'Tackled';
+      const keeper=s.d.find(p=>p.id===1);
+      if(s.keeperRush&&dist(keeper,h)<6.2)s.terminal='Keeper claimed';
     }
     s.clock = Math.max(0, s.clock - dt);
     if (s.clock <= 0 && !s.terminal) s.terminal = 'Time expired';
@@ -726,7 +722,7 @@
       shot = id === 'goal',
       target = shot ? null : s.a.find(p => p.id === id);
     if (!shot && (!target || id === h.id)) throw Error('Invalid receiver');
-    if (shot) type = 'shot';
+    if (shot) type = S.types.includes(type)?type:'driven';
     if (type === 'cross' && !canCross(s,id)) throw Error('Invalid crossing position');
     const snapshot=preview?null:G.capture(state,id,type,gradingAPI());
     if (power == null) power = powerFor(s, id, type);
@@ -754,9 +750,10 @@
         outcome: 'Offside'
       }
     }
-    const strike = shot ? shotPlan(s, aim) : null;
+    const strike = shot ? shotPlan(s, aim, type) : null;
+    if(shot)s.shotFlight={time:0};
     if (shot) s.bestChance = Math.max(s.bestChance || 0, strike.q);
-    const goalY = strike?.y;
+    const goalY = strike?.end.y;
     let dest = shot ? {
       x: P.right + P.ballRadius,
       y: goalY
@@ -765,7 +762,7 @@
       y: target.y
     };
     const lob = type === 'lobThrough';
-    const speed = shot ? strike.speed : type === 'cross' ? 104 : 88 + power * .96;
+    const speed = shot ? 1 : type === 'cross' ? 104 : 88 + power * .96;
     const leadRun = lob || type === 'through' ? throughRun(s,target,origin,lob,speed) : null;
     if (leadRun) dest = leadRun.dest;
     else if (target) {
@@ -790,7 +787,7 @@
       dest.y = clamp(dest.y, P.top + 3, P.bottom - 3);
     }
     const length = Math.max(1, dist(origin, dest)),
-      duration = leadRun ? leadRun.duration : clamp(length / speed, .16, 2.4);
+      duration = shot?strike.duration:leadRun ? leadRun.duration : clamp(length / speed, .16, 2.4);
     dest = {
       x: dest.x + (dest.x - origin.x) / length * error * 1.15,
       y: dest.y + (dest.y - origin.y) / length * error * 1.15
@@ -810,16 +807,18 @@
         x: origin.x + (dest.x - origin.x) * f,
         y: origin.y + (dest.y - origin.y) * f
       };
+      if(shot){s.ball=S.position(strike,time);s.ball.y+=error*.7*(time/duration);s.shotFlight.time=time;}
       shape(s, dt, true, target?.id);
       if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,46,dt,72);
       else if (target) move(target,dest.x,dest.y,38,dt);
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
-      const height = lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
+      const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
       if (lob || type === 'cross') s.ball.height = height;
       if (type === 'loft') s.ball.height = height * .5;
-      const reach = shot ? clamp(8.5 + Math.max(0, time - .24) * 12, 8.5, 21) : 7;
-      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < (lob || type === 'cross' ? (p.id===1 ? 15 : 11) : 18) && f > .045);
+      const reach = shot ? clamp(6.5+Math.max(0,time-.18)*9,6.5,13) : 7;
+      let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach:5.5)&&
+        height<(shot?(p.id===1?2.35*P.scale:1.9*P.scale):(lob||type==='cross'?(p.id===1?15:11):18))&&f>.045);
       if (hit) {
         outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
         s.terminal = outcome
@@ -828,9 +827,10 @@
       if (!preview) frames.push(copy(s))
     }
     delete s.arrival;
+    delete s.shotFlight;
     if (!outcome) {
       if (shot) {
-        if (dest.y >= P.goalTop + P.ballRadius && dest.y <= P.goalBottom - P.ballRadius && Math.abs(error) <
+        if (dest.y >= P.goalTop + P.ballRadius && dest.y <= P.goalBottom - P.ballRadius && s.ball.height<=2.44*P.scale-P.ballRadius && Math.abs(error) <
           32) {
           outcome = 'Goal!';
           s.terminal = outcome
@@ -967,6 +967,7 @@
   }
 
   function advice(s) {
+    if(s.terminal==='Keeper claimed')return 'The keeper closed the angle. Release a pass earlier or chip over him before he reaches you.';
     if (s.terminal === 'Shot wide' && quality(s) < .3)
     return 'Get closer or cut the ball inside for a clearer angle.';
     if (s.terminal === 'Goal!' && s.objective === 'retain')
@@ -987,6 +988,7 @@
   }
   g.FTPossession = {
     quality,
+    shotPlan,
     formations,
     init,
     holder,

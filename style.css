@@ -63,3 +63,5 @@ main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font
 
 /* v0.26 guided possession. Countdown never blocks pitch selection. */
 .field-side{position:relative}.countdown{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);pointer-events:none;background:#111923e8;color:#ffd479;font-weight:800;font-size:13px;white-space:nowrap;border:1px solid #ffd479;border-radius:999px;padding:6px 12px}.goal-title{color:#ffd479;font-weight:800;margin:6px 0 2px}#objective{font-size:11px}#hint{font-size:12px}.goal-title+.tactic{margin-top:2px}
+
+#shotTypes{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:64px 56px}#shotTypes button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;font-size:14px}#shotTypes button small{font-size:11px}#shotBack{grid-column:1/-1;height:48px}#shotTypes.hide,#actions.hide{display:none!important}@media(max-width:760px) and (orientation:portrait){.playing #shotTypes{grid-row:3/5;grid-column:1;align-self:start}}

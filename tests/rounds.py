@@ -20,6 +20,7 @@ with sync_playwright() as pw:
                 names.append(page.text_content("#match"))
                 hit("#start")
                 hit("#shot")
+                hit("#driven")
                 page.wait_for_selector("#feedback")
                 assert page.text_content("#next")==("Results" if i==6 else "Next")
                 hit("#next")

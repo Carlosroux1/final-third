@@ -28,7 +28,9 @@ with sync_playwright() as pw:
         else:
             page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')",timeout=3500)
         print(w,page.locator('#pitch').bounding_box(),page.locator('#shot').bounding_box())
-        if not tight: hit('#shot')
+        if not tight:
+            hit('#shot')
+            hit('#driven')
         page.wait_for_selector('#feedback',timeout=3000)
         assert "Execution" in page.text_content("#timing")
         original=page.text_content('#match')
@@ -38,6 +40,7 @@ with sync_playwright() as pw:
         assert page.is_visible('#start')
         hit('#start')
         hit('#shot')
+        hit('#driven')
         page.wait_for_selector('#feedback')
         hit('#next')
         assert page.locator('#round').inner_text().lower()=='play 2 / 6'
