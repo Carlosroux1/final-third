@@ -1,6 +1,6 @@
 # Final Third 0.21
 
-Version 0.21 rotates the SVG group to attack upward, keeping pitch units unchanged. Teammates accelerate and adjust earlier. Pass now always stays on the ground. Loft and Lob through are independent aerial deliveries. Verified locally.
+Version 0.21 rotates the SVG group to attack upward, keeping pitch units unchanged. Teammates accelerate and adjust earlier. Pass now always stays on the ground. Loft and Lob through are independent aerial deliveries. Gameplay commit 8a05c88 is live at https://final-third-football-iq.vercel.app. Verified READY and exact production copies of all five changed application files.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units. index.html rotates the world group and game.js inverts its screen transform for taps.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
