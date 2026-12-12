@@ -1,7 +1,7 @@
 (function(g){
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),copy=s=>JSON.parse(JSON.stringify(s));
 const DECISION_SECONDS=3;
-const formations=[
+const genericFormations=[
 {name:'Build from the back',context:'Start with your center-back. Beat the first press, move through midfield and create a chance.',carrier:4,shift:-10,press:1.12,block:0,objective:'goal',score:'18′ · 0–0'},
 {name:'Break the high press',context:'The opposition pushes up aggressively. Use short combinations or switch to the opposite flank.',carrier:6,shift:0,press:1.2,block:-38,objective:'goal',score:'32′ · 0–0'},
 {name:'Unlock the low block',context:'The defenders sit deep. Move the ball across the pitch, create an overload and attack the penalty area.',carrier:8,shift:40,press:.85,block:45,objective:'goal',score:'67′ · 0–1'},
@@ -9,16 +9,24 @@ const formations=[
 {name:'Find the winner',context:'The game is level. Combine with the forwards and create a clear shooting lane.',carrier:10,shift:42,press:1,block:15,objective:'goal',score:'86′ · 1–1'},
 {name:'Play out the lead',context:'Protect the ball and complete five passes. Do not force a risky forward pass.',carrier:4,shift:-5,press:1.05,block:-10,objective:'retain',score:'90′ · 2–1'}
 ];
+const formations=g.FTClubTactics||genericFormations;
 const attack=[[1,30,185],[2,135,42],[4,115,127],[5,115,243],[3,135,328],[6,225,185],[8,280,102],[10,280,268],[7,390,45],[9,415,185],[11,390,325]];
 const defend=[[2,478,55],[4,490,132],[5,490,238],[3,478,315],[6,388,185],[8,355,95],[10,355,275],[7,245,55],[9,210,185],[11,245,315],[1,565,185]];
-function make(k,mirror=false){const f=formations[k%formations.length],y=v=>mirror?370-v:v;return {name:f.name+(mirror?' · reverse flank':''),context:f.context,score:f.score,objective:f.objective,press:f.press,block:f.block,carrier:f.carrier,clock:35,passes:0,actions:0,progress:0,initialX:0,history:[],terminal:null,tackle:0,decision:DECISION_SECONDS,ball:null,plans:[],planClock:0,lastCarrier:null,a:attack.map(([id,x,yy])=>({id,x:clamp(x+(id===1?0:f.shift),22,530),y:y(yy),homeX:clamp(x+(id===1?0:f.shift),22,530),homeY:y(yy)})),d:defend.map(([id,x,yy],j)=>({id,x:clamp(x+(id===1?0:f.block),40,565),y:y(yy),homeX:clamp(x+(id===1?0:f.block),40,565),homeY:y(yy)}))};}
+function make(k,mirror=false){const f=formations[k%formations.length],y=v=>mirror?370-v:v;const s={name:f.name+(mirror?' · reverse flank':''),context:f.context,score:f.score,club:f.club,opponent:f.opponent,pattern:f.pattern,source:f.source,date:f.date,lesson:f.lesson,mirror,objective:f.objective,press:f.press,block:f.block,carrier:f.carrier,clock:35,passes:0,actions:0,progress:0,initialX:0,history:[],terminal:null,tackle:0,decision:DECISION_SECONDS,ball:null,plans:[],planClock:0,lastCarrier:null,a:attack.map(([id,x,yy])=>({id,x:clamp(x+(id===1?0:f.shift),22,530),y:y(yy),homeX:clamp(x+(id===1?0:f.shift),22,530),homeY:y(yy)})),d:defend.map(([id,x,yy],j)=>({id,x:clamp(x+(id===1?0:f.block),40,565),y:y(yy),homeX:clamp(x+(id===1?0:f.block),40,565),homeY:y(yy)}))};for(const [id,x,yy] of f.a||[]){const p=s.a.find(q=>q.id===id);Object.assign(p,{x,y:y(yy),homeX:x,homeY:y(yy)})}for(const [id,x,yy] of f.d||[]){const p=s.d.find(q=>q.id===id);Object.assign(p,{x,y:y(yy),homeX:x,homeY:y(yy)})}return s;}
 function init(k,mirror){let s=make(k,mirror);s.initialX=holder(s).x;s.ball={x:holder(s).x,y:holder(s).y};s.plans=plan(s);s.lastCarrier=s.carrier;return s}
 function holder(s){return s.a.find(p=>p.id===s.carrier)}
 function move(p,x,y,speed,dt){const n=Math.hypot(x-p.x,y-p.y);if(n>.01){const f=Math.min(1,speed*dt/n);p.x=clamp(p.x+(x-p.x)*f,18,578);p.y=clamp(p.y+(y-p.y)*f,19,351)}}
 function offside(s,p){const line=s.d.map(d=>d.x).sort((a,b)=>b-a)[1];return p.x>300&&p.x>holder(s).x+2&&p.x>line+2}
 function plan(s){const h=holder(s),line=s.d.map(p=>p.x).sort((a,b)=>b-a)[1],near=h.y<185,wing=near?7:11,back=near?2:3,mid=near?8:10,far=near?11:7,active=[];
 function add(id,kind,x,y){let p=s.a.find(p=>p.id===id);if(!p||p===h||active.some(a=>a.id===id))return;active.push({id,kind,x:clamp(x,25,Math.min(558,line-8)),y:clamp(y,24,346)})}
-if(s.objective==='retain'){add(6,'Support',h.x-35,185);add(mid,'Support',h.x+30,near?95:275);add(back,'Wide outlet',h.x-20,near?36:334)}
+const side=s.mirror?1:-1,sy=v=>s.mirror?370-v:v;
+if(s.pattern==='counter'){add(10,'Transition link',h.x+65,sy(155));add(9,'Vertical sprint',line-8,sy(175));add(7,'Channel sprint',h.x+120,sy(45))}
+else if(s.pattern==='false9'){if(h.id!==9)add(9,'Drop between lines',Math.max(260,h.x+28),185);add(7,'Inside run',line-8,sy(95));add(11,'Opposite run',line-8,sy(285))}
+else if(s.pattern==='cross'){add(9,'Blind-side run',line-8,sy(205));add(11,'Wide delivery',h.x+70,sy(330));add(10,'Half-space support',h.x-30,sy(250))}
+else if(s.pattern==='cutback'){add(9,'Check for cutback',Math.max(385,h.x-55),185);add(11,'Byline run',line-8,sy(338));add(10,'Edge of box',h.x-65,sy(245))}
+else if(s.pattern==='rotate'){add(2,'Overlap',h.x+95,sy(35));add(7,'Rotate inside',h.x+100,sy(130));add(8,'Triangle support',h.x+42,sy(85))}
+else if(s.pattern==='overload'){add(2,'Overlap',h.x+85,sy(32));add(7,'Hold width',h.x+80,sy(55));add(8,'Half-space link',h.x+38,sy(105))}
+else if(s.objective==='retain'){add(6,'Support',h.x-35,185);add(mid,'Support',h.x+30,near?95:275);add(back,'Wide outlet',h.x-20,near?36:334)}
 else if(h.id===7||h.id===11){add(back,'Overlap',h.x+58,near?30:340);add(9,'Box run',h.x+65,185);add(mid,'Cutback',h.x-32,near?125:245)}
 else if(h.x<250){add(6,'Check to ball',h.x+45,185);add(wing,'Wide run',Math.max(h.x+110,350),near?38:332);add(mid,'Support',h.x+80,near?108:262)}
 else {add(9,'Behind the line',line-8,near?143:227);add(wing,'Channel run',h.x+65,near?42:328);add(far,'Far-post run',h.x+75,near?270:100)}
@@ -41,6 +49,6 @@ if(!outcome){if(shot){if(dest.y>=146&&dest.y<=224&&Math.abs(error)<32){outcome='
 s.history.push({from:h.id,to:id,type,power,outcome});frames.push(copy(s));return {state:s,frames,outcome};
 }
 function score(s){const win=s.objective==='retain'?s.terminal==='Possession secured':s.terminal==='Goal!';const build=Math.min(25,s.passes*5),advance=Math.min(15,Math.max(0,s.progress)/16);if(s.objective==='retain')return win?100:Math.min(80,s.passes*16);return Math.round(Math.min(100,(win?60:0)+build+advance+(s.terminal==='Saved'||s.terminal==='Shot wide'||s.terminal==='Shot blocked'?10:0)))}
-function advice(s){if(s.terminal==='Goal!'&&s.objective==='retain')return 'You scored, but the challenge was to retain possession for five passes.';if(s.terminal==='Goal!')return 'You created and finished a chance. Look for combinations that open a clear lane to goal.';if(s.terminal==='Possession secured')return 'Five completed passes protected the lead.';if(s.terminal==='Offside')return 'Release the pass before the receiver crosses the second-last defender.';if(s.terminal==='Tackled')return 'Move the ball before the nearest defender closes you down.';if(s.terminal==='Intercepted')return 'Check the entire passing lane, not just the receiver. Try a shorter combination or a lofted switch.';if(s.terminal==='Pass misplaced')return 'Match the power to the distance and use a through ball only when there is space ahead.';if(s.terminal==='Time expired')return 'Keep the ball moving and create the chance before the possession clock ends.';return 'Look for a shooting lane away from the goalkeeper and defenders.'}
+function advice(s){if(s.terminal==='Goal!'&&s.objective==='retain')return 'You scored, but the challenge was to retain possession for five passes.';if(s.terminal==='Goal!')return s.lesson||'You created and finished a chance. Look for combinations that open a clear lane to goal.';if(s.terminal==='Possession secured')return 'Five completed passes protected the lead.';if(s.terminal==='Offside')return 'Release the pass before the receiver crosses the second-last defender.';if(s.terminal==='Tackled')return 'Move the ball before the nearest defender closes you down.';if(s.terminal==='Intercepted')return 'Check the entire passing lane, not just the receiver. Try a shorter combination or a lofted switch.';if(s.terminal==='Pass misplaced')return 'Match the power to the distance and use a through ball only when there is space ahead.';if(s.terminal==='Time expired')return 'Keep the ball moving and create the chance before the possession clock ends.';return 'Look for a shooting lane away from the goalkeeper and defenders.'}
 g.FTPossession={formations,init,holder,offside,tick,kick,powerFor,score,advice,copy,plan,options,DECISION_SECONDS};
 })(globalThis);

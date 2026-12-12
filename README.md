@@ -1,13 +1,12 @@
-# Final Third 0.5
+# Final Third 0.6
 
 Live: https://final-third-football-iq.vercel.app
 
-Continuous 11v11 possession. Every reception (and initial start) grants three real-time seconds of slow-motion protected reading, with the possession clock paused. Passing early is allowed; the window ends on release. Normal interceptions apply during flight; normal pressing resumes when the window expires. Three suggested passing outlets update with the field. All teammates remain selectable. Tap a player to auto-select ground/long lofted pass; optionally select Through ball first. Shoot by tapping goal or Shoot. Off-ball run planner reacts to ball carrier and defensive line, with support, overlaps, cutbacks and channel runs. Runs are heuristic, not full professional match AI. Daily scores are versioned locally.
+Six club-specific tactical drills inspired by 2026/27 match analysis: Real Madrid, Barcelona, Arsenal, Manchester City, PSG, Bayern. Source links and match dates live in club-tactics.js. Synthetic formations and player routes, not exact tracking data or real player lineups. Generic engine, three options, continuous possession and three-second protected reading windows preserved.
 
-- index.html: interface and styles
-- possession.js: formations, runs, pass suggestions, pressing, physics and scoring
-- game.js: UI, rendering, timing and game flow
-- tests/possession.test.cjs: `node tests/possession.test.cjs`
-- vercel.json: hosting
+- club-tactics.js: evidence, scenario setup, coaching objectives.
+- possession.js: movement, club-specific patterns, scoring, physics.
+- game.js: UI and daily/practice flow.
+- tests/possession.test.cjs: run node tests/possession.test.cjs.
 
-Serve with `python3 -m http.server 8000`; no dependencies.
+No dependencies; serve with python3 -m http.server 8000. Daily scores stored locally by version.
