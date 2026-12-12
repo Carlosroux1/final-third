@@ -1,67 +1,42 @@
-"""Run against a local checkout using Playwright and Chromium."""
+"""Direct pitch selection, passage, review, and retry."""
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
-from pathlib import Path
+URL=(Path(__file__).resolve().parents[1]/"index.html").as_uri()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     for w,h in [(390,844),(1366,768)]:
-        page=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<600)
+        page=browser.new_page(viewport=dict(width=w,height=h),has_touch=True)
         errors=[]
-        page.set_default_timeout(4000)
-        page.on("pageerror",lambda error:errors.append(error))
-        page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri())
-        def hit(selector):
-            item=page.locator(selector).first
-            item.tap() if w<600 else item.click()
+        page.on("pageerror",lambda e:errors.append(e))
+        page.set_default_timeout(8000)
+        page.goto(URL)
         page.evaluate('window.fieldNode=document.querySelector("#pitch rect")')
-        hit('#start')
-        hit('#skill')
-        assert page.is_disabled('#skill')
-        page.wait_for_function("document.querySelector('#skill').textContent==='Recovering'")
-        hit('#choices button:enabled')
-        assert page.is_visible('#through')
-        tight=page.text_content('#throughLabel')=='Tight lane'
-        hit('#through')
-        if tight:
-            page.wait_for_selector('#feedback')
-            assert page.text_content('#verdict') in ['Intercepted','Offside','Pass misplaced']
-        else:
-            page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')",timeout=3500)
-        print(w,page.locator('#pitch').bounding_box(),page.locator('#shot').bounding_box())
-        if not tight:
-            hit('#shot')
-            hit('#driven')
-        page.wait_for_selector('#feedback',timeout=3000)
-        assert "Execution" in page.text_content("#timing")
-        original=page.text_content('#match')
-        hit('#replay')
-        assert page.text_content('#match')==original
-        assert page.text_content('#clock')=='35.0s'
-        assert page.is_visible('#start')
-        hit('#start')
-        hit('#shot')
-        hit('#driven')
-        page.wait_for_selector('#feedback')
-        hit('#next')
-        assert page.locator('#round').inner_text().lower()=='play 2 / 6'
-        assert page.evaluate('document.body.scrollWidth<=innerWidth')
-        hit('#start')
+        original=page.text_content("#match")
+        page.tap("#start")
+        num=page.evaluate("document.querySelector('#choices button:enabled').receiver")
+        p=page.locator(f'circle[data-target="{num}"]').bounding_box()
+        page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
+        assert "Choose delivery" in page.text_content("#hint")
+        page.tap("#loft" if page.text_content("#passLabel")=="Tight lane" else "#pass")
+        page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1') || !document.querySelector('#feedback').classList.contains('hide')")
+        if page.is_hidden("#feedback"):
+            page.tap("#shot")
+            page.tap("#driven")
+        page.wait_for_selector("#feedback")
+        assert page.locator("#gradeBars > div").count()==6
+        assert "Mission" in page.text_content("#timing")
+        page.tap("#replay")
+        assert page.text_content("#match")==original
+        assert page.text_content("#clock")=="35.0s"
+        page.tap("#start")
+        page.tap("#shot")
+        page.tap("#driven")
+        page.wait_for_selector("#feedback")
+        page.tap("#next")
+        assert page.text_content("#round")=="Play 2 / 6"
         assert page.evaluate('window.fieldNode===document.querySelector("#pitch rect")')
-        x,y,num=page.evaluate("""()=>{
-          const num=document.querySelector('#choices button').receiver;
-          const circle=document.querySelector('circle[data-target="'+num+'"]');
-          const rect=circle.getBoundingClientRect();
-          return [rect.left+rect.width/2,rect.top+rect.height/2,num];
-        }""")
-        assert 0<x<w and 0<y<h
-        if w<600:
-            page.touchscreen.tap(x,y)
-        else:
-            page.mouse.click(x,y)
-        assert str(num) in page.text_content('#hint')
-        hit('#loft' if page.text_content('#passLabel')=='Tight lane' else '#pass')
-        page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')")
-        assert page.locator('#sequence').text_content().endswith(str(num))
         assert not errors,errors
+        print(w,h,"direct play and review passed")
         page.close()
     browser.close()

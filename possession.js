@@ -564,6 +564,10 @@
     return best;
   }
 
+  function nextPhasePlans(s,receiver){
+    const p=s.a.find(a=>a.id===receiver),point=s.arrival.point;
+    return plan({...s,carrier:receiver,buildPhase:point.x<holder(s).x-18?'recycle':Math.abs(point.y-holder(s).y)>100?'switch':'progress',a:s.a.map(a=>a===p?{...a,x:point.x,y:point.y}:a)});
+  }
   function shape(s, dt, flight = false, receiver = null) {
     const h = holder(s);
     if (!flight) {
@@ -579,6 +583,7 @@
     s.planClock += dt;
     if (s.lastCarrier !== s.carrier || s.planClock > .30) {
       s.plans = plan(s);
+      if(flight&&receiver&&s.arrival)s.arrival.plans=nextPhasePlans(s,receiver);
       s.planClock = 0;
       s.lastCarrier = s.carrier
     }
@@ -598,7 +603,7 @@
         x,
         y
       } = supportShape(s, p, h, anchor, line, flight, receiver);
-      const run = s.plans.find(r => r.id === p.id);
+      const run = (flight&&receiver&&s.arrival?.plans?s.arrival.plans:s.plans).find(r => r.id === p.id);
       const widePass = flight && [7,11].includes(receiver);
       const strongSide = receiver===7 ? (s.mirror?1:-1) : (s.mirror?-1:1);
       // The next run starts on the pass, before the receiver takes a touch.
@@ -608,9 +613,10 @@
         x=line-9; y=185+strongSide*79;
       } else if (flight && s.pattern==='counter' && receiver===10 && [7,11,9].includes(p.id)) {
         x=line-5; y=185+(p.homeY-185)*.7;
-      } else if (run && !flight) {
-        x = Math.min(run.x, Math.max(b.x - 4, line - 5));
-        y = run.y
+      } else if (run && (!flight||receiver)) {
+        const weight=flight?.72:1;
+        x=x*(1-weight)+weight*Math.min(run.x,Math.max(anchor.x-4,line-5));
+        y=y*(1-weight)+weight*run.y
       } else if (flight && receiver && [2,3,6,7,8,9,10,11].includes(p.id)) {
         const {point,slots} = s.arrival;
         slots[p.id] ??= showForBall(s,point,p,{x,y},line);
@@ -813,7 +819,7 @@
       dest.y += error * .7
     }
     // Start supporting the intended receiver as soon as the pass leaves.
-    if (target) s.arrival = {point: dest, slots: {}};
+    if (target){s.arrival={point:dest,slots:{}};s.arrival.plans=nextPhasePlans(s,target.id);}
     let time = 0;
     while (time < duration && !outcome) {
       let dt = Math.min(.035, duration - time);
@@ -827,6 +833,7 @@
       shape(s, dt, true, target?.id);
       if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,48,dt,72);
       else if (target) move(target,dest.x,dest.y,38,dt);
+      if(target)s.movementTargets.push({id:target.id,x:leadRun?.goal.x??dest.x,y:leadRun?.goal.y??dest.y,kind:'Receive pass',primary:true});
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
       const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
