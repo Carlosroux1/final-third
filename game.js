@@ -433,7 +433,7 @@
         stroke: '#ffd0c8',
         'stroke-width': .8
       });
-      marker('dp'+p.id,'text',{x:p.x-11,y:p.y,transform:'rotate(90 '+(p.x-11)+' '+p.y+')','text-anchor':'middle',class:'position-tag','pointer-events':'none'},p.id+' '+p.role);
+      marker('dn'+p.id,'text',{x:p.x,y:p.y,transform:'rotate(90 '+p.x+' '+p.y+')','text-anchor':'middle','dominant-baseline':'central',class:'shirt-number',fill:'#18212b','pointer-events':'none'},p.id);
       marker('press' + p.id, 'circle', {
         ...at,
         r: r + 3,
@@ -483,17 +483,18 @@
       });
       marker('n' + p.id, 'text', {
         x: p.x,
-        y: p.y + 3.1,
+        y: p.y,
         transform: 'rotate(90 '+p.x+' '+p.y+')',
         'text-anchor': 'middle',
-        'font-weight': 800,
+        'dominant-baseline':'central',
+        class:'shirt-number',
         fill: '#18212b',
         'data-target': p.id
       }, p.id);
       const velocity=Math.hypot(p.vx||0,p.vy||0),ux=velocity?(p.vx||0)/velocity:0,uy=velocity?(p.vy||0)/velocity:0;
       const noseX=p.x+ux*(r+2),noseY=p.y+uy*(r+2);
       marker('heading'+p.id,'path',{d:'M '+(noseX-ux*3-uy*2.5)+' '+(noseY-uy*3+ux*2.5)+' L '+noseX+' '+noseY+' L '+(noseX-ux*3+uy*2.5)+' '+(noseY-uy*3-ux*2.5),fill:'none',stroke:carrier?'#54f2de':'#fff4d2','stroke-width':1.5,visibility:velocity>7&&visible?'visible':'hidden','pointer-events':'none'});
-      marker('ap'+p.id,'text',{x:p.x-11,y:p.y,transform:'rotate(90 '+(p.x-11)+' '+p.y+')','text-anchor':'middle',class:'position-tag','pointer-events':'none'},p.role);
+
       marker('ring' + p.id, 'circle', {
         ...at,
         r: r + (carrier || lost===p.id ? 4 : 2.6),
@@ -503,6 +504,12 @@
         visibility: carrier || lost===p.id || suggested.has(p.id) ? 'visible' : 'hidden',
         'pointer-events':'none'
       });
+    }
+    const all=[...q.a.map(p=>({...p,key:'a'+p.id,opponent:false})),...q.d.map(p=>({...p,key:'d'+p.id,opponent:true}))];
+    const positions=FTLabels.arrange(all,E.pitch.view,r,['a'+controlled,'a'+selected]);
+    for(const p of all){
+      const label=positions.find(z=>z.key===p.key),x=label?.x??p.x,y=label?.y??p.y;
+      marker('role'+p.key,'text',{x,y,transform:'rotate(90 '+x+' '+y+')','text-anchor':'middle','dominant-baseline':'central',class:'position-tag','pointer-events':'none',visibility:label?'visible':'hidden','data-role-for':p.key},p.role);
     }
     const ball=phase==='replay'||phase==='flight'?q.ball:displayBall(q);
     marker('shadow','circle',{cx:ball.x,cy:ball.y,r:2.5,fill:'#102622',opacity:ball.height>1?.65:0});

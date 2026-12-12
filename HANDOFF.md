@@ -97,3 +97,6 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 
 ## v0.29.8 candidate — game welcome
 - Explicit initial home explains six tactical situations, mission-based score, how to select teammates and actions, run colors, five-second opening read and paused menus. Daily and Free play enter existing briefing; daily label reflects saved progress/results. Home is available outside active play; current active restart unchanged. No gameplay/scoring changes. Browser tests updated to enter through the home screen; native browser and device checks pending.
+
+## v0.29.9 candidate — readable player labels
+- Shirt numbers centered within both sides' markers. Separate role-only tags choose collision-free positions within the visible pitch, prioritizing ball carrier and selected receiver. Hide the tag if no safe placement exists; all roles remain in Players panel. No gameplay changes. Geometry tests cover both flanks and flight frames; actual mobile readability remains unverified.
