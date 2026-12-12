@@ -14,6 +14,8 @@
     style = 'ground',
     replayFrames = [],
     currentOptions = [],
+    slots = [],
+    slotOwner = null,
     optionsAt = -Infinity,
     carrySample = Infinity;
   $('day').textContent = utc;
@@ -27,6 +29,7 @@
 
   function init(m) {
     cancelAnimationFrame(raf);
+    $('game').classList.remove('playing');
     mode = m;
     i = 0;
     scores = [];
@@ -69,8 +72,9 @@
     style = v;
     optionsAt = -Infinity;
     $('through').classList.toggle('active', v === 'through');
+    $('through').textContent = v === 'through' ? 'Cancel through' : 'Through ball';
     $('through').setAttribute('aria-pressed', v === 'through');
-    $('hint').textContent = v === 'through' ? 'Through ball selected.' : 'Tap a teammate to pass.'
+    $('hint').textContent = v === 'through' ? 'Through ball · Tap a number or player' : 'Tap a number or player to pass · Auto dribble'
   }
 
   function skillControl() {
@@ -86,48 +90,65 @@
     const live = phase === 'live';
     $('shot').disabled = !live || s.objective === 'retain';
     $('through').disabled = !live;
-    $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || b.style.visibility ===
-      "hidden")
+    $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || !b.available)
   }
 
+  // Recheck lanes frequently without moving a player's button when ranks change.
   function receivers(force = false) {
-    if (!force && performance.now() - optionsAt < 180) return;
-    optionsAt = performance.now();
-    const opts = E.options(s, style);
-    currentOptions = opts;
+    const now = performance.now();
+    if (!force && now - optionsAt < 240) return;
+    optionsAt = now;
+    const ranked = E.options(s, style, Infinity);
     const box = $('choices');
-    for (let j = 0; j < 3; j++) {
+    if (slotOwner !== s.carrier) {
+      slots = [null, null, null];
+      slotOwner = s.carrier;
+    }
+    slots = slots.map(slot => {
+      if (!slot) return null;
+      const choice = ranked.find(o => o.id === slot.id);
+      if (choice) return {...slot, choice, closedAt:null};
+      const closedAt = slot.closedAt ?? now;
+      if (now - closedAt >= 1250) return null;
+      return {...slot, choice:null, closedAt};
+    });
+    const unused = ranked.filter(o => !slots.some(slot => slot?.id === o.id));
+    currentOptions = [];
+    for (let j=0; j<3; j++) {
       let b = box.children[j];
       if (!b) {
         b = document.createElement('button');
-        b.append(document.createElement('span'), document.createElement('small'));
-        // Preserve intent when ranking changes between pointer down and click.
-        b.onpointerdown = () => {
-          b.pressedId = b.receiver
-        };
-        b.onpointercancel = () => {
-          b.pressedId = null
-        };
+        b.append(document.createElement('span'),document.createElement('small'));
+        b.onpointerdown = () => { b.pressedId = b.receiver };
+        b.onpointercancel = () => { b.pressedId = null };
         b.onclick = e => {
           const id = e.detail && b.pressedId ? b.pressedId : b.receiver;
           b.pressedId = null;
-          kick(id, null, true);
+          if (id != null) kick(id,null,true);
         };
         box.append(b);
       }
-      const o = opts[j];
-      b.style.visibility = o ? 'visible' : 'hidden';
-      b.disabled = !o || phase !== 'live';
-      if (!o) continue;
-      b.receiver = o.id;
-      b.firstChild.textContent = 'No. ' + o.id;
-      b.lastChild.textContent = (o.room>=16.2 && o.type==='ground'?'Open · ':'') + o.kind + (o.type === 'loft' ? ' · lofted' : '');
+      if (!slots[j] && unused.length) {
+        const choice = unused.shift();
+        slots[j] = {id:choice.id,choice,closedAt:null};
+      }
+      const slot = slots[j], o = slot?.choice;
+      if (o) currentOptions.push(o);
+      b.receiver = slot?.id;
+      b.available = !!o;
+      const name = slot ? 'No. ' + slot.id : '—';
+      const detail = !o ? 'Covered' : o.type==='through' ? 'Through' :
+        o.type==='loft' ? 'Lofted pass' : o.room>=16.2 ? 'Open pass' : 'Pass';
+      if (b.firstChild.textContent !== name) b.firstChild.textContent = name;
+      if (b.lastChild.textContent !== detail) b.lastChild.textContent = detail;
     }
     controls();
   }
 
   function load() {
     phase = 'ready';
+    slotOwner = null;
+    $('game').classList.remove('playing');
     replayFrames = [];
     carrySample = Infinity;
     $('next').disabled = false;
@@ -400,6 +421,7 @@
     if (phase !== 'ready') return;
     phase = 'live';
     record(s);
+    $('game').classList.add('playing');
     $('start').classList.add('hide');
     document.querySelector('.play-layout').scrollIntoView({
       block: 'nearest'
@@ -485,6 +507,7 @@
 
   function review() {
     phase = 'done';
+    $('game').classList.remove('playing');
     record(s);
     $('replay').disabled = replayFrames.length < 2;
     controls();
@@ -505,6 +528,7 @@
     $('timing').textContent = 'Goal ' + parts.finish + '/60 · Best chance ' + parts.chance +
       '/25 · Progress ' + parts.buildup + '/15';
     $('status').textContent = 'Play ended.';
+    $('feedback').scrollIntoView({block:'nearest'});
     $('next').disabled = false;
     $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';
     hud();

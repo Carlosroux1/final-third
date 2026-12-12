@@ -1,6 +1,6 @@
-# Final Third 0.18
+# Final Third 0.19
 
-Version 0.18 adds a one-tap skill move, earlier support during flight, clearer outlet labels and interpolated match-clock replay. Gameplay commit 4de50b8 is live at https://final-third-football-iq.vercel.app. Verified READY and exact production files for HTML, CSS, game.js and possession.js.
+Version 0.19 pins viable receivers per carrier and holds covered slots for 1.25 seconds. Portrait phone controls stay at the bottom during possession. Verified locally.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
@@ -15,6 +15,7 @@ Run from the repository root with Node 24.
 - node tests/sequences.cjs verified 540 passes in mirrored five-pass sequences including 246 progress, 108 recycle and 186 switch receptions. Maximum defensive depth at reception 28.70 m. No attacking marker overlap at sampled receptions.
 - node tests/balance.cjs checked ranking and scoring. Of 100 shots per setup, 86 open and 48 pressured goals at 8–16 m, zero at 40–52 m.
 - python tests/browser.py passed with Python Playwright and headless Chromium at 390×844 touch and 1366×768 desktop. Set CHROMIUM to a custom executable if needed. Covers feint, through pass, shoot, replay motion and endpoint, next, direct pitch selection and SVG field reuse.
-- python tests/rounds.py verified in 0.16 six distinct clubs, identical daily ordering across viewports, six-score averaging, reload, legacy saves and Practice at 390×844 and 1366×768.
+- python tests/controls.py exercised forced rank reversals, temporary closures, mode switches and tap target placement at 320×568, 390×844, 430×932, 844×390 and 1366×768.
+- python tests/rounds.py verified six distinct clubs, identical daily ordering across viewports, six-score averaging, reload, legacy saves and Practice at 390×844 and 1366×768.
 
 Next, playtest first touches and shot variety on physical phones. Shot placement is deterministic. The controlled sweeps are synthetic and do not estimate match conversion rates. Sampling does not prove spacing at every frame.

@@ -819,7 +819,7 @@
     return null
   }
 
-  function options(s, mode = 'ground') {
+  function options(s, mode = 'ground', limit = 3) {
     if (s.terminal) return [];
     const found = [],
       h = holder(s),
@@ -844,7 +844,7 @@
         tactical
       });
     }
-    return found.sort((a, b) => b.tactical - a.tactical || a.id - b.id).slice(0, 3);
+    return found.sort((a, b) => b.tactical - a.tactical || a.id - b.id).slice(0, limit);
   }
 
   function breakdown(s) {

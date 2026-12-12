@@ -15,3 +15,34 @@ main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font
 .receivers button{height:62px;min-width:0}
 .receivers small{line-height:1.1}
 .types #skill{min-width:0;font-size:12px;padding-inline:3px}
+
+/* The six tap targets stay in the same two rows through every action. */
+.control-side .types,.receivers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.control-side .types button,.control-side .types #skill{height:56px;padding:4px;font-size:14px;line-height:1.15;min-width:0}
+.control-side .types button.active{background:#ffe3a4;color:#18212b}
+.receivers button{height:64px;padding:3px;font-size:17px;line-height:1.2}
+.receivers button small{font-size:12px;margin-top:3px}
+.receivers button:disabled{opacity:.6}
+.control-side button:active:not(:disabled){background:#ffe3a4;color:#111923}
+@media(max-width:760px) and (orientation:portrait){
+  .playing{--bottom:max(12px,env(safe-area-inset-bottom));--panel:calc(206px + var(--bottom))}
+  .playing .play-layout{padding-bottom:var(--panel)}
+  .playing .field-side{width:min(100%,calc((100vh - var(--panel) - 42px)*.85))}
+  @supports(height:100svh){.playing .field-side{width:min(100%,calc((100svh - var(--panel) - 42px)*.85))}}
+  .playing .control-side{position:fixed;bottom:0;left:0;right:0;z-index:5;border-top:1px solid var(--line);
+    height:var(--panel);background:var(--bg);padding:6px 12px var(--bottom);margin:0;display:grid;gap:6px;
+    grid-template-rows:36px 18px 64px 56px;grid-template-areas:"clock" "hint" "choices" "actions"}
+  .playing .clock-panel{grid-area:clock;padding:4px 8px}
+  .playing .stats{display:none}
+  .playing #hint{grid-area:hint;text-align:center;margin:0;font-size:12px;line-height:18px}
+  .playing .receivers{grid-area:choices;margin:0}
+  .playing .control-side .types{grid-area:actions;margin:0}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .play-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  .field-side{width:min(100%,70vh)}
+  .control-side .stats,.clock-panel .meter,.decision span{display:none}
+  .clock-panel{display:flex;justify-content:space-between;align-items:center}
+  .clock-panel .decision{min-height:0}
+  .control-side .types button,.control-side .types #skill{font-size:12px}
+}
