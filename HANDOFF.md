@@ -1,6 +1,6 @@
 # Final Third 0.22
 
-Version 0.22 uses throughRun in possession.js to predict a moving interception point, carry momentum into reception and match the preview in game.js. Verified locally.
+Version 0.22 uses throughRun in possession.js to predict a moving interception point, carry momentum into reception and match the preview in game.js. Gameplay commit da916f6 is live at https://final-third-football-iq.vercel.app. Confirmed READY and all three changed application files matched production.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units. index.html rotates the world group and game.js inverts its screen transform for taps.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
