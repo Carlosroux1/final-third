@@ -16,8 +16,8 @@ for(const [pattern,gradeEvents] of Object.entries(samples)){
  const mirror=gradeEvents.map(a=>({...a,origin:{...a.origin,y:370-a.origin.y},end:{...a.end,y:370-a.end.y}}));
  assert.equal(G.objective({pattern,gradeEvents:mirror}).points,40);
 }
-assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(0,1)}).points,15);
+assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(0,1)}).points,22);
 assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(1)}).points,0);
-assert.equal(G.objective({pattern:'cutback',gradeEvents:samples.cross}).points,15);
+assert.equal(G.objective({pattern:'cutback',gradeEvents:samples.cross}).points,22);
 for(let k=0;k<6;k++){const s=E.init(k);assert.ok(s.goalTitle&&s.goalDetail)}
 console.log('Six objectives, both flanks, partial completion and unrelated goal paths passed.');

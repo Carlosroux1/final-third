@@ -582,6 +582,8 @@
     if (!flight && (!s.support || s.support.owner !== h.id || s.planClock === 0)) {
       s.support = {owner:h.id, slots:{}};
     }
+    s.movementTargets=[];
+    s.movementCarrier=h.id;
     for (const p of s.a) {
       if ((p === h && !flight) || p.id === receiver) continue;
       const next = flight && receiver ? s.a.find(v => v.id === receiver) : null;
@@ -619,6 +621,8 @@
         x,
         y
       } = separate(s, p, x, y));
+      const primary=!!run&&!['Support','Cover wide','Wide support','Return option','Hold the edge','Far side','Check to ball'].includes(run.kind);
+      s.movementTargets.push({id:p.id,x,y,kind:run?.kind||'Support',primary});
       move(p, x, y, run && !flight ? 49 : p.id===4||p.id===5 ? 32 : 44, dt, flight ? 64 : 85)
     }
     defend(s, b, nearest, dt);
@@ -636,6 +640,15 @@
     }
     s.clock = Math.max(0, s.clock - dt);
     if (s.clock <= 0 && !s.terminal) s.terminal = 'Time expired';
+  }
+
+  // Read the same steering targets used by shape(), without advancing live state.
+  function movementGuides(s) {
+    if(s.terminal)return [];
+    if(s.movementCarrier===s.carrier&&s.movementTargets?.length===s.a.length-1)return s.movementTargets;
+    const snapshot=copy(s);
+    shape(snapshot,0);
+    return snapshot.movementTargets;
   }
 
   function tick(s, dt) {
@@ -989,6 +1002,7 @@
   g.FTPossession = {
     quality,
     shotPlan,
+    movementGuides,
     formations,
     init,
     holder,

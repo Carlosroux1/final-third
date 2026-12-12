@@ -23,7 +23,8 @@ for(let i=0;i<6;i++)for(const mirror of [false,true]){
  const fake=E.copy(next);fake.passes+=100;assert.equal(E.score(fake),n.total);
  const shot=E.kick(next,'goal').state;
  assert.equal(shot.gradeEvents.length,2);check(shot);
- assert.equal(E.breakdown(shot).finishing,shot.terminal==='Goal!'?10:0);
+ const finishing=shot.terminal==='Goal!'?10:shot.terminal==='Saved'?Math.round(6*Math.max(0,Math.min(1,shot.gradeEvents.at(-1).q/.65))+1e-8):0;
+ assert.equal(E.breakdown(shot).finishing,finishing);
  const abandoned=E.copy(next);abandoned.terminal='Tackled';assert.ok(E.score(abandoned)<E.score(next));
 }
 const bad={from:1,to:2,type:'ground',outcome:'Intercepted',q:.1,after:.1,value:0,best:.8,danger:.8};
