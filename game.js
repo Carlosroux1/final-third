@@ -39,7 +39,7 @@
       let k = Math.floor(rand() * (j + 1));
       [order[j], order[k]] = [order[k], order[j]]
     }
-    order = order.slice(0, 5);
+    order = order.slice(0, 6);
     $('daily').classList.toggle('primary', m === 'daily');
     $('practice').classList.toggle('primary', m === 'practice');
     $('game').classList.remove('hide');
@@ -48,10 +48,17 @@
     if (m === 'daily') {
       try {
         let saved = JSON.parse(localStorage.getItem(key) || 'null');
-        if (Array.isArray(saved) && saved.length === 5) {
+        if (Array.isArray(saved) && saved.length === order.length) {
           scores = saved;
           finish();
           return
+        }
+        // Version 0.15 completed the same seeded order after five plays.
+        if (Array.isArray(saved) && saved.length === 5 && order.length === 6 &&
+          saved.every((row, j) => row?.n === E.init(order[j].k, order[j].mirror).name &&
+            Number.isFinite(row.points) && Number.isFinite(row.passes))) {
+          scores = saved;
+          i = saved.length;
         }
       } catch {}
     }
@@ -117,7 +124,7 @@
     $('next').disabled = false;
     $('replay').disabled = false;
     s = E.init(order[i].k, order[i].mirror);
-    $('round').textContent = 'Play ' + (i + 1) + ' / 5';
+    $('round').textContent = 'Play ' + (i + 1) + ' / ' + order.length;
     $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
     $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
     $('context').textContent = s.context;
@@ -486,7 +493,7 @@
     $('timing').textContent = s.passes + ' completed passes';
     $('status').textContent = 'Play ended.';
     $('next').disabled = false;
-    $('next').textContent = i === 4 ? 'Results' : 'Next';
+    $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';
     hud();
     draw(s)
   }
@@ -518,7 +525,7 @@
 
   function next() {
     if (phase !== 'done') return;
-    if (i < 4) {
+    if (i + 1 < order.length) {
       i++;
       load()
     } else finish()
@@ -529,7 +536,7 @@
     if (mode === 'daily') try {
       localStorage.setItem(key, JSON.stringify(scores))
     } catch {}
-    const total = Math.round(scores.reduce((a, b) => a + b.points, 0) / 5);
+    const total = Math.round(scores.reduce((a, b) => a + b.points, 0) / scores.length);
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = total + '/100';

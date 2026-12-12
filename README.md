@@ -1,6 +1,8 @@
-# Final Third 0.15
+# Final Third 0.16
 
 [Play Final Third](https://final-third-football-iq.vercel.app)
+
+Daily uses all six clubs once in a shared order seeded by the UTC date. Practice reshuffles all six on each attempt. Football IQ averages the six scores.
 
 Read the situation, start the possession and tap a teammate. Select Through ball to lead a run. Shoot automatically picks a corner, or tap the goal to aim. Gold rings indicate passes that survived the latest simulation. A pass can close as players move.
 

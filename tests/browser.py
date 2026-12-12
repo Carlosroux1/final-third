@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         hit('#replay')
         page.wait_for_selector('#next:enabled',timeout=7000)
         hit('#next')
-        assert page.locator('#round').inner_text().lower()=='play 2 / 5'
+        assert page.locator('#round').inner_text().lower()=='play 2 / 6'
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
         hit('#start')
         assert page.evaluate('window.fieldNode===document.querySelector("#pitch rect")')
