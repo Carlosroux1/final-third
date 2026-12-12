@@ -49,3 +49,5 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 ## 0.25 candidate — attacking style
 - style-profile.js compares short combinations, vertical progression and wide play against available alternatives, not the final grade or club scenario. Minimum eight comparable choices across three plays, with mixed/insufficient fallbacks; only viable selected passes count. Three historical coaching references, not a statistical resemblance model or evaluation of defending. Stored as compact per-play counts and included in sharing; older grading saves still load and may have insufficient evidence.
 - Targeted style tests and six live engine scenario simulations passed in JS harness. Browser and physical-phone tests pending. Added to PR #2, production unchanged.
+
+- Historical coaching references explicitly show past team tenures (Guardiola City 2016–2026, Klopp Liverpool 2015–2024, Conte Inter 2019–2021); not current jobs. Reference links checked against Coaches' Voice analysis. Style regression passed.

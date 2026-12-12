@@ -8,6 +8,7 @@ assert.equal(S.report([row(ground)]).status,'insufficient');
 for(const [option,key] of [[ground,'combination'],[forward,'vertical'],[wide,'wide']]){
  const rows=[row(option),row(option),row(option)];
  assert.equal(S.report(rows).key,key);
+ assert.ok(/\(20\d{2}–20\d{2}\)$/.test(S.report(rows).coach));
  assert.equal(S.report(rows).decisions,9);
  assert.deepEqual(S.report(JSON.parse(JSON.stringify(rows))),S.report(rows));
  const mirrored={...event(option),origin:{x:origin.x,y:370-origin.y},alternatives:[ground,forward,wide].map(a=>({...a,arrival:{x:a.arrival.x,y:370-a.arrival.y}}))};

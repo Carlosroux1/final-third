@@ -654,7 +654,7 @@
     $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
     const style=FTStyle.report(scores);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=(style.coach?'Resembles '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' Based on '+style.decisions+' comparable choices across '+style.plays+' plays.';
+    $('styleDetail').textContent=(style.coach?'Historical reference: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' Based on '+style.decisions+' comparable choices across '+style.plays+' plays.';
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;

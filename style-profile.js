@@ -1,9 +1,9 @@
 /* Descriptive attacking tendencies. Independent of score and match outcome. */
 (function(g){
   const profiles={
-    combination:{name:'Combination play',coach:'Pep Guardiola · Manchester City',detail:'Short combinations and patient support.',source:'https://learning.coachesvoice.com/cv/pep-guardiola-man-city-tactics-2016-2026/'},
-    vertical:{name:'Vertical attack',coach:'Jürgen Klopp · Liverpool',detail:'Direct forward progression and passes into runners.',source:'https://learning.coachesvoice.com/cv/jurgen-klopp-tactics-liverpool/'},
-    wide:{name:'Wide progression',coach:'Antonio Conte · Juventus / Inter',detail:'Using wide outlets and deliveries into central areas.',source:'https://learning.coachesvoice.com/cv/wing-backs-football-tactics-explained-conte-tuchel/'}
+    combination:{name:'Combination play',coach:'Pep Guardiola · Manchester City (2016–2026)',detail:'Short combinations and patient support, associated with Guardiola’s possession play.',source:'https://learning.coachesvoice.com/cv/pep-guardiola-man-city-tactics-2016-2026/'},
+    vertical:{name:'Vertical attack',coach:'Jürgen Klopp · Liverpool (2015–2024)',detail:'Direct forward progression and passes into runners, associated with Klopp’s attacks.',source:'https://learning.coachesvoice.com/cv/jurgen-klopp-tactics-liverpool/'},
+    wide:{name:'Wide progression',coach:'Antonio Conte · Inter Milan (2019–2021)',detail:'Using wide outlets and deliveries into central areas, a feature of Conte’s wing-back system.',source:'https://learning.coachesvoice.com/cv/wing-backs-football-tactics-explained-conte-tuchel/'}
   };
   const keys=Object.keys(profiles);
   const empty=()=>Object.fromEntries(keys.map(k=>[k,0]));
