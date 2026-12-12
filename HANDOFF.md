@@ -1,6 +1,6 @@
 # Final Third 0.18
 
-Version 0.18 adds a one-tap skill move, earlier support during flight, clearer outlet labels and interpolated match-clock replay. Verified locally.
+Version 0.18 adds a one-tap skill move, earlier support during flight, clearer outlet labels and interpolated match-clock replay. Gameplay commit 4de50b8 is live at https://final-third-football-iq.vercel.app. Verified READY and exact production files for HTML, CSS, game.js and possession.js.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
