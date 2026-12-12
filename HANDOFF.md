@@ -1,6 +1,6 @@
 # Final Third 0.19
 
-Version 0.19 pins viable receivers per carrier and holds covered slots for 1.25 seconds. Portrait phone controls stay at the bottom during possession. Verified locally.
+Version 0.19 pins viable receivers per carrier and holds covered slots for 1.25 seconds. Portrait phone controls stay at the bottom during possession. Gameplay commit fe52155 is live at https://final-third-football-iq.vercel.app. Verified READY and exact production files for HTML, CSS, game.js and possession.js.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
