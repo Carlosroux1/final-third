@@ -84,8 +84,8 @@
     $('cross').classList.toggle('hide', !wide);
     $('loft').classList.toggle('solo', !wide);
     $('actions').classList.toggle('wide', picking);
-    $('hint').textContent = picking ? 'To No. ' + id + ' · Choose a pass or retarget' :
-      'Tap a number or player to choose a pass';
+    $('hint').textContent = picking ? 'No. ' + s.carrier + ' → No. ' + id + ' · Choose pass' :
+      'You control No. ' + s.carrier + ' · Tap a teammate';
   }
 
   function selectReceiver(id) {
@@ -128,7 +128,7 @@
     const busy=s.touch || s.clock>s.recoverUntil;
     button.disabled=phase!=='live'||!!busy;
     const label=s.touch?'Feinting':busy?'Recovering':'Skill move';
-    if(button.textContent!==label) button.textContent=label;
+    if($('skillLabel').textContent!==label) $('skillLabel').textContent=label;
   }
 
   function controls() {
@@ -182,6 +182,8 @@
       if (o) currentOptions.push(o);
       b.receiver = slot?.id;
       b.available = !!o;
+      b.classList.toggle('lane-open', !!o);
+      b.classList.toggle('lane-covered', !o);
       const name = slot ? 'No. ' + slot.id : '—';
       const detail = !o ? 'Covered' : E.canCross(s,o.id) ? 'Cross option' :
         o.type==='loft' ? 'Lofted pass' : o.room>=16.2 ? 'Open pass' : 'Pass';
@@ -377,6 +379,8 @@
       fieldReady = true
     }
     const r = E.pitch.markerRadius;
+    const controlled = phase==='replay' ? q.controlled : (phase==='ready'||phase==='live')&&!q.terminal ? q.carrier : null;
+    const lost = phase==='done' && q.terminal==='Tackled' ? q.carrier : null;
     const suggested = selected !== null ? new Set([selected]) : new Set((phase === 'live' || phase === 'ready' ? currentOptions : []).map(o => o.id));
     for (const p of q.d) {
       const at = {
@@ -428,11 +432,14 @@
           cx: p.x,
           cy: p.y
         },
-        carrier = p.id === q.carrier;
+        carrier = p.id === controlled;
       marker('a' + p.id, 'circle', {
         ...at,
         r,
-        fill: '#fff4d2',
+        fill: carrier ? '#54f2de' : '#fff4d2',
+        stroke: carrier ? '#093c3a' : '#fff4d2',
+        'stroke-width': carrier ? 1.5 : .5,
+        'data-control': carrier ? 'true' : 'false',
         'data-target': p.id
       });
       marker('n' + p.id, 'text', {
@@ -446,11 +453,12 @@
       }, p.id);
       marker('ring' + p.id, 'circle', {
         ...at,
-        r: r + 3,
-        stroke: carrier ? '#fff' : '#ffd479',
-        'stroke-width': 1.3,
+        r: r + (carrier || lost===p.id ? 4 : 2.6),
+        stroke: lost===p.id ? '#ff766d' : carrier ? '#54f2de' : '#ffd479',
+        'stroke-width': carrier || lost===p.id ? 2.4 : 1.2,
         fill: 'none',
-        visibility: carrier || suggested.has(p.id) ? 'visible' : 'hidden'
+        visibility: carrier || lost===p.id || suggested.has(p.id) ? 'visible' : 'hidden',
+        'pointer-events':'none'
       });
     }
     const ball=phase==='replay'?q.ball:displayBall(q);
@@ -473,7 +481,7 @@
     document.querySelector('.play-layout').scrollIntoView({
       block: 'nearest'
     });
-    $('status').textContent = 'Choose a pass.';
+    $('status').textContent = 'No. ' + s.carrier + ' has the ball';
     controls();
     hud();
     last = performance.now();
@@ -506,10 +514,11 @@
     if (type === 'cross' && !E.canCross(s,id)) return;
     cancelAnimationFrame(raf);
     let r = E.kick(s, id, type, null, aim);
-    r.frames.forEach(record);
-    record(r.state);
+    r.frames.forEach(q=>record(q,false));
+    record(r.state,!r.state.terminal);
     passMenu();
     phase = 'flight';
+    $('hint').textContent = 'Ball in flight';
     controls();
     hud();
     $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : type === 'lobThrough' ? 'Lob through…' : 'Ball in flight…';
@@ -532,6 +541,7 @@
         return
       }
       phase = 'live';
+      passMenu();
       $('status').textContent = s.buildPhase === 'recycle' ? 'Pass complete.' : 'No. ' + s.carrier +
         ' has the ball.';
       hud();
@@ -561,11 +571,12 @@
     $('verdict').textContent = s.terminal;
     $('verdict').className = win ? 'right' : 'wrong';
     $('points').textContent = points + '/100';
-    $('explain').textContent = E.advice(s);
+    $('explain').textContent = (s.terminal==='Tackled' ? 'No. '+s.carrier+' was tackled. ' : s.terminal==='Intercepted' ? 'Your pass was intercepted. ' : '') + E.advice(s);
     const parts = E.breakdown(s);
     $('timing').textContent = 'Goal ' + parts.finish + '/60 · Best chance ' + parts.chance +
       '/25 · Progress ' + parts.buildup + '/15';
-    $('status').textContent = 'Play ended.';
+    $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
+    $('hint').textContent = 'Review the play or continue';
     $('feedback').scrollIntoView({block:'nearest'});
     $('next').disabled = false;
     $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';
@@ -575,9 +586,9 @@
 
   // Save only visible geometry. The decreasing match clock is shared by
   // live play and ball flight, including the shorter final physics step.
-  function record(q) {
+  function record(q, possession = !q.terminal) {
     const point = ({x,y,id}) => ({x,y,id});
-    const frame = {clock:q.clock, carrier:q.carrier, a:q.a.map(point),
+    const frame = {clock:q.clock, carrier:q.carrier, controlled:possession?q.carrier:null, a:q.a.map(point),
       d:q.d.map(point), ball:displayBall(q), plans:[]};
     const lastFrame = replayFrames[replayFrames.length-1];
     if (lastFrame && Math.abs(lastFrame.clock-q.clock)<1e-6) replayFrames.pop();
@@ -616,7 +627,7 @@
       const a=replayFrames[cursor], b=replayFrames[cursor+1];
       const f=(a.clock-clock)/(a.clock-b.clock);
       const blend=(p,q)=>({id:p.id,x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f});
-      draw({carrier:a.carrier, plans:[], ball:{...blend(a.ball,b.ball),height:a.ball.height+(b.ball.height-a.ball.height)*f},
+      draw({carrier:a.carrier, controlled:a.controlled, plans:[], ball:{...blend(a.ball,b.ball),height:a.ball.height+(b.ball.height-a.ball.height)*f},
         a:a.a.map((p,i)=>blend(p,b.a[i])), d:a.d.map((p,i)=>blend(p,b.d[i]))});
       raf=requestAnimationFrame(step);
     }

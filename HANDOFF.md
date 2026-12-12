@@ -1,4 +1,4 @@
-# Final Third 0.22
+# Final Third — 0.23 candidate
 
 Version 0.22 uses throughRun in possession.js to predict a moving interception point, carry momentum into reception and match the preview in game.js. Gameplay commit da916f6 is live at https://final-third-football-iq.vercel.app. Confirmed READY and all three changed application files matched production.
 
@@ -29,8 +29,12 @@ Repository https://github.com/Carlosroux1/final-third on main. Read this file fi
 
 Pending work, approved during playtesting
 
-1. Tactical response stage complete. node tests/tactics.cjs verifies six second phases on both flanks and a false-nine hold versus step. Opening maximum center-back displacement grew from 0.37 to 3.84 m. Arsenal uses lateral gaze as an orientation proxy. All existing Node tests passed. Pending grading and comparison release. Production baseline remains 0.22 until deployment confirmation.
+1. Tactical response stage complete. node tests/tactics.cjs verifies six second phases on both flanks and a false-nine hold versus step. Opening maximum center-back displacement grew from 0.37 to 3.84 m. Arsenal uses lateral gaze as an orientation proxy. All existing Node tests passed. UI release candidate includes this verified tactical stage. Grading and coach comparisons remain pending.
 2. Replace 60-point goal weighting. Record coordinates, timing, delivery, pressure and viable alternatives at release, chance creation, line breaks, key passes, assists and pre-assists. Grade reading 25, decisions 20, creation 20, tactical execution 15, timing 10, finishing 10. Never reward raw pass totals. Keep the style report independent of points.
 3. Show historical coach/team resemblances with evidence from actual choices and an insufficient-sample fallback. Keep versioned results separate from old local scores. Test a complete six-play session including reload and sharing. Publish only verified commits to the existing Vercel project final-third-football-iq and check live bytes. Update this section after every stage.
 
 Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Run browser tests with Python Playwright, setting CHROMIUM to the executable if needed. The previous compatible fallback used the chromium.br binary in alixaxel/chrome-aws-lambda, decompressed with Node zlib.brotliDecompressSync.
+
+## 0.23 playtester feedback
+- Distinct turquoise carrier fill and outline, current player shown in the hint, control disappears during ball flight and transfers on reception; replay records possession. Tackled player and turnover are explicitly identified. Pass types, skill and shoot have distinct inline SVG icons. No new controls or timing changes.
+- Rechecked tactical, possession and route tests plus simulated DOM for carrier transfer and flight; actual physical phone testing remains pending. Production status to verify separately.
