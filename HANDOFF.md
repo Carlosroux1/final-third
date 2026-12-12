@@ -1,6 +1,6 @@
 # Final Third 0.15
 
-Phase 1 2f84af0 verified before Phase 2. Phase 2 is the gameplay commit following it (git log -1 --oneline -- possession.js). Tested locally, awaiting Vercel confirmation.
+Phase 1 2f84af0 was verified before Phase 2 87446f0. Gameplay release 87446f0 is live at https://final-third-football-iq.vercel.app (Vercel dpl_4QkUtHuJyzMTrmuynHkiagtCbnrp, READY). All six HTML, CSS and JS responses matched the tested files. This subsequent documentation update changes only HANDOFF.md. Use git log -1 --oneline for the current documentation commit.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
