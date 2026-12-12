@@ -2,3 +2,12 @@
 /* Compact match view */
 main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font-size:22px;letter-spacing:-.045em}.logo{width:34px;height:34px}.tabs{max-width:340px;margin:0 0 12px}.tabs button{font-size:13px;min-height:40px;padding:8px}.match-head{padding:14px 18px 9px}.match-head h2{font-size:22px;margin:6px 0}.match-head #context{font-size:13px;margin:4px 0}.eyebrow,.decision{letter-spacing:0;text-transform:none;font-size:12px}.chip{border:0;padding:0;color:var(--muted)}.play-layout{padding:5px 14px 14px;gap:12px}.clock-panel{padding:10px}.decision{min-height:31px}.clock-panel #clock{font-size:17px}.meter,.decision-track{margin:5px 0}.start{justify-content:center}.stats{margin:10px 0 6px}.receivers button{min-height:44px;padding:7px 3px}.receivers button small{font-size:10px}.types{margin:6px 0}.types button{min-height:44px;padding:8px}.legend{padding:6px}.source{margin:2px 0}.source a{font-size:11px}.feedback{padding:12px 16px}#status{min-height:18px;margin:3px 0;font-size:12px}#hint{min-height:18px;margin:4px 0;font-size:11px}.decision.inactive{opacity:.35}.game-shell{border-radius:12px}@media(max-width:760px){main{padding:10px 10px 18px}.mast{margin-bottom:10px}.tabs{max-width:none;margin-bottom:8px}.match-head{padding:10px 11px 6px}.match-head h2{font-size:19px}.match-head #context{font-size:12px}.play-layout{padding:4px 8px 8px}.control-side{margin-top:6px}.clock-panel{padding:7px 9px}.legend{font-size:10px}.stats{margin:7px 0 4px}.receivers{margin:5px 0}.feedback{padding:12px}}
 #context{color:var(--ink);font-weight:650}#tactic{font-size:12px;margin:3px 0 5px;line-height:1.4}#decisionTime{font-variant-numeric:tabular-nums}.decision.inactive{opacity:.65}.decision-track>div{transition:background .15s}#status{min-height:18px}
+.field-side{width:min(100%,65vh);justify-self:center;margin:auto}
+#pitch text{font-size:8px}
+@media(max-width:760px){
+.field-side{width:min(100%,54vh);width:min(100%,54svh)}
+.clock-panel{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.clock-panel .meter,.decision span{display:none}
+.clock-panel .decision,#status{min-height:0;margin:0;padding:0}
+.clock-panel .line{gap:5px}
+}

@@ -1,1 +1,67 @@
-const assert=require('node:assert/strict');require('../pitch.js');require('../club-tactics.js');require('../possession.js');const E=FTPossession,P=E.pitch;const routes=[{"i":0,"mirror":false,"goal":[{"id":7,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":0,"mirror":true,"goal":[{"id":7,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":1,"mirror":false,"goal":[{"id":11,"type":"through","wait":0.65},{"id":7,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":1,"mirror":true,"goal":[{"id":11,"type":"through","wait":0.65},{"id":7,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":193}]},{"i":2,"mirror":false,"goal":[{"id":11,"type":"ground","wait":0.65},{"id":7,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":2,"mirror":true,"goal":[{"id":7,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":3,"mirror":false,"goal":[{"id":7,"type":"through","wait":0.65},{"id":11,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":3,"mirror":true,"goal":[{"id":7,"type":"through","wait":0.65},{"id":11,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":4,"mirror":false,"goal":[{"id":11,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":4,"mirror":true,"goal":[{"id":11,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":5,"mirror":false,"goal":[{"id":7,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]},{"i":5,"mirror":true,"goal":[{"id":7,"type":"through","wait":0.65},{"id":9,"type":"through","wait":0.65},{"id":"goal","type":"shot","aim":166.236}]}];function wait(s,t){while(t>1e-8&&!s.terminal){const d=Math.min(t,1);E.tick(s,d);t-=d}}for(const {i,mirror,goal} of routes){let s=E.init(i,mirror);for(let j=0;j<=40&&!s.terminal;j++){if(j)E.tick(s,.1);if(j%10===0&&!s.terminal)for(const mode of ['ground','through'])for(const o of E.options(s,mode))assert.equal(E.kick(s,o.id,o.type,null,null,true).outcome,'Pass completed')}s=E.init(i,mirror);for(const a of goal){s=E.kick(s,a.id,a.type,null,a.aim,true).state;if(a.wait)E.tick(s,a.wait)}assert.equal(s.terminal,'Goal!')}let free=E.init(0,false),h=E.holder(free);h.x=280;h.y=185;free.ball={x:h.x,y:h.y};for(const d of free.d){d.x=d.id===1?565:60;d.y=d.id===1?185:d.id%2?25:345;d.vx=d.vy=0}E.updatePressure(free);assert.equal(free.pressure,null);wait(free,4);assert.equal(free.terminal,null);assert.equal(free.pressure,null);let close=E.copy(free),ch=E.holder(close),d=close.d.find(d=>d.id!==1);d.x=ch.x+13;d.y=ch.y;d.vx=-25;d.vy=0;E.updatePressure(close);assert.ok(close.pressure.seconds<3);wait(close,3);assert.equal(close.terminal,'Tackled');console.log('Dynamic pressure, open space, tackles, suggestions and 12 goal routes checked');
+const assert=require('node:assert/strict');
+require('../pitch');require('../club-tactics');require('../possession');
+const E=FTPossession,P=E.pitch;
+let checks=0,depth=0,earliest=Infinity,minGap=Infinity;
+const phases=new Set();
+assert.equal(E.formations.length,6);
+for(let k=0;k<6;k++)for(const mirror of [false,true]){
+  const s=E.init(k,mirror),h=E.holder(s);
+  assert.ok(h.x>=P.right-P.width/3);
+  const gap=Math.min(...s.d.map(d=>Math.hypot(d.x-h.x,d.y-h.y)))/P.scale;
+  minGap=Math.min(gap,minGap);
+  assert.ok(gap>4);
+  assert.ok(s.context&&s.instruction);
+  const opening=s.plans;
+  for(let j=0;j<120&&!s.terminal;j++){
+    const xs=s.d.slice(0,-1).map(d=>d.x);
+    depth=Math.max(depth,(Math.max(...xs)-Math.min(...xs))/P.scale);
+    if(j%10===0){
+      for(const mode of ['ground','through']){
+        const opts=E.options(s,mode);
+        if(!j)assert.ok(opts.length>=2);
+        for(const o of opts){
+          const r=E.kick(s,o.id,o.type);
+          assert.equal(r.outcome,'Pass completed');
+          assert.deepEqual(r.state.ball,o.arrival);
+          assert.ok(r.frames.slice(0,-1).every(f=>f.speed===1));
+          checks++;
+        }
+      }
+    }
+    E.tick(s,.1);
+    if(j===9){
+      assert.ok(s.dribbleDistance>0);
+      assert.notDeepEqual(s.plans,opening);
+      assert.ok(s.marks.length);
+      for(const p of s.a){
+        const o=E.passChoice(s,p.id);
+        if(!o)continue;
+        const next=E.kick(s,o.id,o.type).state;
+        phases.add(next.buildPhase);
+        assert.notDeepEqual(next.plans,s.plans);
+        assert.ok(next.plans.every(r=>r.id!==p.id));
+        E.tick(next,.6);
+        assert.ok(next.marks.length);
+      }
+    }
+    if(s.terminal)earliest=Math.min(earliest,(j+1)/10);
+  }
+  assert.equal(s.terminal,'Tackled');
+}
+assert.equal(phases.size,3);
+assert.ok(depth<30&&earliest>=4);
+const free=E.init(0),h=E.holder(free);
+for(const d of free.d){d.x=55;d.y=25}
+E.updatePressure(free);
+assert.equal(free.speed,1);
+E.tick(free,1);
+assert.ok(free.dribbleDistance>15);
+let previous=1;
+for(const gap of [26,18,10,6]){
+  Object.assign(free.d[0],{x:h.x+gap,y:h.y,vx:0,vy:0});
+  h.vx=h.vy=0;
+  E.updatePressure(free);
+  assert.ok(free.speed<previous);
+  previous=free.speed;
+}
+console.log({checks,depth,earliest,minGap,phases});
