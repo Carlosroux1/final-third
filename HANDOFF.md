@@ -45,3 +45,7 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 - Grading, balance, possession, tactics, mirrored sequences, and routes checked in a JS simulation harness; browser tests pending. Production not changed. Review and approve PR before merge and deployment.
 
 - Additional checks: skill, cross, lob, open and through suites also passed in the JS harness. Mock DOM daily session completed all six rounds, partial and final reloads, correct averaging, and preserved the old storage key. Actual Chromium and physical-phone tests remain pending. PR #2 is open for review. Collaboration policy: feature branches only; Carlos authorizes merges and releases.
+
+## 0.25 candidate — attacking style
+- style-profile.js compares short combinations, vertical progression and wide play against available alternatives, not the final grade or club scenario. Minimum eight comparable choices across three plays, with mixed/insufficient fallbacks; only viable selected passes count. Three historical coaching references, not a statistical resemblance model or evaluation of defending. Stored as compact per-play counts and included in sharing; older grading saves still load and may have insufficient evidence.
+- Targeted style tests and six live engine scenario simulations passed in JS harness. Browser and physical-phone tests pending. Added to PR #2, production unchanged.

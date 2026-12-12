@@ -564,7 +564,8 @@
       outcome: s.terminal,
       passes: s.passes,
       grade:parts,
-      stats
+      stats,
+      style:FTStyle.collect(s.gradeEvents)
     });
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
@@ -651,6 +652,12 @@
     $('total').textContent = total + '/100';
     $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
+    const style=FTStyle.report(scores);
+    $('styleName').textContent=style.name;
+    $('styleDetail').textContent=(style.coach?'Resembles '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' Based on '+style.decisions+' comparable choices across '+style.plays+' plays.';
+    const source=$('styleSource');
+    source.classList.toggle('hide',!style.source);
+    if(style.source)source.href=style.source;
     $('results').replaceChildren(...scores.map((x, j) => {
       let row = document.createElement('div'),
         a = document.createElement('span'),
@@ -662,7 +669,7 @@
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        total + '/100\n' + $('rank').textContent+'\n'+$('sessionGrade').textContent;
+        total + '/100\n' + $('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'

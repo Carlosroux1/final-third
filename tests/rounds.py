@@ -25,6 +25,8 @@ with sync_playwright() as pw:
                 hit("#next")
             assert len(set(names))==6
             assert page.locator("#results > div").count()==6
+            assert page.text_content("#styleName")
+            assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
                 key="ft-grade1-daily-"+page.text_content("#day")
