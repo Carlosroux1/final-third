@@ -12,8 +12,8 @@ Football intelligence first. Direct pitch interaction, legible movement, scenari
 | 4 Content and retention | 0.70 | At least 30 validated scenarios, daily rotation, archive, streaks, personal history, share cards | Month-long content schedule; no repeated identical scenario sets; persistence verified |
 | 5 Public beta | 0.90 | Optional profiles, leaderboard, opt-in analytics, performance, accessibility, security | 25 independent testers, 100 completed sessions, zero open critical issues |
 | 6 Launch | 1.0 | Branding, domain, launch readiness | Carlos approves; release and rollback documented |
-Targets are scope gates, not deadlines. Do not start subsequent milestone work before the active gate passes or the owner records a deliberate exception.
+Targets are scope gates, not deadlines. Owner direction (2026-12-12): v0.30 is a hard acceptance gate. Remain in v0.29.x for fixes and playtest releases until every gameplay foundation criterion in RELEASE_CHECKLIST.md is verified with evidence and Carlos signs off. Approval of a patch release does not waive any milestone criterion. Do not begin Milestone 2 before v0.30 is accepted.
 ## Deliberately out of scope
 Multiplayer, 90-minute matches, transfers, monetization, licensed kits, native apps, full 3D.
 ## Current status
-Milestone 1 in progress. Production v0.25; PR #3 contains v0.27 candidate. The candidate has guided pauses, objectives, retries, three shot types and reactive keeper. Simulation evidence exists; physical device validation and broader regression remain outstanding. No release claim until actual checks pass.
+Milestone 1 in progress. v0.29.9 is the owner-approved label-spacing patch candidate; production deployment must be verified separately. Targeted simulation evidence exists, but native browser/device validation, full tactical-route validation, independent playtesting and review are outstanding. No v0.30 release or milestone completion claim until all acceptance criteria pass.
