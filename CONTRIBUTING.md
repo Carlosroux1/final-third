@@ -1,0 +1,51 @@
+# Contributing to Final Third
+
+## Branch policy
+
+- `main` is the release branch. Do not commit or push directly to it.
+- Create one short-lived branch per change from the latest `main`: `feature/<topic>`, `fix/<topic>`, or `chore/<topic>`.
+- Commit meaningful, independently testable changes with descriptive messages and push them to the feature branch.
+- Open a pull request against `main`, include the change summary, regression results, and screenshots for UI changes.
+- Have the other collaborator review the PR. Resolve review comments, re-run tests, and merge only approved, verified work. Do not force-push or rewrite shared history.
+- Keep branches small; coordinate before editing the same engine modules. Delete merged branches.
+
+## Local development
+
+```sh
+git clone https://github.com/Carlosroux1/final-third.git
+cd final-third
+git switch main
+git pull --ff-only
+git switch -c feature/your-change
+```
+
+Use Node 24 and run all engine regressions before submitting:
+
+```sh
+for f in tests/*.cjs; do node "$f" || exit 1; done
+```
+
+For interface changes, run the applicable Python Playwright tests described in HANDOFF.md and test on a real phone when possible.
+
+```sh
+git status
+git add <changed-files>
+git commit -m "Describe the verified change"
+git push -u origin feature/your-change
+```
+
+Open the pull request in GitHub. After the merge, switch to main and pull the updated history before starting the next branch.
+
+## Release policy
+
+Production: https://final-third-football-iq.vercel.app
+
+Only deploy an approved, tested commit on main to the existing Vercel production project. Verify the deployment is READY and points to the expected commit; use preview deployments for feature branches when available. GitHub-to-Vercel automatic deployment is not assumed; check project integration before relying on it.
+
+Existing pre-policy commits already on main are preserved, including the unreleased 0.23 work. Review those changes before the next production deployment. The live 0.22 commit is da916f6e5a8b5d632ee3e7394942a8c0b67365e2.
+
+Never commit credentials or Vercel tokens. Update HANDOFF.md with changes, verification, release status and remaining issues. See HANDOFF.md for the current engine architecture and test catalog.
+
+## Repository protection
+
+Repository owner: require pull requests, at least one approving review once both collaborators have access, passing CI checks once available, and no force pushes or deletion of main. Disable administrator bypass when appropriate. These settings must be enabled in GitHub repository settings; this document is not itself enforcement.
