@@ -41,3 +41,5 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 
 ## Collaboration policy
 Use feature branches and pull requests as described in [CONTRIBUTING.md](CONTRIBUTING.md). Never push development changes directly to main. Production releases require review, successful regression tests and confirmation of the deployed commit. Existing unreleased 0.23 commits remain on main; do not rewrite history to move them.
+
+Carlos is project lead and final merge/release authority. Calvo contributes through PRs. ChatGPT assists Carlos with review and testing; never approve, merge or deploy contributor changes without Carlos's explicit authorization.
