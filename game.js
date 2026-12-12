@@ -490,7 +490,9 @@
     $('verdict').className = win ? 'right' : 'wrong';
     $('points').textContent = points + '/100';
     $('explain').textContent = E.advice(s);
-    $('timing').textContent = s.passes + ' completed passes';
+    const parts = E.breakdown(s);
+    $('timing').textContent = 'Goal ' + parts.finish + '/60 · Best chance ' + parts.chance +
+      '/25 · Progress ' + parts.buildup + '/15';
     $('status').textContent = 'Play ended.';
     $('next').disabled = false;
     $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';

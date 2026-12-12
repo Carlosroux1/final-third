@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         print(w,page.locator('#pitch').bounding_box(),page.locator('#shot').bounding_box())
         hit('#shot')
         page.wait_for_selector('#feedback',timeout=3000)
+        assert "Best chance" in page.text_content("#timing")
         hit('#replay')
         page.wait_for_selector('#next:enabled',timeout=7000)
         hit('#next')

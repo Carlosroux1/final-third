@@ -38,3 +38,9 @@ for(let i=0;i<6;i++){
   const high=E.kick(s,9,E.passChoice(s,9).type).state;
   assert.ok(E.score(high)>points);
 }
+for(const terminal of ['Goal!', 'Saved'])for(let i=0;i<=100;i++){
+  const state={terminal,bestChance:i/100,progress:100-i};
+  const b=E.breakdown(state);
+  assert.equal(b.total,Math.round((terminal==='Goal!'?60:0)+Math.min(25,Math.max(0,i/100-.12)*37)+Math.min(15,(100-i)/6)));
+  assert.equal(b.finish+b.chance+b.buildup,b.total);
+}

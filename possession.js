@@ -462,6 +462,37 @@
     };
   }
 
+  // Non-runners can leave their formation slot to show for a ground pass.
+  // Evaluate reachable pockets against moving defenders, then hold the choice
+  // between tactical updates so a marker cannot induce frame-by-frame wobble.
+  function showForBall(s, h, p, slot, line) {
+    const side = s.mirror ? -1 : 1;
+    const goalSide = Math.min(555, Math.max(h.x - 6, line - 9));
+    let best = slot, high = -Infinity;
+    const future = s.d.map(d => ({
+      x: d.x + (d.vx || 0) * .38,
+      y: d.y + (d.vy || 0) * .38
+    }));
+    for (const [dx, dy] of [[0,0],[0,28],[0,-28],[28,0],[-28,0],
+      [22,22],[22,-22],[-22,22],[-22,-22],[38,15],[38,-15]]) {
+      const t = {x: clamp(p.x + dx, 300, goalSide), y: clamp(p.y + side * dy, 25, 345)};
+      const range = dist(h,t);
+      if (range < 32 || range > 155 || dist(t,slot)>90) continue;
+      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)));
+      if (gap < 25) continue;
+      const room = Math.min(...future.map(d=>dist(d,t)));
+      const lane = laneClear({d:future},h,t);
+      const score = Math.min(22,lane)*1.6 + Math.min(34,room)*1.2 +
+        Math.min(gap,44)*.32 - dist(slot,t)*.32 - dist(p,t)*.16 -
+        Math.abs(range-78)*.18 + clamp(t.x-h.x,-55,60)*.21;
+      if (score > high) {
+        best = t;
+        high = score;
+      }
+    }
+    return best;
+  }
+
   function shape(s, dt, flight = false, receiver = null) {
     const h = holder(s);
     if (!flight) {
@@ -480,6 +511,9 @@
       s.planClock = 0;
       s.lastCarrier = s.carrier
     }
+    if (!flight && (!s.support || s.support.owner !== h.id || s.planClock === 0)) {
+      s.support = {owner:h.id, slots:{}};
+    }
     for (const p of s.a) {
       if ((p === h && !flight) || p.id === receiver) continue;
       const next = flight && receiver ? s.a.find(v => v.id === receiver) : null;
@@ -495,7 +529,12 @@
       if (run && !flight) {
         x = Math.min(run.x, Math.max(b.x - 4, line - 5));
         y = run.y
-      }({
+      } else if (!flight && [2,3,6,8,10].includes(p.id)) {
+        const slots = s.support.slots;
+        slots[p.id] ??= showForBall(s,h,p,{x,y},line);
+        ({x,y} = slots[p.id]);
+      }
+      ({
         x,
         y
       } = separate(s, p, x, y));
@@ -753,11 +792,17 @@
     return found.sort((a, b) => b.tactical - a.tactical || a.id - b.id).slice(0, 3);
   }
 
-  function score(s) {
+  function breakdown(s) {
     const finish = s.terminal === 'Goal!' ? 60 : 0;
     const chance = Math.min(25, Math.max(0, (s.bestChance || 0) - .12) * 37);
     const buildup = Math.min(15, Math.max(0, s.progress) / 6);
-    return Math.round(finish + chance + buildup);
+    const total = Math.round(finish + chance + buildup);
+    // Allocate the rounding remainder so the displayed components sum exactly.
+    return {finish, chance: Math.round(chance), buildup: total - finish - Math.round(chance), total};
+  }
+
+  function score(s) {
+    return breakdown(s).total;
   }
 
   function advice(s) {
@@ -789,6 +834,7 @@
     kick,
     powerFor,
     score,
+    breakdown,
     advice,
     copy,
     plan,
