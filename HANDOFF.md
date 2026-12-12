@@ -38,3 +38,8 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 ## 0.23 playtester feedback
 - Distinct turquoise carrier fill and outline, current player shown in the hint, control disappears during ball flight and transfers on reception; replay records possession. Tackled player and turnover are explicitly identified. Pass types, skill and shoot have distinct inline SVG icons. No new controls or timing changes.
 - Rechecked tactical, possession and route tests plus simulated DOM for carrier transfer and flight; actual physical phone testing remains pending. Production status to verify separately.
+
+## Collaboration policy
+Use feature branches and pull requests as described in [CONTRIBUTING.md](CONTRIBUTING.md). Never push development changes directly to main. Production releases require review, successful regression tests and confirmation of the deployed commit. Existing unreleased 0.23 commits remain on main; do not rewrite history to move them.
+
+Carlos is project lead and final merge/release authority. Calvo contributes through PRs. ChatGPT assists Carlos with review and testing; never approve, merge or deploy contributor changes without Carlos's explicit authorization.
