@@ -1,27 +1,601 @@
-(function(){
-const E=FTPossession,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';const utc=new Date().toISOString().slice(0,10),key='ft-v14-daily-'+utc;let mode='daily',order=[],i=0,scores=[],s,phase='ready',raf=0,last=0,style='ground',lastOptions='',replayFrames=[],currentOptions=[],optionsAt=-Infinity,carrySample=-Infinity;
-$('day').textContent=utc;
-function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
-function init(m){cancelAnimationFrame(raf);mode=m;i=0;scores=[];const rand=m==='daily'?rng(Number(utc.replaceAll('-',''))):Math.random;order=E.formations.map((_,k)=>({k,mirror:rand()<.5}));for(let j=order.length-1;j>0;j--){let k=Math.floor(rand()*(j+1));[order[j],order[k]]=[order[k],order[j]]}order=order.slice(0,5);$('daily').classList.toggle('primary',m==='daily');$('practice').classList.toggle('primary',m==='practice');$('game').classList.remove('hide');$('finish').classList.add('hide');$('shareStatus').textContent='';if(m==='daily'){try{let saved=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(saved)&&saved.length===5){scores=saved;finish();return}}catch{}}load()}
-function setStyle(v){style=v;optionsAt=-Infinity;$('through').classList.toggle('active',v==='through');$('through').setAttribute('aria-pressed',v==='through');$('hint').textContent=v==='through'?'Through ball selected.':'Tap a teammate to pass.'}
-function controls(){const live=phase==='live';$('shot').disabled=!live||s.objective==='retain';$('through').disabled=!live;$('choices').querySelectorAll('button').forEach(b=>b.disabled=!live)}
-function receivers(force=false){if(!force&&performance.now()-optionsAt<180){controls();return}optionsAt=performance.now();const opts=E.options(s,style);currentOptions=opts;const key=opts.map(o=>o.id+':'+o.kind+':'+o.type).join(',');if(force||key!==lastOptions){lastOptions=key;$('choices').replaceChildren(...opts.map(o=>{let b=document.createElement('button'),name=document.createElement('span'),role=document.createElement('small');name.textContent='No. '+o.id;role.textContent=o.kind+(o.type==='loft'?' · lofted':'');b.append(name,role);b.onclick=()=>kick(o.id,null,true);return b}))}controls()}
-function load(){phase='ready';replayFrames=[];carrySample=-Infinity;$('next').disabled=false;$('replay').disabled=false;s=E.init(order[i].k,order[i].mirror);$('round').textContent='Play '+(i+1)+' / 5';$('match').textContent=s.club&&s.opponent?s.club+' vs '+s.opponent:s.score;$('name').textContent=s.name.split(' · ').slice(1).join(' · ')||s.name;$('context').textContent=s.context;$('tactic').textContent=s.instruction||s.lesson||'';const src=$('matchSource');src.replaceChildren();if(s.source){const link=document.createElement('a');link.href=s.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Match analysis';src.append(link)}$('status').textContent='Tap Start.';$('objective').textContent=s.objective==='retain'?'Complete five passes':'Create and score a goal';$('feedback').classList.add('hide');$('start').classList.remove('hide');setStyle('ground');receivers(true);hud();draw(s)}
-function hud(){const active=phase==='live'&&s.pressure!==null;$('decision').classList.toggle('inactive',!active);$('decisionTime').textContent=active?(s.speed<.4?'Tight':'Closing'):phase==='live'?'Open':'—';const time=s.clock;$('clock').textContent=time.toFixed(1)+'s';$('bar').style.width=100*time/35+'%';$('chain').textContent=s.passes+' completed '+(s.passes===1?'pass':'passes');$('sequence').textContent=s.history.slice(-6).map(h=>h.from+' → '+(h.to==='goal'?'shot':h.to)).join('  ·  ')}
-function el(tag,attrs,text){let e=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;$('pitch').append(e);return e}
-function line(x1,y1,x2,y2,extra={}){el('line',{x1,y1,x2,y2,stroke:'#a7c2b7','stroke-width':1.1,...extra})}
-function draw(q){const p=$('pitch'),P=E.pitch;p.replaceChildren();el('rect',{x:P.view.x,y:P.view.y,width:P.view.width,height:P.view.height,fill:'#193d38'});for(let k=0;k<10;k++)el('rect',{x:P.left+k*P.width/10,y:P.top,width:P.width/10,height:P.height,fill:k%2?'#2e6258':'#28574f'});let a={fill:'none',stroke:'#a7c2b7','stroke-width':1.05};el('rect',{x:P.left,y:P.top,width:P.width,height:P.height,...a});line(P.cx,P.top,P.cx,P.bottom);el('circle',{cx:P.cx,cy:P.cy,r:P.centerRadius,...a});el('circle',{cx:P.cx,cy:P.cy,r:1.2,fill:'#a7c2b7'});
-for(const right of [false,true]){const edge=right?P.right:P.left,sign=right?-1:1;for(const [depth,w] of [[P.penaltyDepth,P.penaltyWidth],[P.goalAreaDepth,P.goalAreaWidth]])el('rect',{x:right?edge-depth:edge,y:P.cy-w/2,width:depth,height:w,...a});const spot=edge+sign*P.penaltySpot;el('circle',{cx:spot,cy:P.cy,r:1.25,fill:'#a7c2b7'});const arcX=edge+sign*P.penaltyDepth,dy=Math.sqrt(P.centerRadius**2-(P.penaltyDepth-P.penaltySpot)**2);el('path',{d:'M '+arcX+' '+(P.cy-dy)+' A '+P.centerRadius+' '+P.centerRadius+' 0 0 '+(right?0:1)+' '+arcX+' '+(P.cy+dy),...a});el('rect',{x:right?edge:edge-P.goalDepth,y:P.goalTop,width:P.goalDepth,height:P.goalWidth,fill:'#a7c2b7','fill-opacity':.12,stroke:'#f5f5e9','stroke-width':1});for(let n=1;n<5;n++)line(right?edge:edge-P.goalDepth,P.goalTop+n*P.goalWidth/5,right?edge+P.goalDepth:edge,P.goalTop+n*P.goalWidth/5,{stroke:'#c6d5ce','stroke-opacity':.4,'stroke-width':.6});}
-for(const x of [P.left,P.right])for(const y of [P.top,P.bottom]){let dx=x===P.left?1:-1,dy=y===P.top?1:-1;el('path',{d:'M '+(x+dx*P.cornerRadius)+' '+y+' Q '+(x+dx*P.cornerRadius*.7)+' '+(y+dy*P.cornerRadius*.7)+' '+x+' '+(y+dy*P.cornerRadius),...a});}
-for(let d of q.d){el('circle',{cx:d.x,cy:d.y,r:P.markerRadius,fill:d.id===1?'#f2c86e':'#f08781',stroke:'#ffd0c8','stroke-width':.8});if(phase==='live'&&q.pressure?.id===d.id)el('circle',{cx:d.x,cy:d.y,r:P.markerRadius+3,fill:'none',stroke:'#f08781','stroke-width':1.3,'pointer-events':'none'})}
-for(let r of q.plans||[]){let v=q.a.find(a=>a.id===r.id);if(!v||v.id===q.carrier||Math.hypot(r.x-v.x,r.y-v.y)<12)continue;line(v.x,v.y,r.x,r.y,{stroke:'#ffd479','stroke-opacity':.8,'stroke-width':1.3,'stroke-dasharray':'4 3','pointer-events':'none'});el('circle',{cx:r.x,cy:r.y,r:2,fill:'#ffd479','pointer-events':'none'})}
-const suggestedIds=new Set((phase==='live'||phase==='ready'?currentOptions:[]).map(o=>o.id));for(let v of q.a){const attrs=v.id===q.carrier?{}:{'data-target':v.id};el('circle',{cx:v.x,cy:v.y,r:P.markerRadius,fill:v.id===1?'#99cef4':'#fff4d2',stroke:'#fff4d2','stroke-width':.8,...attrs});el('text',{x:v.x,y:v.y+2.1,'text-anchor':'middle','font-size':6,'font-weight':800,fill:'#18212b',...attrs},v.id);if(suggestedIds.has(v.id)&&phase!=='done')el('circle',{cx:v.x,cy:v.y,r:P.markerRadius+2.8,fill:'none',stroke:'#ffd479','stroke-width':1.2,'pointer-events':'none'});if(v.id===q.carrier)el('circle',{cx:v.x,cy:v.y,r:P.markerRadius+4,stroke:'#fff','stroke-width':1.2,fill:'none','pointer-events':'none'})}el('circle',{cx:q.ball.x,cy:q.ball.y,r:2,fill:'white',stroke:'#203428','stroke-width':.5,'pointer-events':'none'});}
-function start(){if(phase!=='ready')return;phase='live';$('start').classList.add('hide');document.querySelector('.play-layout').scrollIntoView({block:'nearest'});$('status').textContent='Choose a pass.';controls();hud();last=performance.now();raf=requestAnimationFrame(tick)}
-function tick(now){if(phase!=='live')return;E.tick(s,Math.min(.15,(now-last)/1000));last=now;$('status').textContent=s.pressure?(s.speed<.4?'Release the ball':'Defender closing'):(s.dribbling?'Dribbling':'Space available');if(now-carrySample>=105){replayFrames.push(E.copy(s));carrySample=now}hud();if(s.terminal){review();return}receivers();draw(s);raf=requestAnimationFrame(tick)}
-function kick(id,aim=null,suggested=false){if(phase!=='live'||id===s.carrier||(id==='goal'&&s.objective==='retain'))return;let type=style;if(id!=='goal'){const choice=E.passChoice(s,id,style);if(suggested&&!choice){$('status').textContent='Pass blocked. Try another.';receivers(true);return}type=choice?.type||(style==='through'?'through':E.autoType(s,id))}cancelAnimationFrame(raf);let r=E.kick(s,id,type,null,aim);replayFrames.push(...r.frames.filter((_,idx)=>idx%3===0),r.state);setStyle('ground');phase='flight';controls();hud();$('status').textContent=id==='goal'?'Shot in flight…':'Ball in flight…';let begin=performance.now(),duration=Math.max(100,(s.clock-r.state.clock)*1000);function animate(now){if(phase!=='flight')return;let f=Math.min(1,(now-begin)/duration);draw(r.frames[Math.min(r.frames.length-1,Math.floor(f*r.frames.length))]);if(f<1){raf=requestAnimationFrame(animate);return}s=r.state;hud();draw(s);if(s.terminal){review();return}phase='live';$('status').textContent=s.buildPhase==='recycle'?'Pass complete.':'No. '+s.carrier+' has the ball.';hud();receivers(true);draw(s);last=performance.now();raf=requestAnimationFrame(tick)}raf=requestAnimationFrame(animate)}
-function review(){phase='done';replayFrames.push(E.copy(s));$('replay').disabled=replayFrames.length<2;controls();const points=E.score(s),win=s.terminal==='Goal!'||s.terminal==='Possession secured';scores.push({n:s.name,points,outcome:s.terminal,passes:s.passes});$('feedback').classList.remove('hide');$('verdict').textContent=s.terminal;$('verdict').className=win?'right':'wrong';$('points').textContent=points+'/100';$('explain').textContent=E.advice(s);$('timing').textContent=s.passes+' completed passes';$('status').textContent='Play ended.';$('next').disabled=false;$('next').textContent=i===4?'Results':'Next';hud();draw(s)}
-function replay(){if(phase!=='done'||replayFrames.length<2)return;phase='replay';$('replay').disabled=true;$('next').disabled=true;$('status').textContent='Replay';const begin=performance.now(),duration=Math.max(900,replayFrames.length*100);function step(now){if(phase!=='replay')return;const f=Math.min(1,(now-begin)/duration);draw(replayFrames[Math.min(replayFrames.length-1,Math.floor(f*replayFrames.length))]);if(f<1)raf=requestAnimationFrame(step);else{phase='done';draw(s);$('replay').disabled=false;$('next').disabled=false;$('status').textContent='Possession ended.'}}raf=requestAnimationFrame(step)}
-function next(){if(phase!=='done')return;if(i<4){i++;load()}else finish()}
-function finish(){phase='finished';if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}const total=Math.round(scores.reduce((a,b)=>a+b.points,0)/5);$('game').classList.add('hide');$('finish').classList.remove('hide');$('total').textContent=total+'/100';$('rank').textContent=scores.filter(x=>x.outcome==='Goal!').length+' goals · '+scores.reduce((a,b)=>a+b.passes,0)+' completed passes';$('results').replaceChildren(...scores.map((x,j)=>{let row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');a.textContent=(j+1)+'. '+x.n+' · '+x.outcome;b.textContent=x.points+'/100';row.append(a,b);return row}));$('share').onclick=async()=>{const text='FINAL THIRD · '+(mode==='daily'?utc:'Practice')+'\nFootball IQ: '+total+'/100\n'+$('rank').textContent;try{await navigator.clipboard.writeText(text);$('shareStatus').textContent='Score copied.'}catch{$('shareStatus').textContent=text}}}
-$('daily').onclick=()=>init('daily');$('practice').onclick=()=>init('practice');$('again').onclick=()=>init('practice');$('start').onclick=start;$('next').onclick=next;$('replay').onclick=replay;$('shot').onclick=()=>kick('goal');$('pitch').addEventListener('click',e=>{if(phase!=='live')return;const P=E.pitch,rect=$('pitch').getBoundingClientRect();const x=P.view.x+(e.clientX-rect.left)/rect.width*P.view.width,y=P.view.y+(e.clientY-rect.top)/rect.height*P.view.height;const nearest=s.a.filter(v=>v.id!==s.carrier).map(v=>({id:v.id,d:Math.hypot(v.x-x,v.y-y)})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<P.tapRadius){kick(nearest.id);return}if(x>P.right-8&&y>=P.goalTop-3&&y<=P.goalBottom+3)kick('goal',y)});$('through').onclick=()=>{setStyle(style==='through'?'ground':'through');receivers(true);draw(s)};document.addEventListener('keydown',e=>{if(e.repeat||['BUTTON','INPUT'].includes(e.target.tagName))return;if(e.code==='Space'&&phase==='ready'){e.preventDefault();start()}if(phase==='live'&&e.key==='s')kick('goal')});init('daily');
+(function() {
+  const E = FTPossession,
+    $ = id => document.getElementById(id),
+    NS = 'http://www.w3.org/2000/svg';
+  const utc = new Date().toISOString().slice(0, 10),
+    key = 'ft-v15-daily-' + utc;
+  let mode = 'daily',
+    order = [],
+    i = 0,
+    scores = [],
+    s, phase = 'ready',
+    raf = 0,
+    last = 0,
+    style = 'ground',
+    replayFrames = [],
+    currentOptions = [],
+    optionsAt = -Infinity,
+    carrySample = -Infinity;
+  $('day').textContent = utc;
+
+  function rng(seed) {
+    return () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296
+    }
+  }
+
+  function init(m) {
+    cancelAnimationFrame(raf);
+    mode = m;
+    i = 0;
+    scores = [];
+    const rand = m === 'daily' ? rng(Number(utc.replaceAll('-', ''))) : Math.random;
+    order = E.formations.map((_, k) => ({
+      k,
+      mirror: rand() < .5
+    }));
+    for (let j = order.length - 1; j > 0; j--) {
+      let k = Math.floor(rand() * (j + 1));
+      [order[j], order[k]] = [order[k], order[j]]
+    }
+    order = order.slice(0, 5);
+    $('daily').classList.toggle('primary', m === 'daily');
+    $('practice').classList.toggle('primary', m === 'practice');
+    $('game').classList.remove('hide');
+    $('finish').classList.add('hide');
+    $('shareStatus').textContent = '';
+    if (m === 'daily') {
+      try {
+        let saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (Array.isArray(saved) && saved.length === 5) {
+          scores = saved;
+          finish();
+          return
+        }
+      } catch {}
+    }
+    load()
+  }
+
+  function setStyle(v) {
+    style = v;
+    optionsAt = -Infinity;
+    $('through').classList.toggle('active', v === 'through');
+    $('through').setAttribute('aria-pressed', v === 'through');
+    $('hint').textContent = v === 'through' ? 'Through ball selected.' : 'Tap a teammate to pass.'
+  }
+
+  function controls() {
+    const live = phase === 'live';
+    $('shot').disabled = !live || s.objective === 'retain';
+    $('through').disabled = !live;
+    $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || b.style.visibility ===
+      "hidden")
+  }
+
+  function receivers(force = false) {
+    if (!force && performance.now() - optionsAt < 180) return;
+    optionsAt = performance.now();
+    const opts = E.options(s, style);
+    currentOptions = opts;
+    const box = $('choices');
+    for (let j = 0; j < 3; j++) {
+      let b = box.children[j];
+      if (!b) {
+        b = document.createElement('button');
+        b.append(document.createElement('span'), document.createElement('small'));
+        // Preserve intent when ranking changes between pointer down and click.
+        b.onpointerdown = () => {
+          b.pressedId = b.receiver
+        };
+        b.onpointercancel = () => {
+          b.pressedId = null
+        };
+        b.onclick = e => {
+          const id = e.detail && b.pressedId ? b.pressedId : b.receiver;
+          b.pressedId = null;
+          kick(id, null, true);
+        };
+        box.append(b);
+      }
+      const o = opts[j];
+      b.style.visibility = o ? 'visible' : 'hidden';
+      b.disabled = !o || phase !== 'live';
+      if (!o) continue;
+      b.receiver = o.id;
+      b.firstChild.textContent = 'No. ' + o.id;
+      b.lastChild.textContent = o.kind + (o.type === 'loft' ? ' · lofted' : '');
+    }
+    controls();
+  }
+
+  function load() {
+    phase = 'ready';
+    replayFrames = [];
+    carrySample = -Infinity;
+    $('next').disabled = false;
+    $('replay').disabled = false;
+    s = E.init(order[i].k, order[i].mirror);
+    $('round').textContent = 'Play ' + (i + 1) + ' / 5';
+    $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
+    $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
+    $('context').textContent = s.context;
+    $('tactic').textContent = s.instruction || s.lesson || '';
+    const src = $('matchSource');
+    src.replaceChildren();
+    if (s.source) {
+      const link = document.createElement('a');
+      link.href = s.source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Match analysis';
+      src.append(link)
+    }
+    $('status').textContent = 'Tap Start.';
+    $('objective').textContent = s.objective === 'retain' ? 'Complete five passes' :
+      'Create and score a goal';
+    $('feedback').classList.add('hide');
+    $('start').classList.remove('hide');
+    setStyle('ground');
+    receivers(true);
+    hud();
+    draw(s)
+  }
+
+  function hud() {
+    const active = phase === 'live' && s.pressure !== null;
+    $('decision').classList.toggle('inactive', !active);
+    $('decisionTime').textContent = active ? (s.speed < .4 ? 'Tight' : 'Closing') : phase === 'live' ?
+      'Open' : '—';
+    const time = s.clock;
+    $('clock').textContent = time.toFixed(1) + 's';
+    $('bar').style.width = 100 * time / 35 + '%';
+    $('chain').textContent = s.passes + ' completed ' + (s.passes === 1 ? 'pass' : 'passes');
+    $('sequence').textContent = s.history.slice(-6).map(h => h.from + ' → ' + (h.to === 'goal' ? 'shot' : h
+      .to)).join('  ·  ')
+  }
+
+  function el(tag, attrs, text) {
+    let e = document.createElementNS(NS, tag);
+    for (let [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    $('pitch').append(e);
+    return e
+  }
+
+  function line(x1, y1, x2, y2, extra = {}) {
+    el('line', {
+      x1,
+      y1,
+      x2,
+      y2,
+      stroke: '#a7c2b7',
+      'stroke-width': 1.1,
+      ...extra
+    })
+  }
+
+  function field() {
+    const P = E.pitch;
+    el('rect', {
+      x: P.view.x,
+      y: P.view.y,
+      width: P.view.width,
+      height: P.view.height,
+      fill: '#193d38'
+    });
+    for (let k = 0; k < 10; k++) el('rect', {
+      x: P.left + k * P.width / 10,
+      y: P.top,
+      width: P.width / 10,
+      height: P.height,
+      fill: k % 2 ? '#2e6258' : '#28574f'
+    });
+    let a = {
+      fill: 'none',
+      stroke: '#a7c2b7',
+      'stroke-width': 1.05
+    };
+    el('rect', {
+      x: P.left,
+      y: P.top,
+      width: P.width,
+      height: P.height,
+      ...a
+    });
+    line(P.cx, P.top, P.cx, P.bottom);
+    el('circle', {
+      cx: P.cx,
+      cy: P.cy,
+      r: P.centerRadius,
+      ...a
+    });
+    el('circle', {
+      cx: P.cx,
+      cy: P.cy,
+      r: 1.2,
+      fill: '#a7c2b7'
+    });
+    for (const right of [false, true]) {
+      const edge = right ? P.right : P.left,
+        sign = right ? -1 : 1;
+      for (const [depth, w] of [
+          [P.penaltyDepth, P.penaltyWidth],
+          [P.goalAreaDepth, P.goalAreaWidth]
+        ]) el('rect', {
+        x: right ? edge - depth : edge,
+        y: P.cy - w / 2,
+        width: depth,
+        height: w,
+        ...a
+      });
+      const spot = edge + sign * P.penaltySpot;
+      el('circle', {
+        cx: spot,
+        cy: P.cy,
+        r: 1.25,
+        fill: '#a7c2b7'
+      });
+      const arcX = edge + sign * P.penaltyDepth,
+        dy = Math.sqrt(P.centerRadius ** 2 - (P.penaltyDepth - P.penaltySpot) ** 2);
+      el('path', {
+        d: 'M ' + arcX + ' ' + (P.cy - dy) + ' A ' + P.centerRadius + ' ' + P.centerRadius + ' 0 0 ' + (
+          right ? 0 : 1) + ' ' + arcX + ' ' + (P.cy + dy),
+        ...a
+      });
+      el('rect', {
+        x: right ? edge : edge - P.goalDepth,
+        y: P.goalTop,
+        width: P.goalDepth,
+        height: P.goalWidth,
+        fill: '#a7c2b7',
+        'fill-opacity': .12,
+        stroke: '#f5f5e9',
+        'stroke-width': 1
+      });
+      for (let n = 1; n < 5; n++) line(right ? edge : edge - P.goalDepth, P.goalTop + n * P.goalWidth / 5,
+        right ? edge + P.goalDepth : edge, P.goalTop + n * P.goalWidth / 5, {
+          stroke: '#c6d5ce',
+          'stroke-opacity': .4,
+          'stroke-width': .6
+        });
+    }
+    for (const x of [P.left, P.right])
+      for (const y of [P.top, P.bottom]) {
+        let dx = x === P.left ? 1 : -1,
+          dy = y === P.top ? 1 : -1;
+        el('path', {
+          d: 'M ' + (x + dx * P.cornerRadius) + ' ' + y + ' Q ' + (x + dx * P.cornerRadius * .7) + ' ' +
+            (y + dy * P.cornerRadius * .7) + ' ' + x + ' ' + (y + dy * P.cornerRadius),
+          ...a
+        });
+      }
+  }
+  // The field is immutable. Each player and run keeps its own SVG elements.
+  let fieldReady = false;
+  const nodes = new Map();
+
+  function marker(key, tag, attrs, label) {
+    let node = nodes.get(key);
+    if (!node) {
+      node = el(tag, attrs, label);
+      nodes.set(key, node);
+    }
+    for (const [name, value] of Object.entries(attrs)) {
+      if (node.getAttribute(name) !== String(value)) node.setAttribute(name, value);
+    }
+    return node;
+  }
+
+  function draw(q) {
+    if (!fieldReady) {
+      field();
+      fieldReady = true
+    }
+    const r = E.pitch.markerRadius;
+    const suggested = new Set((phase === 'live' || phase === 'ready' ? currentOptions : []).map(o => o.id));
+    for (const p of q.d) {
+      const at = {
+        cx: p.x,
+        cy: p.y
+      };
+      marker('d' + p.id, 'circle', {
+        ...at,
+        r,
+        fill: p.id === 1 ? '#f2c86e' : '#f08781',
+        stroke: '#ffd0c8',
+        'stroke-width': .8
+      });
+      marker('press' + p.id, 'circle', {
+        ...at,
+        r: r + 3,
+        fill: 'none',
+        stroke: '#f08781',
+        'stroke-width': 1.3,
+        visibility: phase === 'live' && q.pressure?.id === p.id ? 'visible' : 'hidden'
+      });
+    }
+    for (let i = 0; i < 3; i++) {
+      const run = q.plans[i],
+        p = q.a.find(a => a.id === run?.id);
+      const visibility = p && p.id !== q.carrier && Math.hypot(run.x - p.x, run.y - p.y) >= 12 ? 'visible' :
+        'hidden';
+      marker('run' + i, 'line', {
+        visibility,
+        x1: p?.x || 0,
+        y1: p?.y || 0,
+        x2: run?.x || 0,
+        y2: run?.y || 0,
+        stroke: '#ffd479',
+        'stroke-opacity': .8,
+        'stroke-width': 1.3,
+        'stroke-dasharray': '4 3'
+      });
+      marker('end' + i, 'circle', {
+        visibility,
+        cx: run?.x || 0,
+        cy: run?.y || 0,
+        r: 2,
+        fill: '#ffd479'
+      });
+    }
+    for (const p of q.a) {
+      const at = {
+          cx: p.x,
+          cy: p.y
+        },
+        carrier = p.id === q.carrier;
+      marker('a' + p.id, 'circle', {
+        ...at,
+        r,
+        fill: '#fff4d2',
+        'data-target': p.id
+      });
+      marker('n' + p.id, 'text', {
+        x: p.x,
+        y: p.y + 2.8,
+        'text-anchor': 'middle',
+        'font-weight': 800,
+        fill: '#18212b',
+        'data-target': p.id
+      }, p.id);
+      marker('ring' + p.id, 'circle', {
+        ...at,
+        r: r + 3,
+        stroke: carrier ? '#fff' : '#ffd479',
+        'stroke-width': 1.3,
+        fill: 'none',
+        visibility: carrier || suggested.has(p.id) ? 'visible' : 'hidden'
+      });
+    }
+    const h = E.holder(q),
+      held = Math.hypot(q.ball.x - h.x, q.ball.y - h.y) < 1;
+    marker('ball', 'circle', {
+      cx: q.ball.x + (held ? r : 0),
+      cy: q.ball.y,
+      r: 2.6,
+      fill: 'white',
+      stroke: '#203428',
+      'stroke-width': .7
+    });
+  }
+
+  function start() {
+    if (phase !== 'ready') return;
+    phase = 'live';
+    $('start').classList.add('hide');
+    document.querySelector('.play-layout').scrollIntoView({
+      block: 'nearest'
+    });
+    $('status').textContent = 'Choose a pass.';
+    controls();
+    hud();
+    last = performance.now();
+    raf = requestAnimationFrame(tick)
+  }
+
+  function tick(now) {
+    if (phase !== 'live') return;
+    E.tick(s, Math.min(.15, (now - last) / 1000));
+    last = now;
+    $('status').textContent = s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : (s
+      .dribbling ? 'Dribbling' : 'Space available');
+    if (now - carrySample >= 105) {
+      replayFrames.push(E.copy(s));
+      carrySample = now
+    }
+    hud();
+    if (s.terminal) {
+      review();
+      return
+    }
+    receivers();
+    draw(s);
+    raf = requestAnimationFrame(tick)
+  }
+
+  function kick(id, aim = null, suggested = false) {
+    if (phase !== 'live' || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
+    let type = style;
+    if (id !== 'goal') {
+      const choice = E.passChoice(s, id, style);
+      if (suggested && !choice) {
+        $('status').textContent = 'Pass blocked. Try another.';
+        receivers(true);
+        return
+      }
+      type = choice?.type || (style === 'through' ? 'through' : E.autoType(s, id))
+    }
+    cancelAnimationFrame(raf);
+    let r = E.kick(s, id, type, null, aim);
+    replayFrames.push(...r.frames.filter((_, idx) => idx % 3 === 0), r.state);
+    setStyle('ground');
+    phase = 'flight';
+    controls();
+    hud();
+    $('status').textContent = id === 'goal' ? 'Shot in flight…' : 'Ball in flight…';
+    let begin = performance.now(),
+      duration = Math.max(100, (s.clock - r.state.clock) * 1000);
+
+    function animate(now) {
+      if (phase !== 'flight') return;
+      let f = Math.max(0, Math.min(1, (now - begin) / duration));
+      draw(r.frames[Math.min(r.frames.length - 1, Math.floor(f * r.frames.length))]);
+      if (f < 1) {
+        raf = requestAnimationFrame(animate);
+        return
+      }
+      s = r.state;
+      hud();
+      draw(s);
+      if (s.terminal) {
+        review();
+        return
+      }
+      phase = 'live';
+      $('status').textContent = s.buildPhase === 'recycle' ? 'Pass complete.' : 'No. ' + s.carrier +
+        ' has the ball.';
+      hud();
+      receivers(true);
+      draw(s);
+      last = performance.now();
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(animate)
+  }
+
+  function review() {
+    phase = 'done';
+    replayFrames.push(E.copy(s));
+    $('replay').disabled = replayFrames.length < 2;
+    controls();
+    const points = E.score(s),
+      win = s.terminal === 'Goal!' || s.terminal === 'Possession secured';
+    scores.push({
+      n: s.name,
+      points,
+      outcome: s.terminal,
+      passes: s.passes
+    });
+    $('feedback').classList.remove('hide');
+    $('verdict').textContent = s.terminal;
+    $('verdict').className = win ? 'right' : 'wrong';
+    $('points').textContent = points + '/100';
+    $('explain').textContent = E.advice(s);
+    $('timing').textContent = s.passes + ' completed passes';
+    $('status').textContent = 'Play ended.';
+    $('next').disabled = false;
+    $('next').textContent = i === 4 ? 'Results' : 'Next';
+    hud();
+    draw(s)
+  }
+
+  function replay() {
+    if (phase !== 'done' || replayFrames.length < 2) return;
+    phase = 'replay';
+    $('replay').disabled = true;
+    $('next').disabled = true;
+    $('status').textContent = 'Replay';
+    const begin = performance.now(),
+      duration = Math.max(900, replayFrames.length * 100);
+
+    function step(now) {
+      if (phase !== 'replay') return;
+      const f = Math.max(0, Math.min(1, (now - begin) / duration));
+      draw(replayFrames[Math.min(replayFrames.length - 1, Math.floor(f * replayFrames.length))]);
+      if (f < 1) raf = requestAnimationFrame(step);
+      else {
+        phase = 'done';
+        draw(s);
+        $('replay').disabled = false;
+        $('next').disabled = false;
+        $('status').textContent = 'Possession ended.'
+      }
+    }
+    raf = requestAnimationFrame(step)
+  }
+
+  function next() {
+    if (phase !== 'done') return;
+    if (i < 4) {
+      i++;
+      load()
+    } else finish()
+  }
+
+  function finish() {
+    phase = 'finished';
+    if (mode === 'daily') try {
+      localStorage.setItem(key, JSON.stringify(scores))
+    } catch {}
+    const total = Math.round(scores.reduce((a, b) => a + b.points, 0) / 5);
+    $('game').classList.add('hide');
+    $('finish').classList.remove('hide');
+    $('total').textContent = total + '/100';
+    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((
+      a, b) => a + b.passes, 0) + ' completed passes';
+    $('results').replaceChildren(...scores.map((x, j) => {
+      let row = document.createElement('div'),
+        a = document.createElement('span'),
+        b = document.createElement('strong');
+      a.textContent = (j + 1) + '. ' + x.n + ' · ' + x.outcome;
+      b.textContent = x.points + '/100';
+      row.append(a, b);
+      return row
+    }));
+    $('share').onclick = async () => {
+      const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
+        total + '/100\n' + $('rank').textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        $('shareStatus').textContent = 'Score copied.'
+      } catch {
+        $('shareStatus').textContent = text
+      }
+    }
+  }
+  $('daily').onclick = () => init('daily');
+  $('practice').onclick = () => init('practice');
+  $('again').onclick = () => init('practice');
+  $('start').onclick = start;
+  $('next').onclick = next;
+  $('replay').onclick = replay;
+  $('shot').onclick = () => kick('goal');
+  const pitch = $('pitch');
+  pitch.addEventListener('click', e => {
+    if (phase !== 'live') return;
+    const P = E.pitch,
+      ctm = pitch.getScreenCTM();
+    if (!ctm) return;
+    const {
+      x,
+      y
+    } = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    if (x > P.right - 5 && y >= P.goalTop - 4 && y <= P.goalBottom + 4) {
+      kick('goal', y);
+      return
+    }
+    const nearest = s.a.map(v => ({
+      id: v.id,
+      d: Math.hypot(v.x - x, v.y - y)
+    })).sort((a, b) => a.d - b.d)[0];
+    if (nearest.d < Math.max(P.markerRadius, 22 / ctm.a) && nearest.id !== s.carrier) {
+      kick(nearest.id, null, currentOptions.some(o => o.id === nearest.id));
+    }
+  });
+  $('through').onclick = () => {
+    setStyle(style === 'through' ? 'ground' : 'through');
+    receivers(true);
+    draw(s)
+  };
+  document.addEventListener('keydown', e => {
+    if (e.repeat || ['BUTTON', 'INPUT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space' && phase === 'ready') {
+      e.preventDefault();
+      start()
+    }
+    if (phase === 'live' && e.key === 's') kick('goal')
+  });
+  init('daily');
 })();

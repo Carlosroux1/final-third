@@ -1,169 +1,804 @@
-(function(g){
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),copy=s=>JSON.parse(JSON.stringify(s));
-const CONTACT_RADIUS=8, TACKLE_TIME=.65, P=g.FTPitch;
-const formations=g.FTClubTactics;
-function make(k,mirror=false){
-  const f=formations[k%formations.length], model=f.defense;
-  const player=([id,x,v])=>{
-    const y=mirror?370-v:v;
-    return {id,x,y,homeX:x,homeY:y};
+(function(g) {
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
+    dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+    copy = s => JSON.parse(JSON.stringify(s));
+  const CONTACT_RADIUS = 8,
+    TACKLE_TIME = .65,
+    P = g.FTPitch;
+  const formations = g.FTClubTactics;
+
+  function make(k, mirror = false) {
+    const f = formations[k % formations.length],
+      model = f.defense;
+    const player = ([id, x, v]) => {
+      const y = mirror ? 370 - v : v;
+      return {
+        id,
+        x,
+        y,
+        homeX: x,
+        homeY: y
+      };
+    };
+    const ids = [2, 4, 5, 3, 6, 8, 10, 7, 11, 9],
+      d = [];
+    model.rows.forEach((count, row) => {
+      for (let j = 0; j < count; j++) {
+        const offset = (j - (count - 1) / 2) * model.interval;
+        d.push(player([ids[d.length], model.line - row * model.gap, 185 + offset]));
+      }
+    });
+    d.push(player([1, P.right - 14, 185]));
+    const {
+      a,
+      ...info
+    } = f;
+    return {
+      ...info,
+      name: f.name + (mirror ? ' · reverse flank' : ''),
+      mirror,
+      a: a.map(player),
+      d,
+      clock: 35,
+      passes: 0,
+      actions: 0,
+      progress: 0,
+      history: [],
+      terminal: null,
+      tackle: 0,
+      plans: [],
+      planClock: 0,
+      buildPhase: 'opening',
+      lastPass: null,
+      returnRun: null,
+      dribbling: false,
+      dribbleDistance: 0,
+      marks: []
+    };
+  }
+
+  function init(k, mirror) {
+    let s = make(k, mirror);
+    s.initialX = holder(s).x;
+    s.ball = {
+      x: holder(s).x,
+      y: holder(s).y
+    };
+    s.plans = plan(s);
+    s.lastCarrier = s.carrier;
+    updatePressure(s);
+    return s
+  }
+
+  function holder(s) {
+    return s.a.find(p => p.id === s.carrier)
+  }
+
+  function move(p, x, y, speed, dt) {
+    const dx = x - p.x,
+      dy = y - p.y,
+      n = Math.hypot(dx, dy),
+      v = Math.min(speed, n * 3.5),
+      vx = n > .01 ? dx / n * v : 0,
+      vy = n > .01 ? dy / n * v : 0;
+    let ax = vx - (p.vx || 0),
+      ay = vy - (p.vy || 0),
+      a = Math.hypot(ax, ay),
+      f = a > 0 ? Math.min(1, 56 * dt / a) : 0;
+    p.vx = (p.vx || 0) + ax * f;
+    p.vy = (p.vy || 0) + ay * f;
+    p.x = clamp(p.x + p.vx * dt, P.left + P.playerRadius, P.right - P.playerRadius);
+    p.y = clamp(p.y + p.vy * dt, P.top + P.playerRadius, P.bottom - P.playerRadius);
+  }
+
+  function offside(s, p) {
+    const line = s.d.map(d => d.x).sort((a, b) => b - a)[1];
+    return p.x > 300 && p.x > holder(s).x + 2 && p.x > line + 2
+  }
+
+  function laneClear(s, h, p) {
+    let dx = p.x - h.x,
+      dy = p.y - h.y,
+      len = dx * dx + dy * dy,
+      clear = 100;
+    for (const d of s.d) {
+      let f = clamp(((d.x - h.x) * dx + (d.y - h.y) * dy) / Math.max(1, len), .10, .95);
+      clear = Math.min(clear, Math.hypot(d.x - h.x - dx * f, d.y - h.y - dy * f))
+    }
+    return clear
+  }
+  // Re-evaluate the club's preferred spaces against the current passing lane.
+  function plan(s) {
+    const h = holder(s),
+      line = Math.max(h.x - 5, Math.max(...s.d.filter(d => d.id !== 1).map(d => d.x)) - 9);
+    const side = (h.y === 185 ? (s.mirror ? 1 : -1) : Math.sign(h.y - 185));
+    const top = side === (s.mirror ? 1 : -1),
+      wing = top ? 7 : 11,
+      back = top ? 2 : 3;
+    const mid = top ? 8 : 10,
+      far = top ? 11 : 7,
+      active = [];
+
+    function seek(id, kind, x, y) {
+      const p = s.a.find(a => a.id === id);
+      if (!p || p === h || active.length === 3 || active.some(r => r.id === id)) return;
+      let best = -Infinity,
+        target;
+      for (const [dx, dy] of [
+          [0, 0],
+          [0, 24],
+          [0, -24],
+          [23, 0],
+          [-23, 0],
+          [-15, 34],
+          [15, -34]
+        ]) {
+        const t = {
+          x: clamp(x + dx, 300, Math.min(562, line)),
+          y: clamp(y + side * dy, 22, 348)
+        };
+        const space = Math.min(...s.a.filter(a => a !== p).concat(active).map(a => dist(a, t)));
+        if (space < 23 || dist(t, h) < 35) continue;
+        const gap = Math.min(...s.d.map(d => dist(t, d)));
+        const value = Math.min(gap, 41) + Math.min(35, laneClear(s, h, t)) * .93 +
+          Math.min(space, 49) * .38 - dist(p, t) * .23 - Math.hypot(dx, dy) * .38;
+        if (value > best) {
+          target = t;
+          best = value
+        }
+      }
+      if (target) active.push({
+        id,
+        kind,
+        ...target
+      });
+    }
+    if (s.buildPhase === 'recycle') seek(far, 'Switch outlet', line - 18, 185 - side * 136);
+    if (s.buildPhase === 'switch') seek(mid, 'Inside link', h.x - 22, 185 + side * 62);
+    switch (s.pattern) {
+      case 'counter':
+        seek(wing, 'Channel sprint', line, 185 + side * 98);
+        seek(9, 'Split the line', line, 185 - side * 20);
+        seek(10, 'Transition link', h.x + 39, h.y - side * 57);
+        break;
+      case 'false9':
+        seek(9, 'Drop short', line - 39, 185 + side * 24);
+        seek(wing, 'Inside run', line, 185 + side * 54);
+        seek(far, 'Diagonal run', line, 185 - side * 52);
+        break;
+      case 'cross':
+        seek(9, 'Blind-side run', line, 185 - side * 18);
+        seek(wing, 'Wide delivery', line, 185 + side * 147);
+        seek(far, 'Back post', line - 8, 185 - side * 63);
+        break;
+      case 'cutback':
+        seek(wing, 'Byline run', line, 185 + side * 135);
+        seek(9, 'Cutback', Math.max(484, h.x - 45), 185 + side * 18);
+        seek(mid, 'Late arrival', h.x - 34, 185 + side * 66);
+        break;
+      case 'rotate':
+        seek(back, 'Overlap', h.x + 89, 185 + side * 154);
+        seek(wing, 'Rotate inside', line - 11, 185 + side * 65);
+        seek(mid, 'Cover wide', h.x - 34, 185 + side * 98);
+        break;
+      case 'overload':
+        seek(wing, 'Hold width', line - 7, 185 + side * 148);
+        seek(mid, 'Underlap', line, 185 + side * 79);
+        seek(back, 'Wide support', h.x - 37, h.y + side * 52);
+        break;
+    }
+    if (s.returnRun && s.clock > s.returnRun.until) seek(s.returnRun.id, 'Return option', h.x - 24, h.y -
+      side * 54);
+    seek(9, 'Box run', line, 185);
+    seek(mid, 'Support', h.x - 30, h.y - side * 56);
+    seek(far, 'Far side', line, 185 - side * 97);
+    return active;
+  }
+  // A bounded chance-quality index, not a calibrated xG probability.
+  function quality(s, p = holder(s)) {
+    const goal = {
+        x: P.right,
+        y: P.cy
+      },
+      range = dist(p, goal) / P.scale;
+    const dx = Math.max(1, P.right - p.x);
+    const aperture = Math.atan2(P.goalBottom - p.y, dx) - Math.atan2(P.goalTop - p.y, dx);
+    const room = Math.min(...s.d.filter(d => d.id !== 1).map(d => dist(p, d)));
+    const keeper = s.d.find(d => d.id === 1);
+    const displacement = Math.abs(keeper.y - P.cy) / 20;
+    return clamp(.59 - range * .018 + Math.min(.5, aperture) * .93 -
+      .32 * clamp(1 - room / 25, 0, 1) + displacement * .14, 0, 1);
+  }
+
+  function shotPlan(s, aim) {
+    const h = holder(s),
+      keeper = s.d.find(p => p.id === 1);
+    const projected = h.y + (P.cy - h.y) * clamp((keeper.x - h.x) / (P.right - h.x), 0, 1);
+    const sign = Math.abs(keeper.y - projected) < 1e-6 ? (s.mirror ? 1 : -1) : Math.sign(projected - keeper
+      .y);
+    const chosen = aim == null ? P.cy + sign * (P.goalWidth / 2 - 4) : clamp(aim, P.goalTop + .6, P
+      .goalBottom - .6);
+    const q = quality(s),
+      range = Math.hypot(P.right - h.x, h.y - P.cy) / P.scale;
+    // Harder strikes lose accuracy. Stable placement makes replay and preview agree.
+    const pressure = clamp(1 - Math.min(...s.d.filter(d => d.id !== 1).map(d => dist(d, h))) / 25, 0, 1);
+    const drift = Math.max(0, .44 - q) * 11 + Math.max(0, range - 24) * .51 + pressure * (1.4 + range *
+      .245);
+    return {
+      q,
+      y: chosen + (Math.sign(chosen - P.cy) || sign) * drift,
+      speed: 132 + q * 32
+    };
+  }
+
+  function rankOptions(s) {
+    const h = holder(s);
+    return s.a.filter(p => p !== h && !offside(s, p)).map(p => {
+      const run = s.plans.find(r => r.id === p.id);
+      return {
+        id: p.id,
+        kind: run?.kind || (p.x < h.x ? 'Recycle' : 'Support'),
+        run: !!run
+      };
+    });
+  }
+
+  function defensiveAssignments(s, b, nearest) {
+    const used = new Set(nearest.slice(0, 2).map(p => p.id)),
+      marks = [];
+    const runners = s.plans.filter(r => r.kind !== 'Support' && r.kind !== 'Check to ball').map(r => ({
+      r,
+      p: s.a.find(p => p.id === r.id)
+    })).filter(x => x.p && x.p.x > 285).sort((a, b) => b.p.x - a.p.x);
+    for (const {
+        r,
+        p
+      }
+      of runners) {
+      const choices = s.d.filter(d => d.id !== 1 && !used.has(d.id) && d.x > 250 && Math.hypot(d.x - p.x, d
+        .y - p.y) < 125).sort((a, b) => dist(a, p) - dist(b, p));
+      const d = choices[0];
+      if (d) {
+        used.add(d.id);
+        marks.push({
+          id: d.id,
+          runner: p.id,
+          x: clamp(p.x + 16, 30, 555),
+          y: clamp(p.y + (185 - p.y) * .12, 24, 346)
+        })
+      }
+    }
+    return marks
+  }
+
+  function supportShape(s, p, h, b, line, flight, receiver) {
+    const phase = s.buildPhase,
+      flank = b.y === 185 ? (s.mirror ? 1 : -1) : Math.sign(b.y - 185),
+      advance = clamp((b.x - 210) * .55, -75, 155),
+      recycle = phase === 'recycle',
+      homeSide = p.homeY < 185 ? -1 : 1;
+    let x = p.homeX + advance,
+      y = p.homeY;
+    if (p.id === 1) return {
+      x: clamp(30 + (b.x - 185) * .07, 22, 61),
+      y: clamp(185 + (b.y - 185) * .12, 145, 225)
+    };
+    if ([4, 5].includes(p.id)) {
+      x = clamp(b.x - (recycle ? 88 : 125), 294, 370);
+      y = 185 + homeSide * (recycle ? 60 : 74)
+    } else if ([2, 3].includes(p.id)) {
+      x = b.x + (homeSide === flank ? 25 : -28);
+      y = homeSide < 0 ? 40 : 330
+    } else if (p.id === 6) {
+      x = b.x - 65;
+      y = clamp(185 + (b.y - 185) * .26, 105, 265)
+    } else if ([8, 10].includes(p.id)) {
+      x = b.x + (homeSide === flank ? -18 : 35);
+      y = clamp(185 + homeSide * 64 + (b.y - 185) * .2, 45, 325)
+    } else if ([7, 11].includes(p.id)) {
+      x = b.x + (homeSide === flank ? 90 : 110);
+      y = homeSide < 0 ? 42 : 328
+    } else if (p.id === 9) {
+      x = b.x + 110;
+      y = clamp(185 + (b.y - 185) * .24, 100, 270)
+    }
+    if (recycle && [7, 9, 11].includes(p.id)) x = Math.max(b.x + 75, p.x - 45);
+    const maxX = Math.max(b.x - 4, line - 7);
+    x = clamp(x, 294, Math.min(555, maxX));
+    y = clamp(y, 24, 346);
+    const others = s.a.filter(v => v.id !== p.id && v.id !== h.id && v.id !== receiver);
+    for (const other of others) {
+      const dx = x - other.x,
+        dy = y - other.y,
+        d = Math.hypot(dx, dy);
+      if (d < 30) {
+        y = clamp(y + (dy === 0 ? homeSide : Math.sign(dy)) * (30 - d) * .55, 24, 346)
+      }
+    }
+    return {
+      x,
+      y
+    }
+  }
+
+  function dribbleTarget(s) {
+    const h = holder(s);
+    if (h.id === 1 || h.x >= P.right - 18 || s.objective === 'retain') return null;
+    const defenders = s.d,
+      near = Math.min(...defenders.map(d => dist(d, h)));
+    if (near < 16) return null;
+    let best = null;
+    for (const step of [38, 23])
+      for (const dy of [0, -14, 14, -27, 27]) {
+        const x = Math.min(P.right - 17, h.x + step),
+          y = clamp(h.y + (s.mirror ? -dy : dy), P.top + 12, P.bottom - 12);
+        if (x - h.x < 3) continue;
+        const target = {
+          x,
+          y
+        };
+        let clearance = Infinity;
+        for (const d of defenders) {
+          for (const t of [.25, .5, .75, 1]) {
+            const bx = h.x + (x - h.x) * t,
+              by = h.y + (y - h.y) * t,
+              px = d.x + (d.vx || 0) * t * .38,
+              py = d.y + (d.vy || 0) * t * .38;
+            clearance = Math.min(clearance, Math.hypot(px - bx, py - by))
+          }
+        }
+        if (clearance < 17) continue;
+        const teammateGap = Math.min(...s.a.filter(p => p.id !== h.id).map(p => dist(p, target)));
+        if (teammateGap < 11) continue;
+        const value = Math.min(65, clearance) * .7 + step * .15 - Math.abs(dy) * .22 - Math.abs(y - P.cy) *
+          .025 + Math.min(45, teammateGap) * .12;
+        if (!best || value > best.value) best = {
+          x,
+          y,
+          value,
+          clearance
+        }
+      }
+    return best
+  }
+
+  function carry(s, dt) {
+    const h = holder(s),
+      before = {
+        x: h.x,
+        y: h.y
+      },
+      target = dribbleTarget(s);
+    if (!target) {
+      move(h, h.x, h.y, 36, dt);
+      s.dribbling = false;
+      return
+    }
+    const speed = Math.min(36, Math.max(11, (target.clearance - 14) * 1.8));
+    move(h, target.x, target.y, speed, dt);
+    s.dribbling = dist(before, h) > .001;
+    s.dribbleDistance += dist(before, h);
+    s.progress = Math.max(s.progress, h.x - s.initialX);
+    if (h.x - before.x > 0 && s.buildPhase === 'recycle' && s.lastPass && h.x > s.lastPass.arrivalX + 25) s
+      .buildPhase = 'progress';
+  }
+
+  function pressureInfo(s) {
+    const h = holder(s);
+    let best = null;
+    for (const d of s.d) {
+      if (d.id === 1) continue;
+      const dx = h.x - d.x,
+        dy = h.y - d.y,
+        gap = dist(h, d);
+      const closing = (((d.vx || 0) - (h.vx || 0)) * dx + ((d.vy || 0) - (h.vy || 0)) * dy) / Math.max(1,
+        gap);
+      const range = 32 + clamp(closing * .65, 0, 30);
+      const danger = clamp((range - gap) / (range - CONTACT_RADIUS), 0, 1);
+      if (danger > 0 && (!best || danger > best.danger)) best = {
+        id: d.id,
+        gap,
+        closing,
+        danger
+      };
+    }
+    return best;
+  }
+
+  function updatePressure(s) {
+    s.pressure = pressureInfo(s);
+    const t = s.pressure?.danger || 0;
+    s.speed = 1 - .79 * t * t * (3 - 2 * t);
+    return s.pressure;
+  }
+
+  function defend(s, b, nearest, dt) {
+    const m = s.defense;
+    const shift = clamp((b.x - 411) * .46, -46, 551 - m.line);
+    const slide = (b.y - 185) * m.slide;
+    const press = nearest[0];
+    // Keep the next defender goal-side of the press. Reserve both before matching runners.
+    const cover = nearest.slice(1).find(p => p.x > press.x + 6 && dist(p, b) < 93) || nearest[1];
+    s.marks = defensiveAssignments(s, b, [press, cover]);
+    for (const p of s.d) {
+      if (p.id === 1) {
+        move(p, P.right - (b.x > 485 ? 24 : 14), clamp(185 + (b.y - 185) * .15, P.goalTop + 2, P
+          .goalBottom - 2), 21, dt);
+        continue;
+      }
+      if (p === press) {
+        move(p, b.x, b.y, 38 * s.press, dt);
+        continue
+      }
+      const x = p.homeX + shift,
+        y = p.homeY + slide;
+      const mark = s.marks.find(a => a.id === p.id);
+      const target = p === cover ? {
+        x: b.x + 34,
+        y: b.y + (185 - b.y) * .23
+      } : mark;
+      const weight = p === cover ? .72 : m.track;
+      const dx = target ? clamp((target.x - x) * weight, -32, 32) : 0;
+      const dy = target ? clamp((target.y - y) * weight, -39, 39) : 0;
+      move(p, Math.min(560, x + dx), clamp(y + dy, 22, 348), 31 * s.press, dt);
+    }
+  }
+  // Steer around teammates, giving the receiver and the carrier priority.
+  function separate(s, p, x, y) {
+    for (const a of s.a) {
+      if (a === p) continue;
+      const dx = p.x - a.x,
+        dy = p.y - a.y;
+      const gap = Math.hypot(dx, dy);
+      if (gap >= 24) continue;
+      const push = (24 - gap) * 2.3 / Math.max(.1, gap);
+      const scale = Math.min(1, 24 / Math.max(1, Math.hypot(x - p.x, y - p.y)));
+      x = p.x + (x - p.x) * scale + dx * push;
+      y = p.y + (y - p.y) * scale + dy * push;
+    }
+    return {
+      x: Math.max(294, x),
+      y: clamp(y, 15, 355)
+    };
+  }
+
+  function shape(s, dt, flight = false, receiver = null) {
+    const h = holder(s);
+    if (!flight) {
+      carry(s, dt);
+      s.ball = {
+        x: h.x,
+        y: h.y
+      }
+    }
+    const b = s.ball || h,
+      nearest = s.d.filter(p => p.id !== 1).slice().sort((p, q) => dist(p, b) - dist(q, b));
+    const line = s.d.map(p => p.x).sort((a, b) => b - a)[1];
+    s.planClock += dt;
+    if (s.lastCarrier !== s.carrier || s.planClock > .42) {
+      s.plans = plan(s);
+      s.planClock = 0;
+      s.lastCarrier = s.carrier
+    }
+    for (const p of s.a) {
+      if ((p === h && !flight) || p.id === receiver) continue;
+      const next = flight && receiver ? s.a.find(v => v.id === receiver) : null;
+      const anchor = next ? {
+        x: b.x * .35 + next.x * .65,
+        y: b.y * .35 + next.y * .65
+      } : b;
+      let {
+        x,
+        y
+      } = supportShape(s, p, h, anchor, line, flight, receiver);
+      const run = s.plans.find(r => r.id === p.id);
+      if (run && !flight) {
+        x = Math.min(run.x, Math.max(b.x - 4, line - 5));
+        y = run.y
+      }({
+        x,
+        y
+      } = separate(s, p, x, y));
+      move(p, x, y, run && !flight ? 44 : 32, dt)
+    }
+    defend(s, b, nearest, dt);
+    if (!flight) {
+      s.ball = {
+        x: h.x,
+        y: h.y
+      };
+      const close = Math.min(...s.d.filter(p => p.id !== 1).map(p => dist(p, h)));
+      s.tackle = close < CONTACT_RADIUS ? s.tackle + dt : Math.max(0, s.tackle - dt * 2);
+      if (s.tackle > TACKLE_TIME) s.terminal = 'Tackled';
+    }
+    s.clock = Math.max(0, s.clock - dt);
+    if (s.clock <= 0 && !s.terminal) s.terminal = 'Time expired';
+  }
+
+  function tick(s, dt) {
+    if (s.terminal) return s;
+    let left = clamp(dt, 0, 1);
+    while (left > 1e-6 && !s.terminal) {
+      let d = Math.min(.05, left);
+      updatePressure(s);
+      shape(s, d * s.speed);
+      updatePressure(s);
+      left -= d
+    }
+    return s
+  }
+
+  function powerFor(s, id, type) {
+    const h = holder(s),
+      p = id === 'goal' ? {
+        x: P.right + P.ballRadius,
+        y: P.cy
+      } : s.a.find(p => p.id === id);
+    return clamp(Math.round(30 + dist(h, p) * .19 + (type === 'loft' ? 7 : 0)), 30, 95)
+  }
+
+  function kick(state, id, type = 'ground', power = null, aim = null, preview = false) {
+    let s = copy(state);
+    if (s.terminal) throw Error('Possession ended');
+    let h = holder(s),
+      shot = id === 'goal',
+      target = shot ? null : s.a.find(p => p.id === id);
+    if (!shot && (!target || id === h.id)) throw Error('Invalid receiver');
+    if (shot) type = 'shot';
+    if (power == null) power = powerFor(s, id, type);
+    const ideal = powerFor(s, id, type),
+      error = power - ideal,
+      origin = {
+        x: h.x,
+        y: h.y
+      };
+    s.speed = 1;
+    s.pressure = null;
+    s.dribbling = false;
+    h.vx = 0;
+    h.vy = 0;
+    s.actions++;
+    let frames = preview ? [] : [copy(s)],
+      outcome = '';
+    if (!shot && offside(s, target)) {
+      s.terminal = 'Offside';
+      return {
+        state: s,
+        frames: [copy(s)],
+        outcome: 'Offside'
+      }
+    }
+    const strike = shot ? shotPlan(s, aim) : null;
+    if (shot) s.bestChance = Math.max(s.bestChance || 0, strike.q);
+    const goalY = strike?.y;
+    let dest = shot ? {
+      x: P.right + P.ballRadius,
+      y: goalY
+    } : {
+      x: target.x,
+      y: target.y
+    };
+    if (target) {
+      const run = s.plans.find(p => p.id === id),
+        flight = clamp(dist(origin, target) / (88 + power * .96), .16, 2.4);
+      let dx = run ? run.x - target.x : (target.vx || 0) * flight,
+        dy = run ? run.y - target.y : (target.vy || 0) * flight,
+        n = Math.hypot(dx, dy);
+      if (type === 'through') {
+        dx = Math.max(26, dx);
+        dy = clamp(dy, -26, 26);
+        n = Math.hypot(dx, dy)
+      }
+      const reach = type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
+          flight * 20),
+        lead = Math.min(n, reach);
+      if (n > .01) {
+        dest.x += dx / n * lead;
+        dest.y += dy / n * lead
+      }
+      dest.x = clamp(dest.x, 295, P.right - 5);
+      dest.y = clamp(dest.y, P.top + 3, P.bottom - 3);
+    }
+    const length = Math.max(1, dist(origin, dest)),
+      speed = shot ? strike.speed : 88 + power * .96,
+      duration = clamp(length / speed, .16, 2.4);
+    dest = {
+      x: dest.x + (dest.x - origin.x) / length * error * 1.15,
+      y: dest.y + (dest.y - origin.y) / length * error * 1.15
+    };
+    if (shot) {
+      dest.x = P.right + P.ballRadius;
+      dest.y += error * .7
+    }
+    let time = 0;
+    while (time < duration && !outcome) {
+      let dt = Math.min(.035, duration - time);
+      time += dt;
+      let f = time / duration;
+      s.ball = {
+        x: origin.x + (dest.x - origin.x) * f,
+        y: origin.y + (dest.y - origin.y) * f
+      };
+      shape(s, dt, true, target?.id);
+      if (target) move(target, dest.x, dest.y, type === 'through' ? 44 : 38, dt);
+      let height = type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
+      const reach = shot ? clamp(8.5 + Math.max(0, time - .24) * 12, 8.5, 21) : 7;
+      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < 18 && f > .045);
+      if (hit) {
+        outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
+        s.terminal = outcome
+      }
+      if (s.terminal && !outcome) outcome = s.terminal;
+      if (!preview) frames.push(copy(s))
+    }
+    if (!outcome) {
+      if (shot) {
+        if (dest.y >= P.goalTop + P.ballRadius && dest.y <= P.goalBottom - P.ballRadius && Math.abs(error) <
+          32) {
+          outcome = 'Goal!';
+          s.terminal = outcome
+        } else {
+          outcome = 'Shot wide';
+          s.terminal = outcome
+        }
+      } else if (Math.abs(error) > 30 || dist(target, s.ball) > 9 || dest.x > P.right || dest.x < P.left ||
+        dest.y < P.top || dest.y > P.bottom) {
+        outcome = 'Pass misplaced';
+        s.terminal = outcome
+      } else {
+        s.carrier = target.id;
+        target.vx *= .52;
+        target.vy *= .52;
+        s.lastPass = {
+          from: h.id,
+          to: target.id,
+          dx: target.x - origin.x,
+          dy: target.y - origin.y,
+          arrivalX: target.x
+        };
+        s.buildPhase = s.lastPass.dx < -18 ? 'recycle' : Math.abs(s.lastPass.dy) > 100 ? 'switch' :
+          'progress';
+        s.returnRun = h.id !== 1 && dist(h, target) < 155 ? {
+          id: h.id,
+          until: s.clock - 4
+        } : null;
+        s.plans = plan(s);
+        s.lastCarrier = s.carrier;
+        s.planClock = 0;
+        s.ball = {
+          x: target.x,
+          y: target.y
+        };
+        s.bestChance = Math.max(s.bestChance || 0, quality(s));
+        s.passes++;
+        s.tackle = 0;
+        updatePressure(s);
+        s.progress = Math.max(s.progress, target.x - s.initialX);
+        outcome = 'Pass completed';
+        if (s.objective === 'retain' && s.passes >= 5) {
+          s.terminal = 'Possession secured';
+          outcome = s.terminal
+        }
+      }
+    }
+    s.history.push({
+      from: h.id,
+      to: id,
+      type,
+      power,
+      outcome,
+      start: origin,
+      end: {
+        x: s.ball.x,
+        y: s.ball.y
+      }
+    });
+    if (!preview) frames.push(copy(s));
+    return {
+      state: s,
+      frames,
+      outcome
+    };
+  }
+
+  function autoType(s, id) {
+    return dist(holder(s), s.a.find(v => v.id === id)) > 195 ? 'loft' : 'ground'
+  }
+
+  function passChoice(s, id, mode = 'ground') {
+    if (s.terminal || id === s.carrier) return null;
+    const p = s.a.find(v => v.id === id);
+    if (!p || offside(s, p)) return null;
+    const preferred = mode === 'through' ? 'through' : autoType(s, id),
+      types = mode === 'through' ? ['through'] : [preferred, preferred === 'ground' ? 'loft' : 'ground'];
+    for (const type of types) {
+      const r = kick(s, id, type, null, null, true);
+      if (r.outcome === 'Pass completed' || r.outcome === 'Possession secured') return {
+        id,
+        type,
+        arrival: r.state.ball,
+        chance: quality(r.state),
+        room: Math.min(...r.state.d.map(d => dist(d, r.state.ball))),
+        progress: r.state.ball.x - holder(s).x
+      }
+    }
+    return null
+  }
+
+  function options(s, mode = 'ground') {
+    if (s.terminal) return [];
+    const found = [],
+      h = holder(s),
+      base = quality(s);
+    for (const c of rankOptions(s)) {
+      const o = passChoice(s, c.id, mode);
+      if (!o) continue;
+      const gain = o.chance - base;
+      const towardGoal = dist(h, {
+        x: P.right,
+        y: 185
+      }) - dist(o.arrival, {
+        x: P.right,
+        y: 185
+      });
+      const tactical = gain * 76 + clamp(towardGoal, -95, 100) * .25 +
+        clamp(o.progress, -60, 65) * .14 + Math.min(35, o.room) * .44 +
+        (c.run ? 9 : 0) + (o.type === 'loft' ? -4 : 0) - (s.lastPass?.from === c.id && gain < .05 ? 12 : 0);
+      found.push({
+        ...c,
+        ...o,
+        tactical
+      });
+    }
+    return found.sort((a, b) => b.tactical - a.tactical || a.id - b.id).slice(0, 3);
+  }
+
+  function score(s) {
+    const finish = s.terminal === 'Goal!' ? 60 : 0;
+    const chance = Math.min(25, Math.max(0, (s.bestChance || 0) - .12) * 37);
+    const buildup = Math.min(15, Math.max(0, s.progress) / 6);
+    return Math.round(finish + chance + buildup);
+  }
+
+  function advice(s) {
+    if (s.terminal === 'Shot wide' && quality(s) < .3)
+    return 'Get closer or cut the ball inside for a clearer angle.';
+    if (s.terminal === 'Goal!' && s.objective === 'retain')
+    return 'You scored, but the challenge was to retain possession for five passes.';
+    if (s.terminal === 'Goal!') return s.lesson ||
+      'You created and finished a chance. Look for combinations that open a clear lane to goal.';
+    if (s.terminal === 'Possession secured') return 'Five completed passes protected the lead.';
+    if (s.terminal === 'Offside')
+    return 'Release the pass before the receiver crosses the second-last defender.';
+    if (s.terminal === 'Tackled') return 'Move the ball before the nearest defender closes you down.';
+    if (s.terminal === 'Intercepted')
+    return 'Check the entire passing lane, not just the receiver. Try a shorter combination or a lofted switch.';
+    if (s.terminal === 'Pass misplaced')
+    return 'Match the power to the distance and use a through ball only when there is space ahead.';
+    if (s.terminal === 'Time expired')
+    return 'Keep the ball moving and create the chance before the possession clock ends.';
+    return 'Look for a shooting lane away from the goalkeeper and defenders.'
+  }
+  g.FTPossession = {
+    quality,
+    formations,
+    init,
+    holder,
+    offside,
+    tick,
+    kick,
+    powerFor,
+    score,
+    advice,
+    copy,
+    plan,
+    options,
+    passChoice,
+    autoType,
+    defensiveAssignments,
+    pressureInfo,
+    updatePressure,
+    dribbleTarget,
+    pitch: P
   };
-  const ids=[2,4,5,3,6,8,10,7,11,9], d=[];
-  model.rows.forEach((count,row)=>{
-    for(let j=0;j<count;j++){
-      const offset=(j-(count-1)/2)*model.interval;
-      d.push(player([ids[d.length],model.line-row*model.gap,185+offset]));
-    }
-  });
-  d.push(player([1,P.right-14,185]));
-  const {a,...info}=f;
-  return {...info,name:f.name+(mirror?' · reverse flank':''),mirror,
-    a:a.map(player),d,clock:35,passes:0,actions:0,progress:0,history:[],
-    terminal:null,tackle:0,plans:[],planClock:0,buildPhase:'opening',
-    lastPass:null,returnRun:null,dribbling:false,dribbleDistance:0,marks:[]};
-}
-function init(k,mirror){let s=make(k,mirror);s.initialX=holder(s).x;s.ball={x:holder(s).x,y:holder(s).y};s.plans=plan(s);s.lastCarrier=s.carrier;updatePressure(s);return s}
-function holder(s){return s.a.find(p=>p.id===s.carrier)}
-function move(p,x,y,speed,dt){const dx=x-p.x,dy=y-p.y,n=Math.hypot(dx,dy),v=Math.min(speed,n*3.5),vx=n>.01?dx/n*v:0,vy=n>.01?dy/n*v:0;let ax=vx-(p.vx||0),ay=vy-(p.vy||0),a=Math.hypot(ax,ay),f=a>0?Math.min(1,56*dt/a):0;p.vx=(p.vx||0)+ax*f;p.vy=(p.vy||0)+ay*f;p.x=clamp(p.x+p.vx*dt,P.left+P.playerRadius,P.right-P.playerRadius);p.y=clamp(p.y+p.vy*dt,P.top+P.playerRadius,P.bottom-P.playerRadius);}
-function offside(s,p){const line=s.d.map(d=>d.x).sort((a,b)=>b-a)[1];return p.x>300&&p.x>holder(s).x+2&&p.x>line+2}
-function laneClear(s,h,p){let dx=p.x-h.x,dy=p.y-h.y,len=dx*dx+dy*dy,clear=100;for(const d of s.d){let f=clamp(((d.x-h.x)*dx+(d.y-h.y)*dy)/Math.max(1,len),.10,.95);clear=Math.min(clear,Math.hypot(d.x-h.x-dx*f,d.y-h.y-dy*f))}return clear}
-// Re-evaluate the club's preferred spaces against the current passing lane.
-function plan(s){
-  const h=holder(s), line=Math.max(h.x-5,Math.max(...s.d.filter(d=>d.id!==1).map(d=>d.x))-9);
-  const side=(h.y===185?(s.mirror?1:-1):Math.sign(h.y-185));
-  const top=side===(s.mirror?1:-1), wing=top?7:11, back=top?2:3;
-  const mid=top?8:10, far=top?11:7, active=[];
-  function seek(id,kind,x,y){
-    const p=s.a.find(a=>a.id===id);
-    if(!p||p===h||active.length===3||active.some(r=>r.id===id))return;
-    let best=-Infinity, target;
-    for(const [dx,dy] of [[0,0],[0,24],[0,-24],[23,0],[-23,0],[-15,34],[15,-34]]){
-      const t={x:clamp(x+dx,300,Math.min(562,line)),y:clamp(y+side*dy,22,348)};
-      const space=Math.min(...s.a.filter(a=>a!==p).concat(active).map(a=>dist(a,t)));
-      if(space<23||dist(t,h)<35)continue;
-      const gap=Math.min(...s.d.map(d=>dist(t,d)));
-      const value=Math.min(gap,41)+Math.min(35,laneClear(s,h,t))*.93+
-        Math.min(space,49)*.38-dist(p,t)*.23-Math.hypot(dx,dy)*.38;
-      if(value>best){target=t;best=value}
-    }
-    if(target)active.push({id,kind,...target});
-  }
-  if(s.buildPhase==='recycle')seek(far,'Switch outlet',line-18,185-side*136);
-  if(s.buildPhase==='switch')seek(mid,'Inside link',h.x-22,185+side*62);
-  switch(s.pattern){
-    case 'counter':
-      seek(wing,'Channel sprint',line,185+side*98);
-      seek(9,'Split the line',line,185-side*20);
-      seek(10,'Transition link',h.x+39,h.y-side*57);break;
-    case 'false9':
-      seek(9,'Drop short',line-39,185+side*24);
-      seek(wing,'Inside run',line,185+side*54);
-      seek(far,'Diagonal run',line,185-side*52);break;
-    case 'cross':
-      seek(9,'Blind-side run',line,185-side*18);
-      seek(wing,'Wide delivery',line,185+side*147);
-      seek(far,'Back post',line-8,185-side*63);break;
-    case 'cutback':
-      seek(wing,'Byline run',line,185+side*135);
-      seek(9,'Cutback',Math.max(484,h.x-45),185+side*18);
-      seek(mid,'Late arrival',h.x-34,185+side*66);break;
-    case 'rotate':
-      seek(back,'Overlap',h.x+89,185+side*154);
-      seek(wing,'Rotate inside',line-11,185+side*65);
-      seek(mid,'Cover wide',h.x-34,185+side*98);break;
-    case 'overload':
-      seek(wing,'Hold width',line-7,185+side*148);
-      seek(mid,'Underlap',line,185+side*79);
-      seek(back,'Wide support',h.x-37,h.y+side*52);break;
-  }
-  if(s.returnRun&&s.clock>s.returnRun.until)seek(s.returnRun.id,'Return option',h.x-24,h.y-side*54);
-  seek(9,'Box run',line,185);
-  seek(mid,'Support',h.x-30,h.y-side*56);
-  seek(far,'Far side',line,185-side*97);
-  return active;
-}
-function rankOptions(s){const h=holder(s);return s.a.filter(p=>p!==h).map(p=>{const d=dist(h,p),pressure=Math.min(...s.d.filter(q=>q.id!==1).map(q=>dist(q,p)));let risk=0;for(let q of s.d){let dx=p.x-h.x,dy=p.y-h.y,f=clamp(((q.x-h.x)*dx+(q.y-h.y)*dy)/Math.max(1,dx*dx+dy*dy),0,1);if(f>.08&&f<.94&&Math.hypot(q.x-h.x-dx*f,q.y-h.y-dy*f)<16)risk+=20}
-const run=s.plans.find(r=>r.id===p.id),value=pressure*.65-Math.abs(d-105)*.17-risk+(s.objective==='retain'?-(Math.max(0,p.x-h.x))*.22:clamp(p.x-h.x,-60,180)*.17)+(run?12:0)-(offside(s,p)?150:0)-(p.id===1?30:0);return {id:p.id,kind:run?.kind||(p.x<h.x?'Recycle':'Support'),value}}).sort((a,b)=>b.value-a.value)}
-function defensiveAssignments(s,b,nearest){const used=new Set(nearest.slice(0,2).map(p=>p.id)),marks=[];const runners=s.plans.filter(r=>r.kind!=='Support'&&r.kind!=='Check to ball').map(r=>({r,p:s.a.find(p=>p.id===r.id)})).filter(x=>x.p&&x.p.x>285).sort((a,b)=>b.p.x-a.p.x);
-for(const {r,p} of runners){const choices=s.d.filter(d=>d.id!==1&&!used.has(d.id)&&d.x>250&&Math.hypot(d.x-p.x,d.y-p.y)<125).sort((a,b)=>dist(a,p)-dist(b,p));const d=choices[0];if(d){used.add(d.id);marks.push({id:d.id,runner:p.id,x:clamp(p.x+16,30,555),y:clamp(p.y+(185-p.y)*.12,24,346)})}}return marks}
-function supportShape(s,p,h,b,line,flight,receiver){const phase=s.buildPhase,flank=b.y===185?(s.mirror?1:-1):Math.sign(b.y-185),advance=clamp((b.x-210)*.55,-75,155),recycle=phase==='recycle',homeSide=p.homeY<185?-1:1;let x=p.homeX+advance,y=p.homeY;
-if(p.id===1)return {x:clamp(30+(b.x-185)*.07,22,61),y:clamp(185+(b.y-185)*.12,145,225)};
-if([4,5].includes(p.id)){x=clamp(b.x-(recycle?88:125),294,370);y=185+homeSide*(recycle?60:74)}
-else if([2,3].includes(p.id)){x=b.x+(homeSide===flank?25:-28);y=homeSide<0?40:330}
-else if(p.id===6){x=b.x-65;y=clamp(185+(b.y-185)*.26,105,265)}
-else if([8,10].includes(p.id)){x=b.x+(homeSide===flank?-18:35);y=clamp(185+homeSide*64+(b.y-185)*.2,45,325)}
-else if([7,11].includes(p.id)){x=b.x+(homeSide===flank?90:110);y=homeSide<0?42:328}
-else if(p.id===9){x=b.x+110;y=clamp(185+(b.y-185)*.24,100,270)}
-if(recycle&&[7,9,11].includes(p.id))x=Math.max(b.x+75,p.x-45);
-const maxX=Math.max(b.x-4,line-7);x=clamp(x,294,Math.min(555,maxX));y=clamp(y,24,346);
-const others=s.a.filter(v=>v.id!==p.id&&v.id!==h.id&&v.id!==receiver);for(const other of others){const dx=x-other.x,dy=y-other.y,d=Math.hypot(dx,dy);if(d<30){y=clamp(y+(dy===0?homeSide:Math.sign(dy))*(30-d)*.55,24,346)}}
-return {x,y}}
-function dribbleTarget(s){const h=holder(s);if(h.id===1||h.x>=P.right-18||s.objective==='retain')return null;const defenders=s.d,near=Math.min(...defenders.map(d=>dist(d,h)));if(near<16)return null;
-let best=null;for(const step of [38,23])for(const dy of [0,-14,14,-27,27]){const x=Math.min(P.right-17,h.x+step),y=clamp(h.y+(s.mirror?-dy:dy),P.top+12,P.bottom-12);if(x-h.x<3)continue;const target={x,y};let clearance=Infinity;for(const d of defenders){for(const t of [.25,.5,.75,1]){const bx=h.x+(x-h.x)*t,by=h.y+(y-h.y)*t,px=d.x+(d.vx||0)*t*.38,py=d.y+(d.vy||0)*t*.38;clearance=Math.min(clearance,Math.hypot(px-bx,py-by))}}if(clearance<17)continue;
-const teammateGap=Math.min(...s.a.filter(p=>p.id!==h.id).map(p=>dist(p,target)));if(teammateGap<11)continue;const value=Math.min(65,clearance)*.7+step*.15-Math.abs(dy)*.22-Math.abs(y-P.cy)*.025+Math.min(45,teammateGap)*.12;if(!best||value>best.value)best={x,y,value,clearance}}
-return best}
-function carry(s,dt){const h=holder(s),before={x:h.x,y:h.y},target=dribbleTarget(s);if(!target){move(h,h.x,h.y,36,dt);s.dribbling=false;return}const speed=Math.min(36,Math.max(11,(target.clearance-14)*1.8));move(h,target.x,target.y,speed,dt);s.dribbling=dist(before,h)>.001;s.dribbleDistance+=dist(before,h);s.progress=Math.max(s.progress,h.x-s.initialX);if(h.x-before.x>0&&s.buildPhase==='recycle'&&s.lastPass&&h.x>s.lastPass.arrivalX+25)s.buildPhase='progress';}
-function pressureInfo(s){
-  const h=holder(s);
-  let best=null;
-  for(const d of s.d){
-    if(d.id===1)continue;
-    const dx=h.x-d.x,dy=h.y-d.y,gap=dist(h,d);
-    const closing=(((d.vx||0)-(h.vx||0))*dx+((d.vy||0)-(h.vy||0))*dy)/Math.max(1,gap);
-    const range=32+clamp(closing*.65,0,30);
-    const danger=clamp((range-gap)/(range-CONTACT_RADIUS),0,1);
-    if(danger>0&&(!best||danger>best.danger))best={id:d.id,gap,closing,danger};
-  }
-  return best;
-}
-function updatePressure(s){
-  s.pressure=pressureInfo(s);
-  const t=s.pressure?.danger||0;
-  s.speed=1-.79*t*t*(3-2*t);
-  return s.pressure;
-}
-function defend(s,b,nearest,dt){
-  const m=s.defense;
-  const shift=clamp((b.x-411)*.46,-46,551-m.line);
-  const slide=(b.y-185)*m.slide;
-  const press=nearest[0];
-  // Keep the next defender goal-side of the press. Reserve both before matching runners.
-  const cover=nearest.slice(1).find(p=>p.x>press.x+6&&dist(p,b)<93)||nearest[1];
-  s.marks=defensiveAssignments(s,b,[press,cover]);
-  for(const p of s.d){
-    if(p.id===1){
-      move(p,P.right-(b.x>485?24:14),clamp(185+(b.y-185)*.15,P.goalTop+2,P.goalBottom-2),21,dt);
-      continue;
-    }
-    if(p===press){move(p,b.x,b.y,38*s.press,dt);continue}
-    const x=p.homeX+shift,y=p.homeY+slide;
-    const mark=s.marks.find(a=>a.id===p.id);
-    const target=p===cover?{x:b.x+34,y:b.y+(185-b.y)*.23}:mark;
-    const weight=p===cover?.72:m.track;
-    const dx=target?clamp((target.x-x)*weight,-32,32):0;
-    const dy=target?clamp((target.y-y)*weight,-39,39):0;
-    move(p,Math.min(560,x+dx),clamp(y+dy,22,348),31*s.press,dt);
-  }
-}
-function shape(s,dt,flight=false,receiver=null,){const h=holder(s);if(!flight){carry(s,dt);s.ball={x:h.x,y:h.y}}const b=s.ball||h,nearest=s.d.filter(p=>p.id!==1).slice().sort((p,q)=>dist(p,b)-dist(q,b));const line=s.d.map(p=>p.x).sort((a,b)=>b-a)[1];s.planClock+=dt;if(s.lastCarrier!==s.carrier||s.planClock>.42){s.plans=plan(s);s.planClock=0;s.lastCarrier=s.carrier}for(const p of s.a){if((p===h&&!flight)||p.id===receiver)continue;const next=flight&&receiver?s.a.find(v=>v.id===receiver):null;const anchor=next?{x:b.x*.35+next.x*.65,y:b.y*.35+next.y*.65}:b;let {x,y}=supportShape(s,p,h,anchor,line,flight,receiver);const run=s.plans.find(r=>r.id===p.id);if(run&&!flight){x=Math.min(run.x,Math.max(b.x-4,line-5));y=run.y}move(p,x,y,run&&!flight?44:32,dt)}
-defend(s,b,nearest,dt);
-if(!flight){s.ball={x:h.x,y:h.y};const close=Math.min(...s.d.filter(p=>p.id!==1).map(p=>dist(p,h)));s.tackle=close<CONTACT_RADIUS?s.tackle+dt:Math.max(0,s.tackle-dt*2);if(s.tackle>TACKLE_TIME)s.terminal='Tackled';}
-s.clock=Math.max(0,s.clock-dt);if(s.clock<=0&&!s.terminal)s.terminal='Time expired';
-}
-function tick(s,dt){if(s.terminal)return s;let left=clamp(dt,0,1);while(left>1e-6&&!s.terminal){let d=Math.min(.05,left);updatePressure(s);shape(s,d*s.speed);updatePressure(s);left-=d}return s}
-function powerFor(s,id,type){const h=holder(s),p=id==='goal'?{x:P.right+P.ballRadius,y:P.cy}:s.a.find(p=>p.id===id);return clamp(Math.round(30+dist(h,p)*.19+(type==='loft'?7:0)),30,95)}
-function kick(state,id,type='ground',power=null,aim=null,preview=false){let s=copy(state);if(s.terminal)throw Error('Possession ended');let h=holder(s),shot=id==='goal',target=shot?null:s.a.find(p=>p.id===id);if(!shot&&(!target||id===h.id))throw Error('Invalid receiver');if(shot)type='shot';if(power==null)power=powerFor(s,id,type);const ideal=powerFor(s,id,type),error=power-ideal,origin={x:h.x,y:h.y};s.speed=1;s.pressure=null;s.dribbling=false;h.vx=0;h.vy=0;s.actions++;let frames=preview?[]:[copy(s)],outcome='';if(!shot&&offside(s,target)){s.terminal='Offside';return {state:s,frames:[copy(s)],outcome:'Offside'}}
-let goalY=aim==null?(s.d.find(p=>p.id===1).y>=P.cy?P.goalTop+3:P.goalBottom-3):clamp(aim,P.goalTop+P.ballRadius,P.goalBottom-P.ballRadius);
-let dest=shot?{x:P.right+P.ballRadius,y:goalY}:{x:target.x,y:target.y};if(target){const run=s.plans.find(p=>p.id===id),flight=clamp(dist(origin,target)/(155+power*2.6),.16,2.4);let dx=run?run.x-target.x:(target.vx||0)*flight,dy=run?run.y-target.y:(target.vy||0)*flight,n=Math.hypot(dx,dy);if(type==='through'&&n<8){dx=30;dy=0;n=30}const reach=type==='through'?Math.min(34,Math.max(0,flight-.08)*38):Math.min(12,flight*20),lead=Math.min(n,reach);if(n>.01){dest.x+=dx/n*lead;dest.y+=dy/n*lead}dest.x=clamp(dest.x,P.left+3,P.right-3);dest.y=clamp(dest.y,P.top+3,P.bottom-3);}
-const length=Math.max(1,dist(origin,dest)),speed=shot?330+power*2:155+power*2.6,duration=clamp(length/speed,.16,2.4);dest={x:dest.x+(dest.x-origin.x)/length*error*1.15,y:dest.y+(dest.y-origin.y)/length*error*1.15};if(shot){dest.x=P.right+P.ballRadius;dest.y+=error*.7}
-let time=0;while(time<duration&&!outcome){let dt=Math.min(.035,duration-time);time+=dt;let f=time/duration;s.ball={x:origin.x+(dest.x-origin.x)*f,y:origin.y+(dest.y-origin.y)*f};shape(s,dt,true,target?.id);if(target)move(target,dest.x,dest.y,type==='through'?44:38,dt);let height=type==='loft'?Math.sin(Math.PI*f)*58:0;let hit=s.d.find(p=>dist(p,s.ball)<(p.id===1?(shot?9:7):5.5)&&height<18&&f>.045);if(hit){outcome=shot&&hit.id===1?'Saved':shot?'Shot blocked':'Intercepted';s.terminal=outcome}if(s.terminal&&!outcome)outcome=s.terminal;if(!preview)frames.push(copy(s))}
-if(!outcome){if(shot){if(dest.y>=P.goalTop+P.ballRadius&&dest.y<=P.goalBottom-P.ballRadius&&Math.abs(error)<32){outcome='Goal!';s.terminal=outcome}else{outcome='Shot wide';s.terminal=outcome}}else if(Math.abs(error)>30||dist(target,s.ball)>9||dest.x>P.right||dest.x<P.left||dest.y<P.top||dest.y>P.bottom){outcome='Pass misplaced';s.terminal=outcome}else{s.carrier=target.id;target.vx=0;target.vy=0;s.lastPass={from:h.id,to:target.id,dx:target.x-origin.x,dy:target.y-origin.y,arrivalX:target.x};s.buildPhase=s.lastPass.dx< -18?'recycle':Math.abs(s.lastPass.dy)>100?'switch':'progress';s.returnRun=h.id!==1&&dist(h,target)<155?{id:h.id,until:s.clock-4}:null;s.plans=plan(s);s.lastCarrier=s.carrier;s.planClock=0;s.ball={x:target.x,y:target.y};s.passes++;s.tackle=0;updatePressure(s);s.progress=Math.max(s.progress,target.x-s.initialX);outcome='Pass completed';if(s.objective==='retain'&&s.passes>=5){s.terminal='Possession secured';outcome=s.terminal}}}
-s.history.push({from:h.id,to:id,type,power,outcome,start:origin,end:{x:s.ball.x,y:s.ball.y}});if(!preview)frames.push(copy(s));return {state:s,frames,outcome};
-}
-function autoType(s,id){return dist(holder(s),s.a.find(v=>v.id===id))>195?'loft':'ground'}
-function passChoice(s,id,mode='ground'){if(s.terminal||id===s.carrier)return null;const p=s.a.find(v=>v.id===id);if(!p||offside(s,p))return null;const preferred=mode==='through'?'through':autoType(s,id),types=mode==='through'?['through']:[preferred,preferred==='ground'?'loft':'ground'];for(const type of types){const r=kick(s,id,type,null,null,true);if(r.outcome==='Pass completed'||r.outcome==='Possession secured')return {id,type,arrival:r.state.ball,progress:r.state.ball.x-holder(s).x}}return null}
-function options(s,mode='ground'){if(s.terminal)return [];const found=[];for(const candidate of rankOptions(s)){const result=passChoice(s,candidate.id,mode);if(!result)continue;found.push({...candidate,...result,tactical:candidate.value+clamp(result.progress,-160,160)*.27-(candidate.id===1?35:0)})}return found.sort((a,b)=>b.tactical-a.tactical).slice(0,3)}
-function score(s){const win=s.objective==='retain'?s.terminal==='Possession secured':s.terminal==='Goal!';const build=Math.min(25,s.passes*5),advance=Math.min(15,Math.max(0,s.progress)/16);if(s.objective==='retain')return win?100:Math.min(80,s.passes*16);return Math.round(Math.min(100,(win?60:0)+build+advance+(s.terminal==='Saved'||s.terminal==='Shot wide'||s.terminal==='Shot blocked'?10:0)))}
-function advice(s){if(s.terminal==='Goal!'&&s.objective==='retain')return 'You scored, but the challenge was to retain possession for five passes.';if(s.terminal==='Goal!')return s.lesson||'You created and finished a chance. Look for combinations that open a clear lane to goal.';if(s.terminal==='Possession secured')return 'Five completed passes protected the lead.';if(s.terminal==='Offside')return 'Release the pass before the receiver crosses the second-last defender.';if(s.terminal==='Tackled')return 'Move the ball before the nearest defender closes you down.';if(s.terminal==='Intercepted')return 'Check the entire passing lane, not just the receiver. Try a shorter combination or a lofted switch.';if(s.terminal==='Pass misplaced')return 'Match the power to the distance and use a through ball only when there is space ahead.';if(s.terminal==='Time expired')return 'Keep the ball moving and create the chance before the possession clock ends.';return 'Look for a shooting lane away from the goalkeeper and defenders.'}
-g.FTPossession={formations,init,holder,offside,tick,kick,powerFor,score,advice,copy,plan,options,passChoice,autoType,defensiveAssignments,pressureInfo,updatePressure,dribbleTarget,pitch:P};
 })(globalThis);

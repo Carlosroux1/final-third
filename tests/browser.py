@@ -1,6 +1,7 @@
 """Run against a local checkout using Playwright and Chromium."""
 from playwright.sync_api import sync_playwright
 import os
+from pathlib import Path
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     for w,h in [(390,844),(1366,768)]:
@@ -8,11 +9,11 @@ with sync_playwright() as pw:
         errors=[]
         page.set_default_timeout(4000)
         page.on("pageerror",lambda error:errors.append(error))
-        from pathlib import Path
         page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri())
         def hit(selector):
             item=page.locator(selector).first
             item.tap() if w<600 else item.click()
+        page.evaluate('window.fieldNode=document.querySelector("#pitch rect")')
         hit('#start')
         hit('#through')
         assert page.locator('#through').get_attribute('aria-pressed')=='true'
@@ -26,6 +27,21 @@ with sync_playwright() as pw:
         hit('#next')
         assert page.locator('#round').inner_text().lower()=='play 2 / 5'
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        hit('#start')
+        assert page.evaluate('window.fieldNode===document.querySelector("#pitch rect")')
+        x,y,num=page.evaluate("""()=>{
+          const num=document.querySelector('#choices button').receiver;
+          const circle=document.querySelector('circle[data-target="'+num+'"]');
+          const rect=circle.getBoundingClientRect();
+          return [rect.left+rect.width/2,rect.top+rect.height/2,num];
+        }""")
+        assert 0<x<w and 0<y<h
+        if w<600:
+            page.touchscreen.tap(x,y)
+        else:
+            page.mouse.click(x,y)
+        page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')")
+        assert page.locator('#sequence').text_content().endswith(str(num))
         assert not errors,errors
         page.close()
     browser.close()

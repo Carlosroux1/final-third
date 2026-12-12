@@ -11,3 +11,6 @@ main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font
 .clock-panel .decision,#status{min-height:0;margin:0;padding:0}
 .clock-panel .line{gap:5px}
 }
+#pitch,.receivers button,.types button{touch-action:manipulation}
+.receivers button{height:62px;min-width:0}
+.receivers small{line-height:1.1}
