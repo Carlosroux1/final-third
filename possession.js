@@ -474,7 +474,7 @@
         if(!s.shotFlight){
           const close=b.x>=P.right-20*P.scale&&Math.abs(b.y-P.cy)<P.penaltyWidth/2;
           const isolated=dist(nearest[0],b)>4*P.scale;
-          s.keeperRush=!s.arrival&&close&&isolated&&b.x<p.x-2*P.scale;
+          s.keeperRush=!s.arrival&&close&&isolated&&(b.x<p.x-2*P.scale||s.keeperRush&&dist(p,b)<8*P.scale);
           if(s.keeperRush)move(p,Math.max(P.right-P.penaltyDepth+4,b.x+4),b.y,36,dt,46);
           else move(p,P.right-(b.x>485?24:14),clamp(185+(b.y-185)*.15,P.goalTop+2,P.goalBottom-2),21,dt);
         }else if(s.shotFlight.time>.18){
@@ -816,7 +816,7 @@
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
       if (lob || type === 'cross') s.ball.height = height;
       if (type === 'loft') s.ball.height = height * .5;
-      const reach = shot ? clamp(6.5+Math.max(0,time-.18)*9,6.5,13) : 7;
+      const reach = shot ? clamp(7.5+Math.max(0,time-.18)*14,7.5,17) : 7;
       let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach:5.5)&&
         height<(shot?(p.id===1?2.35*P.scale:1.9*P.scale):(lob||type==='cross'?(p.id===1?15:11):18))&&f>.045);
       if (hit) {

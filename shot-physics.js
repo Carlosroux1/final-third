@@ -19,7 +19,7 @@
     const flight=type==='chip'?Math.max(1.35,duration):duration;
     const endHeight=type==='driven'?.32:type==='finesse'?1.12:range>28?2.8:1.05;
     const z0=.11,gravity=9.81,vz=(endHeight-z0+.5*gravity*flight*flight)/flight;
-    const bend=type==='finesse'?direction*Math.min(3.2,range*.12)*scale:0;
+    const bend=type==='finesse'?-direction*Math.min(3.2,range*.12)*scale:0;
     return {type,q:quality,origin,end,duration:flight,drag,z0,vz,gravity,bend,scale,endHeight};
   }
   function position(p,t){

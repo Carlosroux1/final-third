@@ -58,3 +58,5 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 
 ## v0.27 shot selection candidate
 - Shoot opens a frozen menu: driven, finesse, lob (chip). SI gravity, approximate horizontal drag, distinct launch speeds/heights and finesse bend; keeper reaction and height-dependent saves. Keeper closes angle on isolated central attackers near box, retreats on passes. Simplified physics, not real-world validated. Shot type recorded. Targeted simulation results: shots, balance, grading passed. Full browser/device verification pending. No production change.
+
+- Follow-up: finesse curves around the keeper rather than toward his center; keeper commitment persists at close range and save reach tuned. Shot menu freeze/back/execution passed mock interface. Engine tests shots, balance, mirrored sequences and routes passed. Full browser/device testing pending.
