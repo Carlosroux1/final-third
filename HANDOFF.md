@@ -1,6 +1,6 @@
 # Final Third 0.17
 
-Version 0.17 adds lane selection for supporting midfielders and fullbacks, plus a post-play score breakdown. The scoring weights are unchanged. Tested locally for release.
+Version 0.17 adds lane selection for supporting midfielders and fullbacks, plus a post-play score breakdown. The scoring weights are unchanged. Gameplay commit a7e2d70 is live at https://final-third-football-iq.vercel.app. Verified READY and exact production HTML, game.js and possession.js.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
