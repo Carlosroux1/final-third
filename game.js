@@ -516,7 +516,7 @@
   }
 
   function readTime(opening=false){
-    if(opening)return 8000;
+    if(opening)return 5000;
     return s.buildPhase==='switch'||s.buildPhase==='recycle'||(s.pressure?.danger||0)>.35?5000:3000;
   }
 

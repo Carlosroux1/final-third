@@ -13,7 +13,7 @@ with sync_playwright() as pw:
         page.goto(URL)
         page.tap("#start")
         assert page.is_hidden("#choices")
-        assert "8" in page.text_content("#countdown")
+        assert "5" in page.text_content("#countdown")
         clock=page.text_content("#clock")
         def bounds(sel):
             r=page.locator(sel).bounding_box()
