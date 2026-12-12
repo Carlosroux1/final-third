@@ -614,8 +614,9 @@
       } else if (flight && s.pattern==='counter' && receiver===10 && [7,11,9].includes(p.id)) {
         x=line-5; y=185+(p.homeY-185)*.7;
       } else if (run && (!flight||receiver)) {
-        x = Math.min(run.x, Math.max(anchor.x - 4, line - 5));
-        y = run.y
+        const weight=flight?.72:1;
+        x=x*(1-weight)+weight*Math.min(run.x,Math.max(anchor.x-4,line-5));
+        y=y*(1-weight)+weight*run.y
       } else if (flight && receiver && [2,3,6,7,8,9,10,11].includes(p.id)) {
         const {point,slots} = s.arrival;
         slots[p.id] ??= showForBall(s,point,p,{x,y},line);

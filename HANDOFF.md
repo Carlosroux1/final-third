@@ -84,3 +84,5 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 - Anticipated attacking plans around predicted reception, separate from defensive marking's current-carrier plans. Actual receiver path exposed in flight frames. Flight transitions and tactics passed. Further regressions and UI validation pending.
 
 - UI: interpolated flight frames, actual ball position and run guides visible during delivery. Real movement for up to 650 ms after reception before the existing five-second read window; settles early under immediate danger and cannot force a turnover during this grace period. Optional receiver shortcuts default off (enable in match briefing); pass types prioritized and action area stays fixed. Native browser/device validation pending.
+
+- Tuned anticipated flight runs to blend 72% of tactical destination with ordinary formation support. Existing open-lane thresholds and 540-pass mirrored sequence/spacing checks passed (944 early open, 868 sustained, maximum depth 27.79 m). tests/flight-flow.cjs passed; tests/tactics.cjs passed; tests/through.cjs passed. Native browser and physical-device review still pending.
