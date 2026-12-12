@@ -3,7 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-guided2-daily-' + utc;
+    key = 'ft-guided3-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -20,7 +20,7 @@
     optionsAt = -Infinity,
     carrySample = Infinity,
     holdUntil = 0,
-    shotAim=null, shotMenu=false;
+    shotAim=null, shotMenu=false, inspecting=false;
   $('day').textContent = utc;
 
   function rng(seed) {
@@ -106,7 +106,8 @@
     hud();
     $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
-    const player = s.a.find(p=>p.id===id);
+    const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
+    $('hint').textContent='No. '+id+' '+player.role+' · Pace '+a.pace+' · Cross '+a.crossing;
     for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
@@ -423,6 +424,7 @@
         stroke: '#ffd0c8',
         'stroke-width': .8
       });
+      marker('dp'+p.id,'text',{x:p.x-11,y:p.y,transform:'rotate(90 '+(p.x-11)+' '+p.y+')','text-anchor':'middle',class:'position-tag','pointer-events':'none'},p.id+' '+p.role);
       marker('press' + p.id, 'circle', {
         ...at,
         r: r + 3,
@@ -432,29 +434,28 @@
         visibility: phase === 'live' && q.pressure?.id === p.id ? 'visible' : 'hidden'
       });
     }
-    for (let i = 0; i < 3; i++) {
-      const run = selected === null ? q.plans[i] : runPreview[i],
-        p = q.a.find(a => a.id === run?.id);
-      const visibility = (phase==='ready'||phase==='live') && p && p.id !== q.carrier && Math.hypot(run.x - p.x, run.y - p.y) >= 12 ? 'visible' :
-        'hidden';
-      marker('run' + i, 'line', {
-        visibility,
-        x1: p?.x || 0,
-        y1: p?.y || 0,
-        x2: run?.x || 0,
-        y2: run?.y || 0,
-        stroke: run?.color || '#ffd479',
-        'stroke-opacity': .8,
-        'stroke-width': 1.3,
-        'stroke-dasharray': '4 3'
-      });
-      marker('end' + i, 'circle', {
-        visibility,
-        cx: run?.x || 0,
-        cy: run?.y || 0,
-        r: run?.color ? 3.3 : 2,
-        fill: run?.color || '#ffd479'
-      });
+    const visible=(phase==='ready'||phase==='live')&&!q.terminal;
+    const guides=visible?E.movementGuides(q):[];
+    // Draw support first, then main paths, to keep the tactical routes legible.
+    for(const p of q.a.slice().sort((a,b)=>Number(!!guides.find(z=>z.id===a.id)?.primary)-Number(!!guides.find(z=>z.id===b.id)?.primary))){
+      const guide=guides.find(a=>a.id===p.id),show=!!guide&&p.id!==q.carrier;
+      const x=guide?.x??p.x,y=guide?.y??p.y,dx=x-p.x,dy=y-p.y,n=Math.hypot(dx,dy);
+      const moving=show&&n>=4,primary=!!guide?.primary,color=primary?'#ffd479':'#c1d7e3';
+      const opacity=selected!==null||shotMenu?(primary?.55:.30):(primary?.95:.55);
+      const ux=n?dx/n:0,uy=n?dy/n:0,headX=x-ux*6,headY=y-uy*6;
+      marker('guide'+p.id,'line',{x1:p.x+ux*Math.min(n,8),y1:p.y+uy*Math.min(n,8),x2:x,y2:y,
+        stroke:color,'stroke-width':primary?1.9:1.05,'stroke-dasharray':primary?'none':'3 3','stroke-opacity':opacity,
+        visibility:moving?'visible':'hidden','pointer-events':'none','data-guide':primary?'primary':'support','data-player':p.id});
+      marker('guidehead'+p.id,'path',{d:'M '+(headX-uy*3)+' '+(headY+ux*3)+' L '+x+' '+y+' L '+(headX+uy*3)+' '+(headY-ux*3),fill:'none',stroke:color,'stroke-width':primary?1.9:1.05,'stroke-opacity':opacity,
+        visibility:moving?'visible':'hidden','pointer-events':'none'});
+      marker('hold'+p.id,'circle',{cx:x,cy:y,r:2.3,fill:'none',stroke:color,'stroke-opacity':opacity,
+        visibility:show&&!moving?'visible':'hidden','pointer-events':'none'});
+    }
+    for(let i=0;i<2;i++){
+      const guide=runPreview[i],p=q.a.find(a=>a.id===guide?.id);
+      const show=visible&&selected!==null&&!!p&&!!guide;
+      marker('preview'+i,'line',{x1:p?.x||0,y1:p?.y||0,x2:guide?.x||0,y2:guide?.y||0,stroke:guide?.color||'#83e9ff','stroke-width':2.3,'stroke-dasharray':'5 2',visibility:show?'visible':'hidden','pointer-events':'none'});
+      marker('previewEnd'+i,'circle',{cx:guide?.x||0,cy:guide?.y||0,r:3.2,fill:guide?.color||'#83e9ff',visibility:show?'visible':'hidden','pointer-events':'none'});
     }
     for (const p of q.a) {
       const at = {
@@ -480,6 +481,7 @@
         fill: '#18212b',
         'data-target': p.id
       }, p.id);
+      marker('ap'+p.id,'text',{x:p.x-11,y:p.y,transform:'rotate(90 '+(p.x-11)+' '+p.y+')','text-anchor':'middle',class:'position-tag','pointer-events':'none'},p.role);
       marker('ring' + p.id, 'circle', {
         ...at,
         r: r + (carrier || lost===p.id ? 4 : 2.6),
@@ -521,7 +523,7 @@
   }
 
   function tick(now) {
-    if (phase !== 'live' || selected !== null || shotMenu) return;
+    if (phase !== 'live' || selected !== null || shotMenu || inspecting) return;
     if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
     E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000));
     last = now;
@@ -610,11 +612,14 @@
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
     const objective=FTGrading.objective(s);
-    $('verdict').textContent = s.terminal;
+    const feedback=FTGrading.encouragement(s);
+    $('verdict').textContent = objective.done?'Mission achieved':objective.setup?'Good setup':win?'Good finish':'Keep building';
+    $('outcomeText').textContent=s.terminal;
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
-    $('verdict').className = win ? 'right' : 'wrong';
+    $('verdict').className = objective.done||win ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
-    $('explain').textContent = (s.terminal==='Tackled' ? 'No. '+s.carrier+' was tackled. ' : s.terminal==='Intercepted' ? 'Your pass was intercepted. ' : '') + E.advice(s);
+    $('explain').textContent=feedback.good+' '+feedback.next;
+    $('coachTip').textContent=E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
@@ -712,6 +717,30 @@
   $('shot').onclick = () => chooseShot();
   for(const type of ['driven','finesse','chip'])$(type).onclick=()=>kick('goal',shotAim,type);
   $('shotBack').onclick=resumePlay;
+  function inspectPlayers(){
+    if(inspecting||!['ready','live'].includes(phase))return;
+    inspecting=true;cancelAnimationFrame(raf);
+    const rows=[];
+    for(const [players,opponent] of [[s.a,false],[s.d,true]]){
+      const heading=document.createElement('h3');heading.textContent=opponent?'Opposition':'Your team';rows.push(heading);
+      for(const p of players.slice().sort((a,b)=>a.id-b.id)){
+        const row=document.createElement('div'),name=document.createElement('strong'),values=document.createElement('p'),a=FTPlayers.stats(p);
+        row.className='player-row';name.textContent='No. '+p.id+' · '+p.role;
+        values.textContent=p.role==='GK'?'Handling '+a.handling+' · Pace '+a.pace:opponent?'Pace '+a.pace+' · Interceptions '+a.interceptions:'Pace '+a.pace+' · Pass '+a.passing+' · Cross '+a.crossing+' · Finish '+a.finishing;
+        row.append(name,values);rows.push(row);
+      }
+    }
+    $('playerList').replaceChildren(...rows);$('playerPanel').showModal();
+  }
+  function closePlayers(){
+    if(!inspecting)return;inspecting=false;
+    if($('playerPanel').open)$('playerPanel').close();
+    if(phase==='live'&&selected===null&&!shotMenu){last=performance.now();holdUntil=last+5000;hud();raf=requestAnimationFrame(tick)}
+  }
+  $('players').onclick=inspectPlayers;
+  $('closePlayers').onclick=closePlayers;
+  $('playerPanel').addEventListener('cancel',event=>{event.preventDefault();closePlayers()});
+  $('playerPanel').addEventListener('close',closePlayers);
   const pitch = $('pitch');
   pitch.addEventListener('click', e => {
     if (phase !== 'live'||shotMenu) return;

@@ -10,6 +10,8 @@
   const G=g.FTGrading;
   if(!g.FTShotPhysics&&typeof require==='function')require('./shot-physics');
   const S=g.FTShotPhysics;
+  if(!g.FTPlayers&&typeof require==='function')require('./player-profiles');
+  const A=g.FTPlayers;
 
   function make(k, mirror = false) {
     const f = formations[k % formations.length],
@@ -33,6 +35,7 @@
       }
     });
     d.push(player([1, P.right - 14, 185]));
+    d.forEach(p=>p.role=A.role(p,true,model));
     const {
       a,
       ...info
@@ -41,7 +44,7 @@
       ...info,
       name: f.name + (mirror ? ' · reverse flank' : ''),
       mirror,
-      a: a.map(player),
+      a: a.map(tuple=>{const p=player(tuple);p.role=A.role(p);return p}),
       d,
       clock: 35,
       passes: 0,
@@ -85,7 +88,7 @@
     const dx = x - p.x,
       dy = y - p.y,
       n = Math.hypot(dx, dy),
-      v = Math.min(speed, n * 3.5),
+      v = Math.min(speed*A.factor(p,'pace',.0005), n * 3.5),
       vx = n > .01 ? dx / n * v : 0,
       vy = n > .01 ? dy / n * v : 0;
     let ax = vx - (p.vx || 0),
@@ -230,7 +233,7 @@
   function shotPlan(s, aim, type='driven') {
     const h=holder(s),keeper=s.d.find(p=>p.id===1);
     const pressure=clamp(1-Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,h)))/25,0,1);
-    return S.plan({origin:{x:h.x,y:h.y},goal:{x:P.right+P.ballRadius,y:P.cy},quality:quality(s),pressure,keeper,aim,mirror:s.mirror,scale:P.scale,goalWidth:P.goalWidth,type});
+    return S.plan({origin:{x:h.x,y:h.y},goal:{x:P.right+P.ballRadius,y:P.cy},quality:clamp(quality(s)+(A.value(h,'finishing')-80)*.0015,0,1),pressure,keeper,aim,mirror:s.mirror,scale:P.scale,goalWidth:P.goalWidth,type});
   }
 
   function rankOptions(s) {
@@ -582,6 +585,8 @@
     if (!flight && (!s.support || s.support.owner !== h.id || s.planClock === 0)) {
       s.support = {owner:h.id, slots:{}};
     }
+    s.movementTargets=[];
+    s.movementCarrier=h.id;
     for (const p of s.a) {
       if ((p === h && !flight) || p.id === receiver) continue;
       const next = flight && receiver ? s.a.find(v => v.id === receiver) : null;
@@ -619,6 +624,8 @@
         x,
         y
       } = separate(s, p, x, y));
+      const primary=!!run&&!['Support','Cover wide','Wide support','Return option','Hold the edge','Far side','Check to ball'].includes(run.kind);
+      s.movementTargets.push({id:p.id,x,y,kind:run?.kind||'Support',primary});
       move(p, x, y, run && !flight ? 49 : p.id===4||p.id===5 ? 32 : 44, dt, flight ? 64 : 85)
     }
     defend(s, b, nearest, dt);
@@ -636,6 +643,15 @@
     }
     s.clock = Math.max(0, s.clock - dt);
     if (s.clock <= 0 && !s.terminal) s.terminal = 'Time expired';
+  }
+
+  // Read the same steering targets used by shape(), without advancing live state.
+  function movementGuides(s) {
+    if(s.terminal)return [];
+    if(s.movementCarrier===s.carrier&&s.movementTargets?.length===s.a.length-1)return s.movementTargets;
+    const snapshot=copy(s);
+    shape(snapshot,0);
+    return snapshot.movementTargets;
   }
 
   function tick(s, dt) {
@@ -762,7 +778,7 @@
       y: target.y
     };
     const lob = type === 'lobThrough';
-    const speed = shot ? 1 : type === 'cross' ? 104 : 88 + power * .96;
+    const speed = shot ? 1 : type === 'cross' ? 104*A.factor(h,'crossing',.0015) : (88+power*.96)*A.factor(h,'passing');
     const leadRun = lob || type === 'through' ? throughRun(s,target,origin,lob,speed) : null;
     if (leadRun) dest = leadRun.dest;
     else if (target) {
@@ -817,7 +833,7 @@
       if (lob || type === 'cross') s.ball.height = height;
       if (type === 'loft') s.ball.height = height * .5;
       const reach = shot ? clamp(7.5+Math.max(0,time-.18)*14,7.5,17) : 7;
-      let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach:5.5)&&
+      let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach*A.factor(p,'handling',.002):5.5*A.factor(p,'interceptions',.002))&&
         height<(shot?(p.id===1?2.35*P.scale:1.9*P.scale):(lob||type==='cross'?(p.id===1?15:11):18))&&f>.045);
       if (hit) {
         outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
@@ -989,6 +1005,7 @@
   g.FTPossession = {
     quality,
     shotPlan,
+    movementGuides,
     formations,
     init,
     holder,

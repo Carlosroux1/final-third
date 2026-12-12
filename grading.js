@@ -104,7 +104,8 @@
       }
     }
     if(done)setup=true;
-    return {points:done?40:setup?15:0,setup,done,label:done?'Objective achieved':setup?'Setup achieved · final action missing':'Objective not yet achieved'};
+    const useful=passes.some(a=>a.productive);
+    return {points:done?40:setup?22:useful?8:0,setup,done,label:done?'Mission achieved':setup?'Good setup · finish the pattern':useful?'Useful buildup · mission still open':'Mission still open'};
   }
   function breakdown(s){
     const actions=s.gradeEvents||[];
@@ -119,16 +120,22 @@
     const decisions=mean(actions.map(a=>a.to==='goal'?a.value:completed(a)?unit(a.value/.73):0));
     const timing=mean(actions.map(a=>a.to==='goal'?unit(a.value/.75):
       completed(a)?unit(.96-.36*a.danger+.10*unit(a.room/4)):0));
-    const abandoned=['Tackled','Time expired'].includes(s.terminal);
+    const abandoned=['Tackled','Time expired','Keeper claimed'].includes(s.terminal);
     const creation=actions.length||peak>base+.08?unit(.60*unit((peak-.12)/.70)+.40*unit((peak-base)/.38)):0;
     const execution=Math.max(bestExecution,shot?unit(shot.q*.45):0);
     const scores={
-      reading:15*reading*(abandoned?.78:1),decisions:15*decisions*(abandoned?.78:1),
-      creation:15*creation,execution:s.pattern?objective(s).points:40*execution,timing:5*timing*(abandoned?.65:1),
-      finishing: s.terminal==='Goal!'?10:0
+      reading:15*reading*(abandoned?.9:1),decisions:15*decisions*(abandoned?.9:1),
+      creation:15*creation,execution:s.pattern?objective(s).points:40*execution,timing:5*timing*(abandoned?.85:1),
+      finishing: s.terminal==='Goal!'?10:s.terminal==='Saved'&&shot?6*unit(shot.q/.65):0
     };
     for(const k of Object.keys(scores))scores[k]=Math.round(scores[k]+1e-8);
     return {...scores,total:Object.values(scores).reduce((a,b)=>a+b,0)};
+  }
+  function encouragement(s){
+    const obj=objective(s), events=s.gradeEvents||[], passes=events.filter(completed);
+    const good=obj.done?'You executed the tactical mission.':obj.setup?'You created the setup the mission needed.':obj.points?'Your buildup created useful space.':passes.length?'You kept possession with completed passes.':'Every attempt is a chance to read the pitch.';
+    const next=obj.done?(s.terminal==='Goal!'?'Keep using that pattern under pressure.':'Now look for a clear shooting angle.'):s.goalDetail||'Look for a teammate in open space.';
+    return {good,next};
   }
   function summary(s){
     const events=s.gradeEvents||[],passes=events.filter(completed),shot=events.find(a=>a.to==='goal');
@@ -141,5 +148,5 @@
       lineBreaks:passes.filter(a=>a.bypassed>=2).length,cutbacks:passes.filter(a=>a.cutback).length,
       switches:passes.filter(a=>a.switched).length,assist,preAssist:assist!==null&&prior&&prior.to===assist?prior.from:null};
   }
-  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,passValue,shotValue};
+  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,encouragement,passValue,shotValue};
 })(globalThis);
