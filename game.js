@@ -140,7 +140,7 @@
     if (selected === null&&!shotMenu) return;
     passMenu();
     last = performance.now();
-    holdUntil=last+5000;
+    holdUntil=last+readTime();
     // A pause is not time spent waiting for a covered slot to clear.
     for (const slot of slots) if (slot?.closedAt != null) slot.closedAt = last;
     draw(s);
@@ -223,7 +223,8 @@
     holdUntil=0;
     phase = 'ready';
     slotOwner = null;
-    $('game').classList.remove('playing');
+    $('game').classList.remove('playing','reviewing');
+    $('game').classList.add('briefing');
     replayFrames = [];
     carrySample = Infinity;
     $('next').disabled = false;
@@ -239,6 +240,8 @@
     $('defenseShape').textContent='Opposition: '+s.defense.rows.join('–')+' outfield lines · '+(s.pattern==='counter'?'recovering':s.pattern==='false9'?'tracking central runners':'compact final-third block')+'. Inspired drill, not a full match recreation.';
     $('matchDetails').open=false;
     $('missionLive').textContent=s.goalTitle;
+    $('playNumber').textContent=(i+1)+' / '+order.length;
+    $('missionInstruction').textContent=s.goalDetail||s.instruction||'';
     const src = $('matchSource');
     src.replaceChildren();
     if (s.source) {
@@ -264,10 +267,9 @@
     const count=phase==='live'&&selected===null&&!shotMenu?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
     $('countdown').classList.toggle('hide',!count&&!settling);
     $('countdown').textContent=settling?'Team adjusting':count?('Read the pitch · '+count):'';
-    const active = phase === 'live' && !count && selected===null && !shotMenu && s.pressure !== null;
+    const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
     $('decision').classList.toggle('inactive', !active);
-    $('decisionTime').textContent = active ? (s.speed < .4 ? 'Tight' : 'Closing') : phase === 'live' ?
-      (selected!==null||shotMenu?'Paused':count?'Ready':'Open') : '—';
+    $('decisionTime').textContent = phase==='flight'?'In flight':phase==='ready'?'Ready':phase==='done'?'Complete':active?(s.speed<.4?'Under pressure':'Closing down'):(selected!==null||shotMenu||inspecting?'Paused':settling?'Team adjusting':count?'Read the pitch':'Space available');
     const time = s.clock;
     $('clock').textContent = time.toFixed(1) + 's';
     $('bar').style.width = 100 * time / 35 + '%';
@@ -405,6 +407,7 @@
     for (const [name, value] of Object.entries(attrs)) {
       if (node.getAttribute(name) !== String(value)) node.setAttribute(name, value);
     }
+    if(label!==undefined&&node.textContent!==String(label))node.textContent=String(label);
     return node;
   }
 
@@ -486,6 +489,9 @@
         fill: '#18212b',
         'data-target': p.id
       }, p.id);
+      const velocity=Math.hypot(p.vx||0,p.vy||0),ux=velocity?(p.vx||0)/velocity:0,uy=velocity?(p.vy||0)/velocity:0;
+      const noseX=p.x+ux*(r+2),noseY=p.y+uy*(r+2);
+      marker('heading'+p.id,'path',{d:'M '+(noseX-ux*3-uy*2.5)+' '+(noseY-uy*3+ux*2.5)+' L '+noseX+' '+noseY+' L '+(noseX-ux*3+uy*2.5)+' '+(noseY-uy*3-ux*2.5),fill:'none',stroke:carrier?'#54f2de':'#fff4d2','stroke-width':1.5,visibility:velocity>7&&visible?'visible':'hidden','pointer-events':'none'});
       marker('ap'+p.id,'text',{x:p.x-11,y:p.y,transform:'rotate(90 '+(p.x-11)+' '+p.y+')','text-anchor':'middle',class:'position-tag','pointer-events':'none'},p.role);
       marker('ring' + p.id, 'circle', {
         ...at,
@@ -509,10 +515,16 @@
     });
   }
 
+  function readTime(opening=false){
+    if(opening)return 8000;
+    return s.buildPhase==='switch'||s.buildPhase==='recycle'||(s.pressure?.danger||0)>.35?5000:3000;
+  }
+
   function start() {
     if (phase !== 'ready') return;
     phase = 'live';
     record(s);
+    $('game').classList.remove('briefing','reviewing');
     $('game').classList.add('playing');
     $('start').classList.add('hide');
     document.querySelector('.play-layout').scrollIntoView({
@@ -522,7 +534,7 @@
     controls();
     hud();
     last = performance.now();
-    holdUntil=last+5000;
+    holdUntil=last+readTime(true);
     hud();
     raf = requestAnimationFrame(tick)
   }
@@ -534,7 +546,7 @@
     if(settlingUntil){
       // Real movement before the read window; no forced turnover while settling.
       const candidate=E.copy(s);E.tick(candidate,dt);
-      if(now>=settlingUntil||candidate.terminal||(candidate.pressure?.danger||0)>.65){settlingUntil=0;holdUntil=now+5000}
+      if(now>=settlingUntil||candidate.terminal||(candidate.pressure?.danger||0)>.65){settlingUntil=0;holdUntil=now+readTime()}
       else s=candidate;
     }else E.tick(s,dt);
     last = now;
@@ -607,7 +619,8 @@
 
   function review() {
     phase = 'done';
-    $('game').classList.remove('playing');
+    $('game').classList.remove('playing','briefing','picking','shooting');
+    $('game').classList.add('reviewing');
     record(s);
     $('replay').disabled = false;
     controls();
@@ -632,13 +645,14 @@
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
     $('verdict').className = objective.done||win ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
+    $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
     $('explain').textContent=feedback.good+' '+feedback.next;
     $('coachTip').textContent=E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = 'Retry the scenario or continue';
-    $('feedback').scrollIntoView({block:'nearest'});
+    $('feedback').scrollIntoView({block:'start'});
     $('next').disabled = false;
     $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';
     hud();
@@ -750,7 +764,7 @@
   function closePlayers(){
     if(!inspecting)return;inspecting=false;
     if($('playerPanel').open)$('playerPanel').close();
-    if(phase==='live'&&selected===null&&!shotMenu){last=performance.now();holdUntil=last+5000;hud();raf=requestAnimationFrame(tick)}
+    if(phase==='live'&&selected===null&&!shotMenu){last=performance.now();holdUntil=last+readTime();hud();raf=requestAnimationFrame(tick)}
   }
   $('players').onclick=inspectPlayers;
   $('closePlayers').onclick=closePlayers;
