@@ -30,7 +30,7 @@ with sync_playwright() as pw:
             assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
-                key="ft-guided2-daily-"+page.text_content("#day")
+                key="ft-guided3-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
                 assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"

@@ -741,6 +741,7 @@
   $('practice').onclick = () => init('practice');
   $('again').onclick = () => init(mode,true);
   $('start').onclick = start;
+  $('restartPlay').onclick=()=>{if(phase==='live'||phase==='flight')load()};
   $('next').onclick = next;
   $('replay').onclick = replay;
   $('shot').onclick = () => chooseShot();
