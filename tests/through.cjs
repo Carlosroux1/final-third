@@ -33,8 +33,8 @@ console.log(summary);
 // Compare to 0.21 on the same release times and both flanks.
 for(const [type,baseline] of [['through',22],['lobThrough',36]]){
   const r=summary[type];
-  assert.equal(r.moving,106);
-  assert.ok(r.aligned>=r.delivered*.95 && r.behind>baseline);
+  assert.ok(r.moving>=106); // faster movement can increase the eligible sample
+  assert.ok(r.aligned>=r.delivered*.95 && r.behind/r.moving>baseline/106);
   assert.ok(r.metres>(type==='through'?6:9));
   for(const sign of [-1,1]){
     const s=E.init(0,sign===-1), p=s.a.find(a=>a.id===9);

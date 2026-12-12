@@ -619,7 +619,7 @@
         x,
         y
       } = separate(s, p, x, y));
-      move(p, x, y, run && !flight ? 52 : p.id===4||p.id===5 ? 32 : 46, dt, flight ? 72 : 85)
+      move(p, x, y, run && !flight ? 49 : p.id===4||p.id===5 ? 32 : 44, dt, flight ? 64 : 85)
     }
     defend(s, b, nearest, dt);
     if (!flight) {
@@ -704,7 +704,7 @@
     for(let i=0;i<7;i++){
       const runner = {...p};
       for(let t=0;t<duration;t+=.035)
-        move(runner,goal.x,goal.y,50,Math.min(.035,duration-t),72);
+        move(runner,goal.x,goal.y,48,Math.min(.035,duration-t),72);
       dest={x:runner.x,y:runner.y};
       const next = travel(dist(origin,dest));
       if(Math.abs(next-duration)<.001) break;
@@ -809,7 +809,7 @@
       };
       if(shot){s.ball=S.position(strike,time);s.ball.y+=error*.7*(time/duration);s.shotFlight.time=time;}
       shape(s, dt, true, target?.id);
-      if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,50,dt,72);
+      if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,48,dt,72);
       else if (target) move(target,dest.x,dest.y,38,dt);
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
       const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
