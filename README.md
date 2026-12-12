@@ -1,4 +1,4 @@
-# Final Third 0.21
+# Final Third 0.22
 
 [Play Final Third](https://final-third-football-iq.vercel.app)
 
@@ -8,6 +8,7 @@ Attack toward the top goal. Tap a teammate or number to pause and choose the del
 
 - Pass plays to feet along the ground. Through leads the runner along the ground.
 - Loft sends an aerial ball to the player. Lob through chips ahead of their run, like LB + Y.
+- Through passes follow the moving receiver. When paused, gold marks a viable ground reception and blue marks a viable lobbed reception. Lead distances are measured from the receiver at release.
 - Cross appears for a wide carrier with a target near the box.
 - Tight lane warns that the simulated pass failed. You can still attempt it.
 

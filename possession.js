@@ -641,6 +641,48 @@
     return clamp(Math.round(30 + dist(h, p) * .19 + (type === 'loft' ? 7 : 0)), 30, 95)
   }
 
+  // The runner owns the path. Solve for where the pass and the runner
+  // meet, without making the runner brake at a moving ball target.
+  function throughRun(s, p, origin, lob, speed) {
+    const run = s.plans.find(r => r.id === p.id);
+    const vx = p.vx || 0, vy = p.vy || 0;
+    const pace = Math.hypot(vx,vy);
+    // Trust actual movement once the run is underway. From a standing start
+    // release beyond the onside staging point, keeping the chosen channel.
+    let dx = pace > 10 ? vx : run ? Math.max(15,run.x-p.x) : 1;
+    let dy = pace > 10 ? vy : run ? run.y-p.y : 0;
+    const norm = Math.hypot(dx,dy);
+    dx /= norm;
+    dy /= norm;
+    // A player moving across the last defender can turn upfield on release.
+    // Keep the change of bearing small enough to preserve the diagonal.
+    const line = Math.max(...s.d.filter(d=>d.id!==1).map(d=>d.x));
+    if (dx>=0 && p.x>=line-55) {
+      const turn = Math.min(Math.acos(clamp(dx,-1,1)), .30);
+      const forward = dx*Math.cos(turn) + Math.abs(dy)*Math.sin(turn);
+      dy = Math.sign(dy)*(Math.abs(dy)*Math.cos(turn)-dx*Math.sin(turn));
+      dx = forward;
+    }
+    // Continue along the field boundary if the run bends out toward touch.
+    const goal = {
+      x:clamp(p.x+dx*130,294,P.right-8),
+      y:clamp(p.y+dy*130,P.top+8,P.bottom-8)
+    };
+    const travel = distance => lob ? clamp(.65+distance/148,1.18,2.65) :
+      clamp(distance/(speed*.92),.50,2.4);
+    let duration = travel(dist(origin,p)), dest;
+    for(let i=0;i<7;i++){
+      const runner = {...p};
+      for(let t=0;t<duration;t+=.035)
+        move(runner,goal.x,goal.y,46,Math.min(.035,duration-t),72);
+      dest={x:runner.x,y:runner.y};
+      const next = travel(dist(origin,dest));
+      if(Math.abs(next-duration)<.001) break;
+      duration=next;
+    }
+    return {dest,goal,duration};
+  }
+
   function kick(state, id, type = 'ground', power = null, aim = null, preview = false) {
     let s = copy(state);
     if (s.terminal) throw Error('Possession ended');
@@ -685,31 +727,22 @@
       y: target.y
     };
     const lob = type === 'lobThrough';
-    if (target) {
+    const speed = shot ? strike.speed : type === 'cross' ? 104 : 88 + power * .96;
+    const leadRun = lob || type === 'through' ? throughRun(s,target,origin,lob,speed) : null;
+    if (leadRun) dest = leadRun.dest;
+    else if (target) {
       const run = s.plans.find(p => p.id === id),
         flight = clamp(dist(origin, target) / (88 + power * .96), .16, 2.4);
       let dx = run ? run.x - target.x : (target.vx || 0) * flight,
         dy = run ? run.y - target.y : (target.vy || 0) * flight,
         n = Math.hypot(dx, dy);
-      if (type === 'through') {
-        dx = Math.max(26, dx);
-        dy = clamp(dy, -26, 26);
-        n = Math.hypot(dx, dy)
-      }
-      if (lob) {
-        // Chip beyond the runner, bending the run slightly toward goal.
-        dx = clamp(dx, 34, 48);
-        dy = clamp(dy*.45 + (P.cy-target.y)*.12,-22,22);
-        n = Math.hypot(dx,dy);
-      }
       if (type === 'cross') {
         // Lead a near or far post runner toward the six-yard area.
         dx = clamp(P.right - P.goalAreaDepth - target.x, 0, 36);
         dy = clamp((P.cy-target.y)*.55,-24,24);
         n = Math.hypot(dx,dy);
       }
-      const reach = lob ? clamp(dist(origin,target)*.31,15,43) : type === 'cross' ? Math.min(30,flight*24) : type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
-          flight * 20),
+      const reach = type === 'cross' ? Math.min(30,flight*24) : Math.min(12,flight*20),
         lead = Math.min(n, reach);
       if (n > .01) {
         dest.x += dx / n * lead;
@@ -719,8 +752,7 @@
       dest.y = clamp(dest.y, P.top + 3, P.bottom - 3);
     }
     const length = Math.max(1, dist(origin, dest)),
-      speed = shot ? strike.speed : type === 'cross' ? 104 : 88 + power * .96,
-      duration = lob ? clamp(.65 + length/148,1.18,2.65) : clamp(length / speed, .16, 2.4);
+      duration = leadRun ? leadRun.duration : clamp(length / speed, .16, 2.4);
     dest = {
       x: dest.x + (dest.x - origin.x) / length * error * 1.15,
       y: dest.y + (dest.y - origin.y) / length * error * 1.15
@@ -741,7 +773,8 @@
         y: origin.y + (dest.y - origin.y) * f
       };
       shape(s, dt, true, target?.id);
-      if (target) move(target, dest.x, dest.y, lob || type === 'through' ? 44 : 38, dt);
+      if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,46,dt,72);
+      else if (target) move(target,dest.x,dest.y,38,dt);
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
       const height = lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
@@ -773,8 +806,9 @@
         s.terminal = outcome
       } else {
         s.carrier = target.id;
-        target.vx *= .52;
-        target.vy *= .52;
+        const momentum = leadRun ? .88 : .52;
+        target.vx *= momentum;
+        target.vy *= momentum;
         s.lastPass = {
           from: h.id,
           to: target.id,

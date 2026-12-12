@@ -12,6 +12,7 @@
     raf = 0,
     last = 0,
     selected = null,
+    runPreview = [],
     replayFrames = [],
     currentOptions = [],
     slots = [],
@@ -70,6 +71,7 @@
 
   function passMenu(id = null) {
     selected = id;
+    runPreview = [];
     const picking = id !== null;
     const wide = picking && E.canCross(s,id);
     $('choices').classList.toggle('hide', picking);
@@ -94,8 +96,19 @@
     $('status').textContent = 'Paused · No. ' + id;
     $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
-    $('lobLabel').textContent = E.passChoice(s,id,'lobThrough') ? 'Over the line' : 'Tight lane';
-    $('throughLabel').textContent = E.passChoice(s,id,'through') ? 'Into space' : 'Tight lane';
+    const player = s.a.find(p=>p.id===id);
+    for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
+      const pass = E.passChoice(s,id,type);
+      const tag = $(label);
+      tag.textContent = 'Tight lane';
+      tag.style.color = '';
+      if (!pass) continue;
+      const {x,y} = pass.arrival;
+      const metres = Math.hypot(x-player.x,y-player.y)/E.pitch.scale;
+      tag.textContent = Math.round(metres) + ' m lead';
+      tag.style.color = color;
+      runPreview.push({id,x,y,color});
+    }
     draw(s);
     $('pass').focus({preventScroll:true});
   }
@@ -387,7 +400,7 @@
       });
     }
     for (let i = 0; i < 3; i++) {
-      const run = q.plans[i],
+      const run = selected === null ? q.plans[i] : runPreview[i],
         p = q.a.find(a => a.id === run?.id);
       const visibility = (phase==='ready'||phase==='live') && p && p.id !== q.carrier && Math.hypot(run.x - p.x, run.y - p.y) >= 12 ? 'visible' :
         'hidden';
@@ -397,7 +410,7 @@
         y1: p?.y || 0,
         x2: run?.x || 0,
         y2: run?.y || 0,
-        stroke: '#ffd479',
+        stroke: run?.color || '#ffd479',
         'stroke-opacity': .8,
         'stroke-width': 1.3,
         'stroke-dasharray': '4 3'
@@ -406,8 +419,8 @@
         visibility,
         cx: run?.x || 0,
         cy: run?.y || 0,
-        r: 2,
-        fill: '#ffd479'
+        r: run?.color ? 3.3 : 2,
+        fill: run?.color || '#ffd479'
       });
     }
     for (const p of q.a) {
