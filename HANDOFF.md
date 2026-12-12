@@ -51,3 +51,7 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 - Targeted style tests and six live engine scenario simulations passed in JS harness. Browser and physical-phone tests pending. Added to PR #2, production unchanged.
 
 - Historical coaching references explicitly show past team tenures (Guardiola City 2016–2026, Klopp Liverpool 2015–2024, Conte Inter 2019–2021); not current jobs. Reference links checked against Coaches' Voice analysis. Style regression passed.
+
+## v0.26 guided scenarios candidate
+- 3-second frozen read period on start, reception and back from delivery selection. Direct player selection remains available during the countdown; optional shortcuts remain. Delivery selection pauses indefinitely. Countdown excluded from match time. Retry scenario resets the identical seed/flank and replaces that round's attempt, not an extra result.
+- Alternate actual opening flank after shuffle. Explicit goal for each tactic, with observable setup and execution criteria; 40/100 for scenario objective, reading 15, decisions 15, creation 15, timing 5, finishing 10. New save namespace preserves old results. Objective checks, grading and balance tested via JS harness. Browser and physical phone verification pending; criteria need live route calibration. No production update until approval.

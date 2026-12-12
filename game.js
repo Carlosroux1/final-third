@@ -3,7 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-grade1-daily-' + utc;
+    key = 'ft-guided1-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -18,7 +18,8 @@
     slots = [],
     slotOwner = null,
     optionsAt = -Infinity,
-    carrySample = Infinity;
+    carrySample = Infinity,
+    holdUntil = 0;
   $('day').textContent = utc;
 
   function rng(seed) {
@@ -44,6 +45,13 @@
       [order[j], order[k]] = [order[k], order[j]]
     }
     order = order.slice(0, 6);
+    // Alternate actual opening flank after shuffling. Central starts stay central.
+    const firstRight=rand()<.5;
+    order.forEach((entry,j)=>{
+      const f=E.formations[entry.k],p=f.a.find(a=>a[0]===f.carrier);
+      const right=(j%2===0)===firstRight;
+      entry.mirror=(p[2]>185)!==right;
+    });
     $('daily').classList.toggle('primary', m === 'daily');
     $('practice').classList.toggle('primary', m === 'practice');
     $('game').classList.remove('hide');
@@ -81,7 +89,7 @@
     $('loft').classList.toggle('solo', !wide);
     $('actions').classList.toggle('wide', picking);
     $('hint').textContent = picking ? 'No. ' + s.carrier + ' → No. ' + id + ' · Choose pass' :
-      'You control No. ' + s.carrier + ' · Tap a teammate';
+      'No. ' + s.carrier + ' · Tap a player on the pitch';
   }
 
   function selectReceiver(id) {
@@ -89,7 +97,9 @@
     if (selected === id) return resumePlay();
     cancelAnimationFrame(raf);
     passMenu(id);
-    $('status').textContent = 'Paused · No. ' + id;
+    $('status').textContent = 'Paused · choose delivery';
+    holdUntil=0;
+    hud();
     $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id);
@@ -113,6 +123,7 @@
     if (selected === null) return;
     passMenu();
     last = performance.now();
+    holdUntil=last+3000;
     // A pause is not time spent waiting for a covered slot to clear.
     for (const slot of slots) if (slot?.closedAt != null) slot.closedAt = last;
     draw(s);
@@ -190,6 +201,8 @@
   }
 
   function load() {
+    cancelAnimationFrame(raf);
+    holdUntil=0;
     phase = 'ready';
     slotOwner = null;
     $('game').classList.remove('playing');
@@ -202,7 +215,8 @@
     $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
     $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
     $('context').textContent = s.context;
-    $('tactic').textContent = s.instruction || s.lesson || '';
+    $('tactic').textContent = s.goalDetail || s.instruction || '';
+    $('goalTitle').textContent=s.goalTitle||'Create a clear chance';
     const src = $('matchSource');
     src.replaceChildren();
     if (s.source) {
@@ -214,8 +228,7 @@
       src.append(link)
     }
     $('status').textContent = 'Tap Start.';
-    $('objective').textContent = s.objective === 'retain' ? 'Complete five passes' :
-      'Create and score a goal';
+    $('objective').textContent = s.goalTitle || 'Create a clear chance';
     $('feedback').classList.add('hide');
     $('start').classList.remove('hide');
     passMenu();
@@ -225,10 +238,13 @@
   }
 
   function hud() {
-    const active = phase === 'live' && s.pressure !== null;
+    const count=phase==='live'&&selected===null?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
+    $('countdown').classList.toggle('hide',!count);
+    $('countdown').textContent=count?('Read the pitch · '+count):'';
+    const active = phase === 'live' && !count && selected===null && s.pressure !== null;
     $('decision').classList.toggle('inactive', !active);
     $('decisionTime').textContent = active ? (s.speed < .4 ? 'Tight' : 'Closing') : phase === 'live' ?
-      'Open' : '—';
+      (selected!==null?'Paused':count?'Ready':'Open') : '—';
     const time = s.clock;
     $('clock').textContent = time.toFixed(1) + 's';
     $('bar').style.width = 100 * time / 35 + '%';
@@ -481,12 +497,15 @@
     controls();
     hud();
     last = performance.now();
+    holdUntil=last+3000;
+    hud();
     raf = requestAnimationFrame(tick)
   }
 
   function tick(now) {
     if (phase !== 'live' || selected !== null) return;
-    E.tick(s, Math.min(.15, (now - last) / 1000));
+    if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
+    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000));
     last = now;
     $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : (s
       .dribbling ? 'Dribbling' : 'Space available');
@@ -509,6 +528,7 @@
     if (phase !== 'live' || id == null || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
     if (type === 'cross' && !E.canCross(s,id)) return;
     cancelAnimationFrame(raf);
+    holdUntil=0;
     let r = E.kick(s, id, type, null, aim);
     r.frames.forEach(q=>record(q,false));
     record(r.state,!r.state.terminal);
@@ -544,6 +564,8 @@
       receivers(true);
       draw(s);
       last = performance.now();
+      holdUntil=last+3000;
+      hud();
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(animate)
@@ -553,12 +575,12 @@
     phase = 'done';
     $('game').classList.remove('playing');
     record(s);
-    $('replay').disabled = replayFrames.length < 2;
+    $('replay').disabled = false;
     controls();
     const parts=E.breakdown(s), stats=E.gradeSummary(s);
     const points = parts.total,
       win = s.terminal === 'Goal!' || s.terminal === 'Possession secured';
-    scores.push({
+    scores[i]={
       n: s.name,
       points,
       outcome: s.terminal,
@@ -566,16 +588,18 @@
       grade:parts,
       stats,
       style:FTStyle.collect(s.gradeEvents)
-    });
+    };
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
+    const objective=FTGrading.objective(s);
     $('verdict').textContent = s.terminal;
+    $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
     $('verdict').className = win ? 'right' : 'wrong';
     $('points').textContent = points + '/100';
     $('explain').textContent = (s.terminal==='Tackled' ? 'No. '+s.carrier+' was tackled. ' : s.terminal==='Intercepted' ? 'Your pass was intercepted. ' : '') + E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+parts[k]+'/'+max).join(' · ');
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
-    $('hint').textContent = 'Review the play or continue';
+    $('hint').textContent = 'Retry the scenario or continue';
     $('feedback').scrollIntoView({block:'nearest'});
     $('next').disabled = false;
     $('next').textContent = i === order.length - 1 ? 'Results' : 'Next';
@@ -601,36 +625,12 @@
   }
 
   function replay() {
-    if (phase !== 'done' || replayFrames.length < 2) return;
-    phase='replay';
-    $('replay').disabled=true;
-    $('next').disabled=true;
-    $('status').textContent='Replay';
+    if(phase!=='done')return;
+    // Same seed, same flank, same scenario. Replace the previous attempt.
+    scores.length=i;
+    if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
+    load();
     $('pitch').scrollIntoView({block:'nearest'});
-    const first=replayFrames[0], end=replayFrames[replayFrames.length-1];
-    let cursor=0, begin;
-    draw(first);
-    function step(now) {
-      if (phase!=='replay') return;
-      begin ??= now;
-      const clock=first.clock-Math.max(0,now-begin)*.00085;
-      if (clock<=end.clock) {
-        phase='done';
-        draw(s);
-        $('replay').disabled=false;
-        $('next').disabled=false;
-        $('status').textContent='Possession ended.';
-        return;
-      }
-      while (replayFrames[cursor+1].clock>=clock) cursor++;
-      const a=replayFrames[cursor], b=replayFrames[cursor+1];
-      const f=(a.clock-clock)/(a.clock-b.clock);
-      const blend=(p,q)=>({id:p.id,x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f});
-      draw({carrier:a.carrier, controlled:a.controlled, plans:[], ball:{...blend(a.ball,b.ball),height:a.ball.height+(b.ball.height-a.ball.height)*f},
-        a:a.a.map((p,i)=>blend(p,b.a[i])), d:a.d.map((p,i)=>blend(p,b.d[i]))});
-      raf=requestAnimationFrame(step);
-    }
-    raf=requestAnimationFrame(step);
   }
 
   function next() {
@@ -708,7 +708,8 @@
     }
   });
   $('skill').onclick=()=>{
-    if(phase==='live' && E.skill(s)) {
+    if(phase==='live' && selected===null && E.skill(s)) {
+      holdUntil=0;
       skillControl();
       $('status').textContent='Feint and cut';
     }
