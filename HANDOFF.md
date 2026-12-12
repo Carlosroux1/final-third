@@ -74,3 +74,6 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 ## v0.29 candidate — friendlier grading and full-team movement guides
 - Each off-ball attacker exposes its actual steering destination from shape(), with gold solid primary runs and pale dashed supporting runs; stationary destinations use a small dot. Selected pass previews remain distinct. No movement physics changes. Active legend explains both colors.
 - Mission setup earns 22/40, useful buildup 8/40, full mission 40/40. Saved shots can earn up to six finishing points based on chance quality; smaller turnover penalties. Friendly feedback and exact outcome remain visible. Separate daily storage namespace. Checks: objectives passed; grading passed; sequences passed; open lanes passed; movement guides passed. Browser/device visual validation and owner release approval pending.
+
+## v0.29.1 candidate — player attributes (concept by Desiree)
+- Position tags on both teams, paused Players roster with ratings, receiver pace/crossing hint. Fictional role-based profiles, not real athlete ratings. Bounded modifiers for movement, delivery speed, shot quality and defensive reach. Full engine regression and mobile checks REQUIRED before release; syntax/profile smoke passed. Credit in CREDITS.md and in-app panel.
