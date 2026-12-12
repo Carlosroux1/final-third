@@ -100,3 +100,6 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 
 ## v0.29.9 candidate — readable player labels
 - Shirt numbers centered within both sides' markers. Separate role-only tags choose collision-free positions within the visible pitch, prioritizing ball carrier and selected receiver. Hide the tag if no safe placement exists; all roles remain in Players panel. No gameplay changes. Geometry tests cover both flanks and flight frames; actual mobile readability remains unverified.
+
+## Owner decision — 2026-12-12
+Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEASE_CHECKLIST.md is met, evidenced and signed off by Carlos. No exceptions via routine patch approval. Milestone 1 remains open; no Milestone 2 work yet. 372 simulated states passed label-placement geometry checks on the label fix; physical readability, native browser, full regression and independent acceptance remain outstanding.
