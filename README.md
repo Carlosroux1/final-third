@@ -1,14 +1,13 @@
-# Final Third 0.2
+# Final Third 0.3
 
 Live: https://final-third-football-iq.vercel.app
 
-Serve locally with `python3 -m http.server 8000`. No dependencies.
+Continuous 11v11 tactical possessions: tap any teammate, choose ground/through/loft, shoot at goal. Automatic power is default; manual is optional. 35-second shared clock, defensive pressing and interception, five-pass retention objective, offside, full possession scoring. Six original tactical setups with mirrored variants.
 
-- `index.html`: interface and styling.
-- `scenarios.js`: 12 original scenarios and 12 mirrored variations.
-- `engine.js`: player movement, offside, interception, ball flight, power and scoring.
-- `game.js`: UI, daily selection, practice, timers and animations.
-- `tests/engine.test.cjs`: run with `node tests/engine.test.cjs`.
-- `vercel.json`: static hosting.
+- index.html: layout and styles
+- possession.js: continuous game state, formation, defensive movement, flight and scoring
+- game.js: rendering, controls and daily/practice flow
+- tests/possession.test.cjs: run with `node tests/possession.test.cjs`
+- legacy engine/scenarios are not used in v0.3 (available in previous commit)
 
-Daily scores use a new local storage key for v0.2. Defenders follow scripted movement and proximity-based interceptions, not full autonomous AI. No global leaderboard yet.
+No dependencies. Serve with `python3 -m http.server 8000`. Daily scores are local and versioned separately. Simplified simulation rather than professional football physics; no online multiplayer.
