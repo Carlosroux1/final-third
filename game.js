@@ -53,8 +53,9 @@
       const right=(j%2===0)===firstRight;
       entry.mirror=(p[2]>185)!==right;
     });
-    $('daily').classList.toggle('primary', m === 'daily');
-    $('practice').classList.toggle('primary', m === 'practice');
+    $('welcome').classList.add('hide');
+    $('sessionNav').classList.remove('hide');
+    $('sessionMode').textContent=m==='daily'?'Daily challenge':'Free play';
     $('game').classList.remove('hide');
     $('finish').classList.add('hide');
     $('shareStatus').textContent = '';
@@ -737,8 +738,25 @@
     }
   }
   $('showShortcuts').onchange=()=>{$('choices').classList.toggle('hide',selected!==null||shotMenu||!$('showShortcuts').checked);$('game').classList.toggle('shortcuts',$('showShortcuts').checked)};
-  $('daily').onclick = () => init('daily',phase==='finished');
-  $('practice').onclick = () => init('practice');
+  function home(){
+    cancelAnimationFrame(raf);
+    inspecting=false;
+    if($('playerPanel').open)$('playerPanel').close();
+    phase='home';
+    $('game').classList.remove('playing','picking','shooting','briefing','reviewing');
+    $('game').classList.add('hide');$('finish').classList.add('hide');
+    $('sessionNav').classList.add('hide');$('welcome').classList.remove('hide');
+    $('dailyLabel').textContent='Daily challenge';
+    try{
+      const saved=JSON.parse(localStorage.getItem(key)||'null');
+      if(Array.isArray(saved)&&saved.length>0&&saved.length<6)$('dailyLabel').textContent='Resume daily challenge';
+      else if(Array.isArray(saved)&&saved.length===6)$('dailyLabel').textContent='Daily results';
+    }catch{}
+    $('welcome').scrollIntoView({block:'start'});
+  }
+  $('home').onclick=home;
+  $('daily').onclick=()=>init('daily');
+  $('practice').onclick=()=>init('practice');
   $('again').onclick = () => init(mode,true);
   $('start').onclick = start;
   $('restartPlay').onclick=()=>{if(phase==='live'||phase==='flight')load()};
@@ -815,5 +833,5 @@
     }
     if (phase === 'live' && e.key === 's') chooseShot()
   });
-  init('daily');
+  home();
 })();

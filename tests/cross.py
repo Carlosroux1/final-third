@@ -26,6 +26,7 @@ with sync_playwright() as pw:
           },get(){return window.engine}
         })""")
         page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri())
+        page.click("#daily")
         page.tap('#start')
         def target(num):
             box=page.locator(f'circle[data-target="{num}"]').bounding_box()

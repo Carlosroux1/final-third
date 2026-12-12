@@ -11,6 +11,7 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(e))
         page.set_default_timeout(8000)
         page.goto(URL)
+        page.click("#daily")
         page.tap("#start")
         assert page.is_hidden("#choices")
         assert "5" in page.text_content("#countdown")

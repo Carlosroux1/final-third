@@ -94,3 +94,6 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 - v0.29.6: visible current-possession Restart during focused play. Compact short-screen sizing. Replaced obsolete shortcut-dependent browser/controls tests with pitch-first, stable deck, 8-second freeze, player inspection, review bars and retry assertions; corrected daily save key in rounds.py. Mock full-session test on v0.29.5 passed. These Playwright scripts are authored but not executed here (container cannot resolve GitHub); physical tests still required.
 
 - v0.29.7: owner-approved release candidate reduces opening read from eight to five seconds, retaining adaptive three/five-second receptions and untimed menus. Players may act immediately during read periods. Browser/physical-device acceptance remains outstanding. Updated browser countdown assertion.
+
+## v0.29.8 candidate — game welcome
+- Explicit initial home explains six tactical situations, mission-based score, how to select teammates and actions, run colors, five-second opening read and paused menus. Daily and Free play enter existing briefing; daily label reflects saved progress/results. Home is available outside active play; current active restart unchanged. No gameplay/scoring changes. Browser tests updated to enter through the home screen; native browser and device checks pending.

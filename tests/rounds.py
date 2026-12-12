@@ -12,6 +12,7 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e: errors.append(e))
         page.set_default_timeout(5000)
         page.goto((Path(__file__).resolve().parents[1]/"index.html").as_uri())
+        page.click("#daily")
         hit = page.tap if width<600 else page.click
         for mode in ["daily","practice"]:
             names = []
@@ -35,11 +36,14 @@ with sync_playwright() as pw:
                 assert len(rows)==6
                 assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"
                 page.reload()
+                hit("#daily")
                 page.wait_for_selector("#finish")
                 page.evaluate("key=>localStorage.setItem(key,JSON.stringify(JSON.parse(localStorage.getItem(key)).slice(0,5)))",key)
                 page.reload()
+                hit("#daily")
                 assert page.text_content("#round")=="Play 6 / 6"
                 assert page.text_content("#match")==names[-1]
+                hit("#home")
                 hit("#practice")
             print(width,mode,"passed")
         assert not errors,errors

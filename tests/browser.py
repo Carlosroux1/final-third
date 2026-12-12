@@ -11,6 +11,7 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(e))
         page.set_default_timeout(8000)
         page.goto(URL)
+        page.click("#daily")
         page.evaluate('window.fieldNode=document.querySelector("#pitch rect")')
         original=page.text_content("#match")
         page.tap("#start")
