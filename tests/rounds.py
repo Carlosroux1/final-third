@@ -1,4 +1,4 @@
-"""Exercise daily results, legacy saves and practice in Chromium."""
+"""Exercise daily results, versioned saves and practice in Chromium."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
             assert page.locator("#results > div").count()==6
             if mode=="daily":
                 daily.append(names)
-                key="ft-v15-daily-"+page.text_content("#day")
+                key="ft-grade1-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
                 assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"

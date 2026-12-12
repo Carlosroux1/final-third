@@ -3,7 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-v15-daily-' + utc;
+    key = 'ft-grade1-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -52,17 +52,13 @@
     if (m === 'daily') {
       try {
         let saved = JSON.parse(localStorage.getItem(key) || 'null');
-        if (Array.isArray(saved) && saved.length === order.length) {
-          scores = saved;
-          finish();
-          return
-        }
-        // Version 0.15 completed the same seeded order after five plays.
-        if (Array.isArray(saved) && saved.length === 5 && order.length === 6 &&
-          saved.every((row, j) => row?.n === E.init(order[j].k, order[j].mirror).name &&
-            Number.isFinite(row.points) && Number.isFinite(row.passes))) {
-          scores = saved;
-          i = saved.length;
+        const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=order.length&&saved.every((row,j)=>
+          row?.n===E.init(order[j].k,order[j].mirror).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
+          Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
+        if(valid){
+          scores=saved;
+          if(scores.length===order.length){finish();return}
+          i=scores.length;
         }
       } catch {}
     }
@@ -559,22 +555,24 @@
     record(s);
     $('replay').disabled = replayFrames.length < 2;
     controls();
-    const points = E.score(s),
+    const parts=E.breakdown(s), stats=E.gradeSummary(s);
+    const points = parts.total,
       win = s.terminal === 'Goal!' || s.terminal === 'Possession secured';
     scores.push({
       n: s.name,
       points,
       outcome: s.terminal,
-      passes: s.passes
+      passes: s.passes,
+      grade:parts,
+      stats
     });
+    if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
     $('verdict').textContent = s.terminal;
     $('verdict').className = win ? 'right' : 'wrong';
     $('points').textContent = points + '/100';
     $('explain').textContent = (s.terminal==='Tackled' ? 'No. '+s.carrier+' was tackled. ' : s.terminal==='Intercepted' ? 'Your pass was intercepted. ' : '') + E.advice(s);
-    const parts = E.breakdown(s);
-    $('timing').textContent = 'Goal ' + parts.finish + '/60 · Best chance ' + parts.chance +
-      '/25 · Progress ' + parts.buildup + '/15';
+    $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+parts[k]+'/'+max).join(' · ');
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = 'Review the play or continue';
     $('feedback').scrollIntoView({block:'nearest'});
@@ -651,8 +649,8 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = total + '/100';
-    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((
-      a, b) => a + b.passes, 0) + ' completed passes';
+    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
+    $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
     $('results').replaceChildren(...scores.map((x, j) => {
       let row = document.createElement('div'),
         a = document.createElement('span'),
@@ -664,7 +662,7 @@
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        total + '/100\n' + $('rank').textContent;
+        total + '/100\n' + $('rank').textContent+'\n'+$('sessionGrade').textContent;
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'

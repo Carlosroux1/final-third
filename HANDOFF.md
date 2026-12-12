@@ -38,3 +38,8 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 ## 0.23 playtester feedback
 - Distinct turquoise carrier fill and outline, current player shown in the hint, control disappears during ball flight and transfers on reception; replay records possession. Tackled player and turnover are explicitly identified. Pass types, skill and shoot have distinct inline SVG icons. No new controls or timing changes.
 - Rechecked tactical, possession and route tests plus simulated DOM for carrier transfer and flight; actual physical phone testing remains pending. Production status to verify separately.
+
+## 0.24 candidate — grading v1
+- New grading.js records release-time alternatives, coordinates, pressure, elapsed simulation time, outcome, chance-quality change and bypassed opponents. Six capped scores: reading 25, decisions 20, creation 20, execution 15, timing 10, finishing 10. No raw pass totals. Heuristics are not validated IQ or xG measures. Tactical style comparisons remain a separate future stage.
+- New daily storage namespace ft-grade1-daily; earlier results preserved under their old key. In-progress daily results saved after every completed play. Session shares include category averages.
+- Grading, balance, possession, tactics, mirrored sequences, and routes checked in a JS simulation harness; browser tests pending. Production not changed. Review and approve PR before merge and deployment.
