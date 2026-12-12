@@ -1,12 +1,17 @@
-# Final Third 0.20
+# Final Third 0.21
 
 [Play Final Third](https://final-third-football-iq.vercel.app)
 
 Daily uses all six clubs once in a shared order seeded by the UTC date. Practice reshuffles all six on each attempt. Football IQ averages the six scores.
 
-Tap a teammate or number. Play pauses while you choose Pass (to feet, with automatic loft when indicated) or Through (lead the run). Tight lane warns that the selected delivery may fail. Tap another teammate to retarget or Back to resume. Shoot picks a corner, or tap the goal to aim.
+Attack toward the top goal. Tap a teammate or number to pause and choose the delivery. Tap another teammate to retarget or Back to resume.
 
-From a wide position in the final third, select a teammate in or approaching the box to unlock Cross. A cross leads the runner with an aerial delivery that defenders can challenge as it drops. The ball grows in flight to show height.
+- Pass plays to feet along the ground. Through leads the runner along the ground.
+- Loft sends an aerial ball to the player. Lob through chips ahead of their run, like LB + Y.
+- Cross appears for a wide carrier with a target near the box.
+- Tight lane warns that the simulated pass failed. You can still attempt it.
+
+The ball grows in flight to show height. Shoot picks a corner, or tap the goal to aim.
 
 Tap Skill move as a defender closes to feint and cut toward the clearer side. A second defender can still tackle you. Pass or shoot to interrupt the move. Open indicates a simulated ground pass with at least 3 m of room at reception.
 

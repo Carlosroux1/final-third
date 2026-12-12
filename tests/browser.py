@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         assert "Best chance" in page.text_content("#timing")
         page.evaluate('''()=>{
           window.samples=[];
-          const node=document.querySelector('#pitch').lastElementChild;
+          const node=document.querySelector('#world').lastElementChild;
           window.finalXY=[node.cx.baseVal.value,node.cy.baseVal.value];
           function sample(t){
             samples.push([t,node.cx.baseVal.value,node.cy.baseVal.value]);
@@ -64,8 +64,8 @@ with sync_playwright() as pw:
             page.touchscreen.tap(x,y)
         else:
             page.mouse.click(x,y)
-        assert str(num) in page.text_content('#back')
-        hit('#pass')
+        assert str(num) in page.text_content('#hint')
+        hit('#loft' if page.text_content('#passLabel')=='Tight lane' else '#pass')
         page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')")
         assert page.locator('#sequence').text_content().endswith(str(num))
         assert not errors,errors

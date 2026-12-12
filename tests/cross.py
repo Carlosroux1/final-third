@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         target(4)
         assert not page.is_visible('#cross')
         target(9)
-        for selector in ['#pass','#through','#cross']:
+        for selector in ['#pass','#through','#cross','#lob','#loft']:
             b=page.locator(selector).bounding_box()
             assert b['width']>=80 and b['height']>=50 and b['y']+b['height']<=height
         page.tap('#cross')

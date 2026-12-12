@@ -29,7 +29,7 @@ globalThis.FTClubTactics = [
     date: "2026-12-08",
     source: "https://tacticalfootballanalysis.com/barcelona-manchester-city-champions-league-2026-2027-tactical-analysis-tactics/",
     lesson: "The dropping striker creates a link between midfield and attack. Wide forwards can exploit the space vacated by the central player.",
-    a: [[4, 306, 135], [5, 312, 239], [2, 369, 37], [3, 355, 311], [6, 360, 188], [8, 396, 91], [10, 432, 252], [7, 481, 48], [9, 474, 189], [11, 474, 317]],
+    a: [[4, 306, 135], [5, 312, 239], [2, 369, 37], [3, 355, 311], [6, 371, 207], [8, 396, 91], [10, 432, 252], [7, 481, 48], [9, 474, 189], [11, 474, 317]],
     instruction: "Let the striker drop short to draw a marker, then find the winger running into the gap.",
     defense: {"line": 501, "gap": 48, "interval": 62, "slide": 0.29, "track": 0.7, "rows": [4, 2, 3, 1]}
   },
@@ -97,7 +97,7 @@ globalThis.FTClubTactics = [
     date: "2026-10-16",
     source: "https://www.uefa.com/uefachampionsleague/news/02aa-21d75849bcd5-7a2b1d97c9a5-1000--champions-league-performance-insights-how-viking-and-harry-/",
     lesson: "The wide triangle forces defenders to choose between protecting the flank and the half-space. Switch or combine inside when they commit.",
-    a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 366, 193], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 490, 169], [11, 474, 301]],
+    a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 376, 209], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 490, 169], [11, 474, 301]],
     instruction: "Combine with the fullback, winger and midfielder, then exploit the gap inside.",
     defense: {"line": 507, "gap": 47, "interval": 66, "slide": 0.39, "track": 0.44, "rows": [4, 1, 4, 1]}
   }

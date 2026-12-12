@@ -73,15 +73,16 @@
     const picking = id !== null;
     const wide = picking && E.canCross(s,id);
     $('choices').classList.toggle('hide', picking);
-    $('back').classList.toggle('hide', !picking);
-    $('back').textContent = picking ? '← Back   ·   No. ' + id + ' selected' : '';
+    $('aerial').classList.toggle('hide', !picking);
+    $('lob').classList.toggle('hide', !picking);
     $('skill').classList.toggle('hide', picking);
     $('shot').classList.toggle('hide', picking);
     $('pass').classList.toggle('hide', !picking);
     $('through').classList.toggle('hide', !picking);
     $('cross').classList.toggle('hide', !wide);
-    $('actions').classList.toggle('wide', wide);
-    $('hint').textContent = picking ? 'Choose a pass or tap another player' :
+    $('loft').classList.toggle('solo', !wide);
+    $('actions').classList.toggle('wide', picking);
+    $('hint').textContent = picking ? 'To No. ' + id + ' · Choose a pass or retarget' :
       'Tap a number or player to choose a pass';
   }
 
@@ -91,8 +92,9 @@
     cancelAnimationFrame(raf);
     passMenu(id);
     $('status').textContent = 'Paused · No. ' + id;
-    const normal = E.passChoice(s,id);
-    $('passLabel').textContent = !normal ? 'Tight lane' : normal.type === 'loft' ? 'Lofted' : 'To feet';
+    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
+    $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
+    $('lobLabel').textContent = E.passChoice(s,id,'lobThrough') ? 'Over the line' : 'Tight lane';
     $('throughLabel').textContent = E.passChoice(s,id,'through') ? 'Into space' : 'Tight lane';
     draw(s);
     $('pass').focus({preventScroll:true});
@@ -120,7 +122,7 @@
     skillControl();
     const live = phase === 'live';
     $('shot').disabled = !live || s.objective === 'retain';
-    for (const id of ['pass','through','cross','back']) $(id).disabled = !live;
+    for (const id of ['pass','through','lob','loft','cross','back']) $(id).disabled = !live;
     $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || !b.available)
   }
 
@@ -228,7 +230,7 @@
     let e = document.createElementNS(NS, tag);
     for (let [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     if (text !== undefined) e.textContent = text;
-    $('pitch').append(e);
+    $('world').append(e);
     return e
   }
 
@@ -422,7 +424,8 @@
       });
       marker('n' + p.id, 'text', {
         x: p.x,
-        y: p.y + 2.8,
+        y: p.y + 3.1,
+        transform: 'rotate(90 '+p.x+' '+p.y+')',
         'text-anchor': 'middle',
         'font-weight': 800,
         fill: '#18212b',
@@ -488,9 +491,6 @@
   function kick(id, aim = null, type = 'ground') {
     if (phase !== 'live' || id == null || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
     if (type === 'cross' && !E.canCross(s,id)) return;
-    if (id !== 'goal' && type === 'ground') {
-      type = E.passChoice(s,id)?.type || E.autoType(s,id);
-    }
     cancelAnimationFrame(raf);
     let r = E.kick(s, id, type, null, aim);
     r.frames.forEach(record);
@@ -499,7 +499,7 @@
     phase = 'flight';
     controls();
     hud();
-    $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : 'Ball in flight…';
+    $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : type === 'lobThrough' ? 'Lob through…' : 'Ball in flight…';
     let begin = performance.now(),
       duration = Math.max(100, (s.clock - r.state.clock) * 1000);
 
@@ -660,7 +660,7 @@
   pitch.addEventListener('click', e => {
     if (phase !== 'live') return;
     const P = E.pitch,
-      ctm = pitch.getScreenCTM();
+      ctm = $('world').getScreenCTM();
     if (!ctm) return;
     const {
       x,
@@ -674,7 +674,7 @@
       id: v.id,
       d: Math.hypot(v.x - x, v.y - y)
     })).sort((a, b) => a.d - b.d)[0];
-    if (nearest.d < Math.max(P.markerRadius, 22 / ctm.a) && nearest.id !== s.carrier) {
+    if (nearest.d < Math.max(P.markerRadius, 22 / Math.hypot(ctm.a,ctm.b)) && nearest.id !== s.carrier) {
       selectReceiver(nearest.id);
     }
   });
@@ -687,6 +687,8 @@
   $('back').onclick = resumePlay;
   $('pass').onclick = () => kick(selected);
   $('through').onclick = () => kick(selected,null,'through');
+  $('loft').onclick = () => kick(selected,null,'loft');
+  $('lob').onclick = () => kick(selected,null,'lobThrough');
   $('cross').onclick = () => kick(selected,null,'cross');
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') return resumePlay();

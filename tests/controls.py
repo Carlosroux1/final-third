@@ -40,6 +40,7 @@ with sync_playwright() as pw:
             return page.evaluate("()=>Array.from(document.querySelectorAll('#choices button'), b=>b.receiver)")
         initial=layout()
         pitch=page.locator("#pitch").bounding_box()
+        assert abs(pitch['width']/pitch['height']-380/326)<.01
         print(w,h,'pitch',pitch,'first/last',initial[0],initial[-1])
         assert len(initial)==5 and all(x>=0 and y>=0 and x+width<=w+1 and y+height<=h+1 and height>=52 for x,y,width,height in initial)
         assert pitch['y']>=-1 and pitch['y']+pitch['height']<=h+1
@@ -53,7 +54,7 @@ with sync_playwright() as pw:
         clock=page.text_content('#clock')
         page.wait_for_timeout(600)
         assert page.text_content('#clock')==clock
-        for selector in ['#pass','#through','#back']:
+        for selector in ['#pass','#through','#back','#lob','#loft']:
             rect=page.locator(selector).bounding_box()
             assert rect['height']>=52 and rect['y']+rect['height']<=h
         page.tap('#back')

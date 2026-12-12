@@ -74,7 +74,7 @@
     return s.a.find(p => p.id === s.carrier)
   }
 
-  function move(p, x, y, speed, dt) {
+  function move(p, x, y, speed, dt, acceleration = 56) {
     const dx = x - p.x,
       dy = y - p.y,
       n = Math.hypot(dx, dy),
@@ -84,7 +84,7 @@
     let ax = vx - (p.vx || 0),
       ay = vy - (p.vy || 0),
       a = Math.hypot(ax, ay),
-      f = a > 0 ? Math.min(1, 56 * dt / a) : 0;
+      f = a > 0 ? Math.min(1, acceleration * dt / a) : 0;
     p.vx = (p.vx || 0) + ax * f;
     p.vy = (p.vy || 0) + ay * f;
     p.x = clamp(p.x + p.vx * dt, P.left + P.playerRadius, P.right - P.playerRadius);
@@ -496,8 +496,12 @@
       const dx = p.x - a.x,
         dy = p.y - a.y;
       const gap = Math.hypot(dx, dy);
-      if (gap >= 24) continue;
-      const push = (24 - gap) * 2.3 / Math.max(.1, gap);
+      // Start separating before two accelerating runs meet.
+      if (gap >= 42) continue;
+      const approach = -((p.vx-a.vx)*dx + (p.vy-a.vy)*dy)/Math.max(1,gap);
+      const buffer = 24 + clamp((approach || 0)*.35,0,18);
+      if (gap >= buffer) continue;
+      const push = (buffer - gap) * 2.3 / Math.max(.1, gap);
       const scale = Math.min(1, 24 / Math.max(1, Math.hypot(x - p.x, y - p.y)));
       x = p.x + (x - p.x) * scale + dx * push;
       y = p.y + (y - p.y) * scale + dy * push;
@@ -519,7 +523,7 @@
       x: d.x + (d.vx || 0) * .38,
       y: d.y + (d.vy || 0) * .38
     }));
-    for (const [dx, dy] of [[0,0],[0,28],[0,-28],[28,0],[-28,0],
+    for (const [dx, dy] of [[0,0],[12,16],[12,-16],[0,28],[0,-28],[28,0],[-28,0],
       [22,22],[22,-22],[-22,22],[-22,-22],[38,15],[38,-15],[0,44],[0,-44],[-36,18],[-36,-18]]) {
       const t = {x: clamp(p.x + dx, 300, goalSide), y: clamp(p.y + side * dy, 25, 345)};
       const range = dist(h,t);
@@ -528,9 +532,9 @@
       if (gap < 25) continue;
       const room = Math.min(...future.map(d=>dist(d,t)));
       const lane = laneClear({d:future},h,t);
-      const score = Math.min(22,lane)*1.6 + Math.min(34,room)*1.2 +
-        Math.min(gap,44)*.32 - dist(slot,t)*.21 - dist(p,t)*.16 -
-        Math.abs(range-72)*.32 + clamp(t.x-h.x,-55,60)*.21;
+      const score = Math.min(22,lane)*1.9 + Math.min(34,room)*1.2 +
+        Math.min(gap,44)*.32 - dist(slot,t)*.21 - dist(p,t)*.10 -
+        Math.abs(range-68)*.38 + clamp(t.x-h.x,-55,60)*.21;
       if (score > high) {
         best = t;
         high = score;
@@ -552,7 +556,7 @@
       nearest = s.d.filter(p => p.id !== 1).slice().sort((p, q) => dist(p, b) - dist(q, b));
     const line = s.d.map(p => p.x).sort((a, b) => b - a)[1];
     s.planClock += dt;
-    if (s.lastCarrier !== s.carrier || s.planClock > .42) {
+    if (s.lastCarrier !== s.carrier || s.planClock > .30) {
       s.plans = plan(s);
       s.planClock = 0;
       s.lastCarrier = s.carrier
@@ -575,11 +579,11 @@
       if (run && !flight) {
         x = Math.min(run.x, Math.max(b.x - 4, line - 5));
         y = run.y
-      } else if (flight && receiver && [2,3,6,7,8,10,11].includes(p.id)) {
+      } else if (flight && receiver && [2,3,6,7,8,9,10,11].includes(p.id)) {
         const {point,slots} = s.arrival;
         slots[p.id] ??= showForBall(s,point,p,{x,y},line);
         ({x,y} = slots[p.id]);
-      } else if (!flight && [2,3,6,7,8,10,11].includes(p.id)) {
+      } else if (!flight && [2,3,6,7,8,9,10,11].includes(p.id)) {
         const slots = s.support.slots;
         slots[p.id] ??= showForBall(s,h,p,{x,y},line);
         ({x,y} = slots[p.id]);
@@ -588,7 +592,7 @@
         x,
         y
       } = separate(s, p, x, y));
-      move(p, x, y, run && !flight ? 44 : p.id===4||p.id===5 ? 32 : 40, dt)
+      move(p, x, y, run && !flight ? 47 : p.id===4||p.id===5 ? 32 : 43, dt, flight ? 64 : 72)
     }
     defend(s, b, nearest, dt);
     if (!flight) {
@@ -680,6 +684,7 @@
       x: target.x,
       y: target.y
     };
+    const lob = type === 'lobThrough';
     if (target) {
       const run = s.plans.find(p => p.id === id),
         flight = clamp(dist(origin, target) / (88 + power * .96), .16, 2.4);
@@ -691,13 +696,19 @@
         dy = clamp(dy, -26, 26);
         n = Math.hypot(dx, dy)
       }
+      if (lob) {
+        // Chip beyond the runner, bending the run slightly toward goal.
+        dx = clamp(dx, 34, 48);
+        dy = clamp(dy*.45 + (P.cy-target.y)*.12,-22,22);
+        n = Math.hypot(dx,dy);
+      }
       if (type === 'cross') {
         // Lead a near or far post runner toward the six-yard area.
         dx = clamp(P.right - P.goalAreaDepth - target.x, 0, 36);
         dy = clamp((P.cy-target.y)*.55,-24,24);
         n = Math.hypot(dx,dy);
       }
-      const reach = type === 'cross' ? Math.min(30,flight*24) : type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
+      const reach = lob ? clamp(dist(origin,target)*.31,15,43) : type === 'cross' ? Math.min(30,flight*24) : type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
           flight * 20),
         lead = Math.min(n, reach);
       if (n > .01) {
@@ -709,7 +720,7 @@
     }
     const length = Math.max(1, dist(origin, dest)),
       speed = shot ? strike.speed : type === 'cross' ? 104 : 88 + power * .96,
-      duration = clamp(length / speed, .16, 2.4);
+      duration = lob ? clamp(.65 + length/148,1.18,2.65) : clamp(length / speed, .16, 2.4);
     dest = {
       x: dest.x + (dest.x - origin.x) / length * error * 1.15,
       y: dest.y + (dest.y - origin.y) / length * error * 1.15
@@ -730,12 +741,14 @@
         y: origin.y + (dest.y - origin.y) * f
       };
       shape(s, dt, true, target?.id);
-      if (target) move(target, dest.x, dest.y, type === 'through' ? 44 : 38, dt);
-      const height = type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
+      if (target) move(target, dest.x, dest.y, lob || type === 'through' ? 44 : 38, dt);
+      // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
+      const height = lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
-      if (type === 'cross') s.ball.height = height;
+      if (lob || type === 'cross') s.ball.height = height;
+      if (type === 'loft') s.ball.height = height * .5;
       const reach = shot ? clamp(8.5 + Math.max(0, time - .24) * 12, 8.5, 21) : 7;
-      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < (type === 'cross' ? (p.id===1 ? 15 : 11) : 18) && f > .045);
+      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < (lob || type === 'cross' ? (p.id===1 ? 15 : 11) : 18) && f > .045);
       if (hit) {
         outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
         s.terminal = outcome
@@ -822,8 +835,11 @@
     if (s.terminal || id === s.carrier) return null;
     const p = s.a.find(v => v.id === id);
     if (!p || offside(s, p)) return null;
-    const preferred = mode === 'through' ? 'through' : autoType(s, id),
-      types = mode === 'through' ? ['through'] : [preferred, preferred === 'ground' ? 'loft' : 'ground'];
+    // Automatic suggestions may use a loft. Explicit buttons preview only
+    // their exact delivery, so a ground ball never turns into a chip.
+    const preferred = autoType(s,id);
+    const types = mode === 'ground' ? [preferred, preferred==='ground' ? 'loft' : 'ground'] :
+      [mode === 'feet' ? 'ground' : mode];
     for (const type of types) {
       const r = kick(s, id, type, null, null, true);
       if (r.outcome === 'Pass completed' || r.outcome === 'Possession secured') return {

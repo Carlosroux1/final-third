@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 require('../pitch');require('../club-tactics');require('../possession');
 const E=FTPossession,unit=E.pitch.scale;
+function sample(times){
 let samples=0,open=0,two=0,forward=0;
 for(let k=0;k<6;k++)for(const mirror of [false,true]){
   const start=E.init(k,mirror);
@@ -9,7 +10,7 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
     const o=E.passChoice(start,p.id);
     if(o)states.push(E.kick(start,p.id,o.type,null,null,true).state);
   }
-  for(const s of states)for(const dt of [.75,.75,1]){
+  for(const s of states)for(const dt of times){
     E.tick(s,dt);
     if(s.terminal)continue;
     samples++;
@@ -29,7 +30,11 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
     if(count>=2)two++;
   }
 }
-console.log({samples,open,forward,two});
-// 0.17 had 716 total, 480 forward and 224 with multiple options.
 assert.equal(samples,354);
-assert.ok(open>716 && forward>480 && two>224);
+return {samples,open,forward,two};
+}
+const early=sample([.35,.35,.30]), sustained=sample([.75,.75,1]);
+console.log({early,sustained});
+// 0.20 baselines for the first second and longer holds.
+assert.ok(early.open>866 && early.forward>602 && early.two>240);
+assert.ok(sustained.open>820 && sustained.forward>544 && sustained.two>238);
