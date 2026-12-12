@@ -102,3 +102,7 @@ globalThis.FTClubTactics = [
     defense: {"line": 507, "gap": 47, "interval": 66, "slide": 0.39, "track": 0.44, "rows": [4, 1, 4, 1]}
   }
 ];
+
+// Scenario objectives describe observable actions; scoring does not require a scripted receiver.
+const FTGoals={"counter":["Break the recovering defensive line","Release a forward into space beyond defenders, then create a clear shot."],"false9":["Exploit the false nine","Find No. 9 dropping short, or release a runner into the gap when a center-back steps out."],"cross":["Find the striker from wide","Use a wide player to deliver into central space near the box, then shoot."],"cutback":["Create a cutback","Advance down a flank and pass backward or square into central space near goal."],"rotate":["Use a flank rotation","Combine a winger with the same-side fullback, then find space inside."],"overload":["Exploit a wide overload","Combine on one flank through the fullback, winger or midfielder, then pass inside or switch into space."]};
+for(const f of FTClubTactics){[f.goalTitle,f.goalDetail]=FTGoals[f.pattern]}

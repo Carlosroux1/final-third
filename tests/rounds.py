@@ -20,6 +20,7 @@ with sync_playwright() as pw:
                 names.append(page.text_content("#match"))
                 hit("#start")
                 hit("#shot")
+                hit("#driven")
                 page.wait_for_selector("#feedback")
                 assert page.text_content("#next")==("Results" if i==6 else "Next")
                 hit("#next")
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
             assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
-                key="ft-grade1-daily-"+page.text_content("#day")
+                key="ft-guided2-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
                 assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"

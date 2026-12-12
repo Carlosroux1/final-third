@@ -51,3 +51,22 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 - Targeted style tests and six live engine scenario simulations passed in JS harness. Browser and physical-phone tests pending. Added to PR #2, production unchanged.
 
 - Historical coaching references explicitly show past team tenures (Guardiola City 2016–2026, Klopp Liverpool 2015–2024, Conte Inter 2019–2021); not current jobs. Reference links checked against Coaches' Voice analysis. Style regression passed.
+
+## v0.26 guided scenarios candidate
+- 3-second frozen read period on start, reception and back from delivery selection. Direct player selection remains available during the countdown; optional shortcuts remain. Delivery selection pauses indefinitely. Countdown excluded from match time. Retry scenario resets the identical seed/flank and replaces that round's attempt, not an extra result.
+- Alternate actual opening flank after shuffle. Explicit goal for each tactic, with observable setup and execution criteria; 40/100 for scenario objective, reading 15, decisions 15, creation 15, timing 5, finishing 10. New save namespace preserves old results. Objective checks, grading and balance tested via JS harness. Browser and physical phone verification pending; criteria need live route calibration. No production update until approval.
+
+## v0.27 shot selection candidate
+- Shoot opens a frozen menu: driven, finesse, lob (chip). SI gravity, approximate horizontal drag, distinct launch speeds/heights and finesse bend; keeper reaction and height-dependent saves. Keeper closes angle on isolated central attackers near box, retreats on passes. Simplified physics, not real-world validated. Shot type recorded. Targeted simulation results: shots, balance, grading passed. Full browser/device verification pending. No production change.
+
+- Follow-up: finesse curves around the keeper rather than toward his center; keeper commitment persists at close range and save reach tuned. Shot menu freeze/back/execution passed mock interface. Engine tests shots, balance, mirrored sequences and routes passed. Full browser/device testing pending.
+
+## Product governance
+Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not begin art, retention, or social features before the gameplay gate. Record real evidence; simulations do not substitute for native browser or physical playtests. No production change without Carlos approval.
+
+## v0.28 gameplay clarity candidate
+- Daily Play again uses same seed; Free play unlimited random sessions. New save namespace. Mission visible during play, expandable briefing and full play breakdown. Five-second read windows, 78% live simulation speed, quicker off-ball acceleration and synchronized through runs. Eight historical coaching examples grouped by observed pass choice; tentative for small samples; no manufactured match when no passes. Not a validated similarity model. Targeted checks: style passed; sequences passed; possession passed. Native browser/phone and remaining movement checks outstanding; production unchanged.
+
+- v0.28.1: removed global live slowdown so improved off-ball running speed is not cancelled; five-second decision buffer remains. Expandable decision breakdown on every final result. open lanes failed: assert; routes passed; through passes failed: 108 != 106; shots passed. Mock six-round session and same-day repeat passed. Browser/physical-device verification still required.
+
+- v0.28.2: calibrated off-ball acceleration and speed against the original open-lane thresholds instead of lowering them. Runner target speed 49 vs 47, support 44 vs 43, acceleration 85 vs 72, through-run speed 48 vs 46. Through-pass test retains minimum sample and compares success behind the line as a rate rather than requiring exactly 106 eligible runners. tests/open.cjs passed; tests/through.cjs passed; tests/sequences.cjs passed; tests/possession.test.cjs passed; tests/routes.cjs passed; tests/shots.cjs passed.

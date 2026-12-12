@@ -3,7 +3,7 @@
   const unit=n=>Math.max(0,Math.min(1,n));
   const round=n=>Math.round(n*1e6)/1e6;
   const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
-  const METRICS={reading:25,decisions:20,creation:20,execution:15,timing:10,finishing:10};
+  const METRICS={reading:15,decisions:15,creation:15,execution:40,timing:5,finishing:10};
   const completed=e=>e.outcome==='Pass completed'||e.outcome==='Possession secured';
   function passValue(before,after,progress,room,breaks){
     // A recycle that protects the ball can be sensible without being a chance.
@@ -39,6 +39,8 @@
     const plan=s.plans.find(r=>r.id===id)?.kind||null;
     return {from:p.id,to:id,type,clock:round(s.clock),elapsed:round(Math.max(0,(s.receivedAt??35)-s.clock)),
       origin,defenders,q,gap,danger,plan,pattern:s.pattern,alternatives,
+      intended:s.a.find(p=>p.id===id)?{x:s.a.find(p=>p.id===id).x,y:s.a.find(p=>p.id===id).y}:null,
+      stepped:s.d.some(d=>[4,5].includes(d.id)&&d.homeX-d.x>13),
       best:Math.max(shot,...alternatives.map(a=>a.value)),shot};
   }
   function resolve(snapshot,s,outcome,api){
@@ -61,6 +63,49 @@
     const {defenders,...data}=snapshot;
     return {...data,end,outcome,after,progress,lateral,room,bypassed,value,gain,keyPass,cutback,switched,productive};
   }
+  function objective(s){
+    const passes=(s.gradeEvents||[]).filter(completed),scale=5.4;
+    const wide=p=>Math.abs(p.y-185)>=14*scale;
+    const inside=p=>Math.abs(p.y-185)<=20*scale;
+    const sameFlank=(a,b)=>Math.sign(a.y-185)===Math.sign(b.y-185);
+    const inBoxArea=p=>p.x>=583.5-25*scale;
+    const toWide=a=>wide(a.end)&&a.end.x>=400;
+    const inward=a=>wide(a.origin)&&inside(a.end)&&Math.abs(a.origin.y-185)-Math.abs(a.end.y-185)>=7*scale&&inBoxArea(a.end)&&a.room>=2;
+    const split=a=>a.bypassed>=2&&a.progress>=5&&a.room>=2;
+    const flankLink=a=>[[2,7,8],[3,11,10]].some(ids=>ids.includes(a.from)&&ids.includes(a.to))&&sameFlank(a.origin,a.end)&&wide(a.origin)&&wide(a.end);
+    let setup=false,done=false;
+    for(const a of passes){
+      if(!a.origin||!a.end)continue;
+      switch(s.pattern){
+        case 'counter':
+          setup ||= a.progress>=5&&a.room>=2;
+          done ||= split(a)&&inBoxArea(a.end);
+          break;
+        case 'false9':
+          setup ||= a.to===9&&a.room>=2||a.stepped&&a.progress>=4;
+          done ||= a.stepped&&a.to!==9&&split(a)||a.from===9&&a.progress>=4&&a.room>=2&&inBoxArea(a.end);
+          break;
+        case 'cross':
+          setup ||= toWide(a)||wide(a.origin);
+          done ||= inward(a)&&a.to!==a.from;
+          break;
+        case 'cutback':
+          setup ||= toWide(a)||wide(a.origin)&&a.origin.x>=440;
+          done ||= inward(a)&&a.progress<=1.5&&a.origin.x>=440;
+          break;
+        case 'rotate':
+          done ||= setup&&inward(a);
+          setup ||= flankLink(a)&&[2,3,7,11].includes(a.from)&&[2,3,7,11].includes(a.to);
+          break;
+        case 'overload':
+          done ||= setup&&(inward(a)||a.switched);
+          setup ||= flankLink(a);
+          break;
+      }
+    }
+    if(done)setup=true;
+    return {points:done?40:setup?15:0,setup,done,label:done?'Objective achieved':setup?'Setup achieved · final action missing':'Objective not yet achieved'};
+  }
   function breakdown(s){
     const actions=s.gradeEvents||[];
     const pass=actions.filter(completed),shot=actions.find(a=>a.to==='goal');
@@ -78,8 +123,8 @@
     const creation=actions.length||peak>base+.08?unit(.60*unit((peak-.12)/.70)+.40*unit((peak-base)/.38)):0;
     const execution=Math.max(bestExecution,shot?unit(shot.q*.45):0);
     const scores={
-      reading:25*reading*(abandoned?.78:1),decisions:20*decisions*(abandoned?.78:1),
-      creation:20*creation,execution:15*execution,timing:10*timing*(abandoned?.65:1),
+      reading:15*reading*(abandoned?.78:1),decisions:15*decisions*(abandoned?.78:1),
+      creation:15*creation,execution:s.pattern?objective(s).points:40*execution,timing:5*timing*(abandoned?.65:1),
       finishing: s.terminal==='Goal!'?10:0
     };
     for(const k of Object.keys(scores))scores[k]=Math.round(scores[k]+1e-8);
@@ -96,5 +141,5 @@
       lineBreaks:passes.filter(a=>a.bypassed>=2).length,cutbacks:passes.filter(a=>a.cutback).length,
       switches:passes.filter(a=>a.switched).length,assist,preAssist:assist!==null&&prior&&prior.to===assist?prior.from:null};
   }
-  g.FTGrading={METRICS,capture,resolve,breakdown,summary,passValue,shotValue};
+  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,passValue,shotValue};
 })(globalThis);

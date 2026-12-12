@@ -21,7 +21,7 @@ with sync_playwright() as pw:
           },get(){return window.engine}
         })""")
         page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri())
-        for selector,kind in [('lob','lobThrough'),('loft','loft'),('goal','ground')]:
+        for selector,kind in [('lob','lobThrough'),('loft','loft'),('goal','driven')]:
             page.tap('#start')
             box=page.locator('#pitch').bounding_box()
             x,y,w,h=[box[k] for k in ('x','y','width','height')]
@@ -29,6 +29,7 @@ with sync_playwright() as pw:
             assert not page.is_visible('#aerial')
             if selector=='goal':
                 page.touchscreen.tap(x+w*.48,y+h*.047)
+                page.tap('#driven')
                 page.wait_for_selector('#feedback')
                 target,_,aim,_=page.evaluate('executed')
                 assert target=='goal' and abs(aim-177.4)<2
@@ -41,6 +42,7 @@ with sync_playwright() as pw:
                 assert page.evaluate('executed')[:2]==[9,kind]
                 if page.is_visible('#shot') and page.is_enabled('#shot'):
                     page.tap('#shot')
+                    page.tap('#driven')
                 page.wait_for_selector('#feedback')
             page.tap('#next')
         assert not errors,errors

@@ -28,26 +28,20 @@ with sync_playwright() as pw:
         else:
             page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')",timeout=3500)
         print(w,page.locator('#pitch').bounding_box(),page.locator('#shot').bounding_box())
-        if not tight: hit('#shot')
+        if not tight:
+            hit('#shot')
+            hit('#driven')
         page.wait_for_selector('#feedback',timeout=3000)
-        assert "Best chance" in page.text_content("#timing")
-        page.evaluate('''()=>{
-          window.samples=[];
-          const node=document.querySelector('#world').lastElementChild;
-          window.finalXY=[node.cx.baseVal.value,node.cy.baseVal.value];
-          function sample(t){
-            samples.push([t,node.cx.baseVal.value,node.cy.baseVal.value]);
-            if(document.querySelector('#next').disabled)requestAnimationFrame(sample)
-          }
-          document.querySelector('#replay').addEventListener('click',()=>requestAnimationFrame(sample))
-        }''')
+        assert "Execution" in page.text_content("#timing")
+        original=page.text_content('#match')
         hit('#replay')
-        page.wait_for_selector('#next:enabled',timeout=7000)
-        page.wait_for_function('samples.length>1 && samples[samples.length-1][1]===finalXY[0] && samples[samples.length-1][2]===finalXY[1]')
-        samples=page.evaluate('samples')
-        moved=sum(a[1:]!=b[1:] for a,b in zip(samples,samples[1:]))
-        print('Replay movement',moved,'of',len(samples),'frames')
-        assert moved>len(samples)*.75
+        assert page.text_content('#match')==original
+        assert page.text_content('#clock')=='35.0s'
+        assert page.is_visible('#start')
+        hit('#start')
+        hit('#shot')
+        hit('#driven')
+        page.wait_for_selector('#feedback')
         hit('#next')
         assert page.locator('#round').inner_text().lower()=='play 2 / 6'
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
