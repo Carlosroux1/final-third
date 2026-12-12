@@ -103,3 +103,6 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 
 ## Owner decision — 2026-12-12
 Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEASE_CHECKLIST.md is met, evidenced and signed off by Carlos. No exceptions via routine patch approval. Milestone 1 remains open; no Milestone 2 work yet. 372 simulated states passed label-placement geometry checks on the label fix; physical readability, native browser, full regression and independent acceptance remain outstanding.
+
+## v0.29.10 candidate — shot menu and opening instructions
+- Explicit pre-play and countdown guidance: players begin moving after the five-second opening hold; actions are available immediately. Shot menu gets an explicit two-row layout in the shared action deck; hidden delivery/shot controls disabled outside their own mode, shot selection guarded against repeat activation, cancel restores controls and read time. Updated browser checks for paused shot menu, hit testing and stable deck. No engine/score changes. Native/physical browser review pending; no milestone promotion.
