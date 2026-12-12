@@ -63,3 +63,6 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 
 ## Product governance
 Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not begin art, retention, or social features before the gameplay gate. Record real evidence; simulations do not substitute for native browser or physical playtests. No production change without Carlos approval.
+
+## v0.28 gameplay clarity candidate
+- Daily Play again uses same seed; Free play unlimited random sessions. New save namespace. Mission visible during play, expandable briefing and full play breakdown. Five-second read windows, 78% live simulation speed, quicker off-ball acceleration and synchronized through runs. Eight historical coaching examples grouped by observed pass choice; tentative for small samples; no manufactured match when no passes. Not a validated similarity model. Targeted checks: style passed; sequences passed; possession passed. Native browser/phone and remaining movement checks outstanding; production unchanged.

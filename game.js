@@ -3,7 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-guided1-daily-' + utc;
+    key = 'ft-guided2-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -30,7 +30,7 @@
     }
   }
 
-  function init(m) {
+  function init(m,fresh=false) {
     cancelAnimationFrame(raf);
     $('game').classList.remove('playing');
     mode = m;
@@ -58,7 +58,8 @@
     $('game').classList.remove('hide');
     $('finish').classList.add('hide');
     $('shareStatus').textContent = '';
-    if (m === 'daily') {
+    if(m==='daily'&&fresh)try{localStorage.removeItem(key)}catch{}
+    if (m === 'daily'&&!fresh) {
       try {
         let saved = JSON.parse(localStorage.getItem(key) || 'null');
         const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=order.length&&saved.every((row,j)=>
@@ -92,7 +93,7 @@
     $('loft').classList.toggle('solo', !wide);
     $('actions').classList.toggle('wide', picking);
     $('hint').textContent = picking ? 'No. ' + s.carrier + ' → No. ' + id + ' · Choose pass' :
-      'No. ' + s.carrier + ' · Tap a player on the pitch';
+      'Tap a teammate on the pitch to pass';
   }
 
   function selectReceiver(id) {
@@ -134,7 +135,7 @@
     if (selected === null&&!shotMenu) return;
     passMenu();
     last = performance.now();
-    holdUntil=last+3000;
+    holdUntil=last+5000;
     // A pause is not time spent waiting for a covered slot to clear.
     for (const slot of slots) if (slot?.closedAt != null) slot.closedAt = last;
     draw(s);
@@ -228,7 +229,11 @@
     $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
     $('context').textContent = s.context;
     $('tactic').textContent = s.goalDetail || s.instruction || '';
-    $('goalTitle').textContent=s.goalTitle||'Create a clear chance';
+    $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
+    $('briefing').textContent=s.lesson||s.context;
+    $('defenseShape').textContent='Opposition: '+s.defense.rows.join('–')+' outfield lines · '+(s.pattern==='counter'?'recovering':s.pattern==='false9'?'tracking central runners':'compact final-third block')+'. Inspired drill, not a full match recreation.';
+    $('matchDetails').open=false;
+    $('missionLive').textContent=s.goalTitle;
     const src = $('matchSource');
     src.replaceChildren();
     if (s.source) {
@@ -510,7 +515,7 @@
     controls();
     hud();
     last = performance.now();
-    holdUntil=last+3000;
+    holdUntil=last+5000;
     hud();
     raf = requestAnimationFrame(tick)
   }
@@ -518,7 +523,7 @@
   function tick(now) {
     if (phase !== 'live' || selected !== null || shotMenu) return;
     if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
-    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000));
+    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000)*.78);
     last = now;
     $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : s.keeperRush?'Keeper rushing out': (s
       .dribbling ? 'Dribbling' : 'Space available');
@@ -577,7 +582,7 @@
       receivers(true);
       draw(s);
       last = performance.now();
-      holdUntil=last+3000;
+      holdUntil=last+5000;
       hud();
       raf = requestAnimationFrame(tick)
     }
@@ -600,7 +605,7 @@
       passes: s.passes,
       grade:parts,
       stats,
-      style:FTStyle.collect(s.gradeEvents)
+      style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after}))
     };
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
@@ -610,7 +615,8 @@
     $('verdict').className = win ? 'right' : 'wrong';
     $('points').textContent = points + '/100';
     $('explain').textContent = (s.terminal==='Tackled' ? 'No. '+s.carrier+' was tackled. ' : s.terminal==='Intercepted' ? 'Your pass was intercepted. ' : '') + E.advice(s);
-    $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+parts[k]+'/'+max).join(' · ');
+    $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
+    $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = 'Retry the scenario or continue';
     $('feedback').scrollIntoView({block:'nearest'});
@@ -663,11 +669,11 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = total + '/100';
-    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
-    $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>k[0].toUpperCase()+k.slice(1)+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
+    $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
+    $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
     const style=FTStyle.report(scores);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=(style.coach?'Historical reference: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' Based on '+style.decisions+' comparable choices across '+style.plays+' plays.';
+    $('styleDetail').textContent=(style.coach?'Historical parallels: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;
@@ -675,7 +681,7 @@
       let row = document.createElement('div'),
         a = document.createElement('span'),
         b = document.createElement('strong');
-      a.textContent = (j + 1) + '. ' + x.n + ' · ' + x.outcome;
+      a.textContent = (j + 1) + '. ' + (x.mission||x.n) + ' · ' + x.outcome+' · '+(x.objective||'Mission score '+x.grade.execution+'/40');
       b.textContent = x.points + '/100';
       row.append(a, b);
       return row
@@ -691,9 +697,9 @@
       }
     }
   }
-  $('daily').onclick = () => init('daily');
+  $('daily').onclick = () => init('daily',phase==='finished');
   $('practice').onclick = () => init('practice');
-  $('again').onclick = () => init('practice');
+  $('again').onclick = () => init(mode,true);
   $('start').onclick = start;
   $('next').onclick = next;
   $('replay').onclick = replay;

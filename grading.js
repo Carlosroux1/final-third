@@ -39,6 +39,7 @@
     const plan=s.plans.find(r=>r.id===id)?.kind||null;
     return {from:p.id,to:id,type,clock:round(s.clock),elapsed:round(Math.max(0,(s.receivedAt??35)-s.clock)),
       origin,defenders,q,gap,danger,plan,pattern:s.pattern,alternatives,
+      intended:s.a.find(p=>p.id===id)?{x:s.a.find(p=>p.id===id).x,y:s.a.find(p=>p.id===id).y}:null,
       stepped:s.d.some(d=>[4,5].includes(d.id)&&d.homeX-d.x>13),
       best:Math.max(shot,...alternatives.map(a=>a.value)),shot};
   }
