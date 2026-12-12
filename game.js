@@ -20,7 +20,7 @@
     optionsAt = -Infinity,
     carrySample = Infinity,
     holdUntil = 0,
-    shotAim=null, shotMenu=false, inspecting=false;
+    shotAim=null, shotMenu=false, inspecting=false, settlingUntil=0;
   $('day').textContent = utc;
 
   function rng(seed) {
@@ -77,12 +77,15 @@
 
   function passMenu(id = null) {
     selected = id;
+    settlingUntil=0;
+    $('game').classList.toggle('picking',id!==null);
+    $('game').classList.remove('shooting');
     shotMenu=false;shotAim=null;
     $('shotTypes').classList.add('hide');$('actions').classList.remove('hide');
     runPreview = [];
     const picking = id !== null;
     const wide = picking && E.canCross(s,id);
-    $('choices').classList.toggle('hide', picking);
+    $('choices').classList.toggle('hide',picking||!$('showShortcuts').checked);
     $('aerial').classList.toggle('hide', !picking);
     $('lob').classList.toggle('hide', !picking);
     $('skill').classList.toggle('hide', picking);
@@ -107,7 +110,7 @@
     $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
-    $('hint').textContent='No. '+id+' '+player.role+' · Pace '+a.pace+' · Cross '+a.crossing;
+    $('hint').textContent='No. '+id+' '+player.role+' · Pace '+a.pace+' · Cross '+a.crossing+' · Choose delivery';
     for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
@@ -127,6 +130,7 @@
   function chooseShot(aim=null){
     if(phase!=='live'||s.objective==='retain')return;
     cancelAnimationFrame(raf);passMenu();shotMenu=true;shotAim=aim;holdUntil=0;
+    $('game').classList.add('shooting');
     $('choices').classList.add('hide');$('actions').classList.add('hide');
     $('shotTypes').classList.remove('hide');$('hint').textContent='Choose your shot type';
     $('status').textContent='Paused · choose finish';hud();controls();
@@ -256,9 +260,10 @@
   }
 
   function hud() {
+    const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu;
     const count=phase==='live'&&selected===null&&!shotMenu?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    $('countdown').classList.toggle('hide',!count);
-    $('countdown').textContent=count?('Read the pitch · '+count):'';
+    $('countdown').classList.toggle('hide',!count&&!settling);
+    $('countdown').textContent=settling?'Team adjusting':count?('Read the pitch · '+count):'';
     const active = phase === 'live' && !count && selected===null && !shotMenu && s.pressure !== null;
     $('decision').classList.toggle('inactive', !active);
     $('decisionTime').textContent = active ? (s.speed < .4 ? 'Tight' : 'Closing') : phase === 'live' ?
@@ -434,11 +439,11 @@
         visibility: phase === 'live' && q.pressure?.id === p.id ? 'visible' : 'hidden'
       });
     }
-    const visible=(phase==='ready'||phase==='live')&&!q.terminal;
-    const guides=visible?E.movementGuides(q):[];
+    const visible=(phase==='ready'||phase==='live'||phase==='flight')&&!q.terminal;
+    const guides=visible?(phase==='flight'?q.movementTargets||[]:E.movementGuides(q)):[];
     // Draw support first, then main paths, to keep the tactical routes legible.
     for(const p of q.a.slice().sort((a,b)=>Number(!!guides.find(z=>z.id===a.id)?.primary)-Number(!!guides.find(z=>z.id===b.id)?.primary))){
-      const guide=guides.find(a=>a.id===p.id),show=!!guide&&p.id!==q.carrier;
+      const guide=guides.find(a=>a.id===p.id),show=!!guide&&(phase==='flight'||p.id!==q.carrier);
       const x=guide?.x??p.x,y=guide?.y??p.y,dx=x-p.x,dy=y-p.y,n=Math.hypot(dx,dy);
       const moving=show&&n>=4,primary=!!guide?.primary,color=primary?'#ffd479':'#c1d7e3';
       const opacity=selected!==null||shotMenu?(primary?.55:.30):(primary?.95:.55);
@@ -492,7 +497,7 @@
         'pointer-events':'none'
       });
     }
-    const ball=phase==='replay'?q.ball:displayBall(q);
+    const ball=phase==='replay'||phase==='flight'?q.ball:displayBall(q);
     marker('shadow','circle',{cx:ball.x,cy:ball.y,r:2.5,fill:'#102622',opacity:ball.height>1?.65:0});
     marker('ball', 'circle', {
       cx:ball.x,
@@ -525,7 +530,13 @@
   function tick(now) {
     if (phase !== 'live' || selected !== null || shotMenu || inspecting) return;
     if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
-    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000));
+    const dt=Math.min(.15,Math.max(0,now-Math.max(last,holdUntil))/1000);
+    if(settlingUntil){
+      // Real movement before the read window; no forced turnover while settling.
+      const candidate=E.copy(s);E.tick(candidate,dt);
+      if(now>=settlingUntil||candidate.terminal||(candidate.pressure?.danger||0)>.65){settlingUntil=0;holdUntil=now+5000}
+      else s=candidate;
+    }else E.tick(s,dt);
     last = now;
     $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : s.keeperRush?'Keeper rushing out': (s
       .dribbling ? 'Dribbling' : 'Space available');
@@ -564,7 +575,9 @@
     function animate(now) {
       if (phase !== 'flight') return;
       let f = Math.max(0, Math.min(1, (now - begin) / duration));
-      draw(r.frames[Math.min(r.frames.length - 1, Math.floor(f * r.frames.length))]);
+      const t=f*(r.frames.length-1),idx=Math.floor(t),a=r.frames[idx],b=r.frames[Math.min(r.frames.length-1,idx+1)],alpha=t-idx;
+      const blend=(p,q)=>({...p,x:p.x+(q.x-p.x)*alpha,y:p.y+(q.y-p.y)*alpha});
+      draw({...a,a:a.a.map((p,i)=>blend(p,b.a[i])),d:a.d.map((p,i)=>blend(p,b.d[i])),ball:{...blend(a.ball,b.ball),height:(a.ball.height||0)+((b.ball.height||0)-(a.ball.height||0))*alpha}});
       if (f < 1) {
         raf = requestAnimationFrame(animate);
         return
@@ -584,7 +597,8 @@
       receivers(true);
       draw(s);
       last = performance.now();
-      holdUntil=last+5000;
+      holdUntil=0;
+      settlingUntil=last+650;
       hud();
       raf = requestAnimationFrame(tick)
     }
@@ -708,6 +722,7 @@
       }
     }
   }
+  $('showShortcuts').onchange=()=>{$('choices').classList.toggle('hide',selected!==null||shotMenu||!$('showShortcuts').checked);$('game').classList.toggle('shortcuts',$('showShortcuts').checked)};
   $('daily').onclick = () => init('daily',phase==='finished');
   $('practice').onclick = () => init('practice');
   $('again').onclick = () => init(mode,true);
@@ -719,7 +734,7 @@
   $('shotBack').onclick=resumePlay;
   function inspectPlayers(){
     if(inspecting||!['ready','live'].includes(phase))return;
-    inspecting=true;cancelAnimationFrame(raf);
+    inspecting=true;settlingUntil=0;cancelAnimationFrame(raf);
     const rows=[];
     for(const [players,opponent] of [[s.a,false],[s.d,true]]){
       const heading=document.createElement('h3');heading.textContent=opponent?'Opposition':'Your team';rows.push(heading);
