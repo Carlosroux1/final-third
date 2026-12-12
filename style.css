@@ -14,3 +14,4 @@ main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font
 #pitch,.receivers button,.types button{touch-action:manipulation}
 .receivers button{height:62px;min-width:0}
 .receivers small{line-height:1.1}
+.types #skill{min-width:0;font-size:12px;padding-inline:3px}

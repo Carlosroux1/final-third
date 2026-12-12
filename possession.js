@@ -362,7 +362,49 @@
     return best
   }
 
+  // One body feint, then a diagonal cut. Only a committed presser follows
+  // the fake. Cover defenders keep their normal movement and can win it.
+  function skill(s) {
+    if (s.terminal || s.touch || s.clock > (s.recoverUntil ?? Infinity)) return false;
+    const h = holder(s);
+    const marker = s.d.filter(d => d.id !== 1).sort((a,b) => dist(h,a)-dist(h,b))[0];
+    const gap = dist(h,marker);
+    let best = -Infinity, side;
+    for (const sign of (s.mirror ? [1,-1] : [-1,1])) {
+      const exit = {x:Math.min(h.x+14,P.right-9), y:h.y+sign*17};
+      const room = Math.min(...s.d.map(d=>dist(exit,{
+        x:d.x+(d.vx||0)*.35, y:d.y+(d.vy||0)*.35
+      })));
+      const margin = Math.min(exit.y-P.top,P.bottom-exit.y);
+      const value = room - Math.abs(exit.y-P.cy)*.06 - Math.max(0,14-margin)*5;
+      if (value>best) {best=value;side=sign}
+    }
+    const closing = (marker.vx||0)*(h.x-marker.x)+(marker.vy||0)*(h.y-marker.y);
+    s.touch = {x:h.x,y:h.y,side,time:0,
+      fooled:gap>9 && gap<29 && closing>gap*4 ? marker.id : null};
+    s.recoverUntil = s.clock-1.65;
+    return true;
+  }
+
+  function cut(s,h,dt) {
+    const m=s.touch;
+    m.time+=dt;
+    const ox=h.x, oy=h.y;
+    const t=clamp((m.time-.18)/.68,0,1);
+    const ease=t*t*(3-2*t);
+    const fake=Math.sin(Math.PI*clamp(m.time/.36,0,1));
+    h.x=Math.min(P.right-7,m.x+14*ease);
+    h.y=clamp(m.y+m.side*(17*ease-2.6*fake),P.top+6,P.bottom-6);
+    h.vx=(h.x-ox)/dt;
+    h.vy=(h.y-oy)/dt;
+    s.dribbling=true;
+    s.dribbleDistance+=Math.hypot(h.x-ox,h.y-oy);
+    s.progress=Math.max(s.progress,h.x-s.initialX);
+    if (t>=1) s.touch=null;
+  }
+
   function carry(s, dt) {
+    if (s.touch) return cut(s,holder(s),dt);
     const h = holder(s),
       before = {
         x: h.x,
@@ -426,6 +468,10 @@
           .goalBottom - 2), 21, dt);
         continue;
       }
+      if (s.touch?.fooled===p.id && s.touch.time<.48) {
+        move(p,s.touch.x,s.touch.y-s.touch.side*14,35,dt);
+        continue;
+      }
       if (p === press) {
         move(p, b.x, b.y, 38 * s.press, dt);
         continue
@@ -474,17 +520,17 @@
       y: d.y + (d.vy || 0) * .38
     }));
     for (const [dx, dy] of [[0,0],[0,28],[0,-28],[28,0],[-28,0],
-      [22,22],[22,-22],[-22,22],[-22,-22],[38,15],[38,-15]]) {
+      [22,22],[22,-22],[-22,22],[-22,-22],[38,15],[38,-15],[0,44],[0,-44],[-36,18],[-36,-18]]) {
       const t = {x: clamp(p.x + dx, 300, goalSide), y: clamp(p.y + side * dy, 25, 345)};
       const range = dist(h,t);
-      if (range < 32 || range > 155 || dist(t,slot)>90) continue;
-      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)));
+      if (range < 32 || range > 138 || dist(t,slot)>110) continue;
+      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)),...Object.values(s.arrival?.slots||{}).map(a=>dist(a,t)));
       if (gap < 25) continue;
       const room = Math.min(...future.map(d=>dist(d,t)));
       const lane = laneClear({d:future},h,t);
       const score = Math.min(22,lane)*1.6 + Math.min(34,room)*1.2 +
-        Math.min(gap,44)*.32 - dist(slot,t)*.32 - dist(p,t)*.16 -
-        Math.abs(range-78)*.18 + clamp(t.x-h.x,-55,60)*.21;
+        Math.min(gap,44)*.32 - dist(slot,t)*.21 - dist(p,t)*.16 -
+        Math.abs(range-72)*.32 + clamp(t.x-h.x,-55,60)*.21;
       if (score > high) {
         best = t;
         high = score;
@@ -529,7 +575,11 @@
       if (run && !flight) {
         x = Math.min(run.x, Math.max(b.x - 4, line - 5));
         y = run.y
-      } else if (!flight && [2,3,6,8,10].includes(p.id)) {
+      } else if (flight && receiver && [2,3,6,7,8,10,11].includes(p.id)) {
+        const {point,slots} = s.arrival;
+        slots[p.id] ??= showForBall(s,point,p,{x,y},line);
+        ({x,y} = slots[p.id]);
+      } else if (!flight && [2,3,6,7,8,10,11].includes(p.id)) {
         const slots = s.support.slots;
         slots[p.id] ??= showForBall(s,h,p,{x,y},line);
         ({x,y} = slots[p.id]);
@@ -538,7 +588,7 @@
         x,
         y
       } = separate(s, p, x, y));
-      move(p, x, y, run && !flight ? 44 : 32, dt)
+      move(p, x, y, run && !flight ? 44 : p.id===4||p.id===5 ? 32 : 40, dt)
     }
     defend(s, b, nearest, dt);
     if (!flight) {
@@ -548,6 +598,7 @@
       };
       const close = Math.min(...s.d.filter(p => p.id !== 1).map(p => dist(p, h)));
       s.tackle = close < CONTACT_RADIUS ? s.tackle + dt : Math.max(0, s.tackle - dt * 2);
+      if (s.touch && close<5.5 && s.touch.time>.18) s.terminal='Tackled';
       if (s.tackle > TACKLE_TIME) s.terminal = 'Tackled';
     }
     s.clock = Math.max(0, s.clock - dt);
@@ -560,7 +611,7 @@
     while (left > 1e-6 && !s.terminal) {
       let d = Math.min(.05, left);
       updatePressure(s);
-      shape(s, d * s.speed);
+      shape(s, d * (s.touch ? Math.max(.68,s.speed) : s.speed));
       updatePressure(s);
       left -= d
     }
@@ -594,6 +645,7 @@
     s.speed = 1;
     s.pressure = null;
     s.dribbling = false;
+    s.touch = null;
     h.vx = 0;
     h.vy = 0;
     s.actions++;
@@ -649,6 +701,8 @@
       dest.x = P.right + P.ballRadius;
       dest.y += error * .7
     }
+    // Start supporting the intended receiver as soon as the pass leaves.
+    if (target) s.arrival = {point: dest, slots: {}};
     let time = 0;
     while (time < duration && !outcome) {
       let dt = Math.min(.035, duration - time);
@@ -670,6 +724,7 @@
       if (s.terminal && !outcome) outcome = s.terminal;
       if (!preview) frames.push(copy(s))
     }
+    delete s.arrival;
     if (!outcome) {
       if (shot) {
         if (dest.y >= P.goalTop + P.ballRadius && dest.y <= P.goalBottom - P.ballRadius && Math.abs(error) <
@@ -780,7 +835,7 @@
         x: P.right,
         y: 185
       });
-      const tactical = gain * 76 + clamp(towardGoal, -95, 100) * .25 +
+      const tactical = (o.room<16 ? -16 : 0) + gain * 76 + clamp(towardGoal, -95, 100) * .25 +
         clamp(o.progress, -60, 65) * .14 + Math.min(35, o.room) * .44 +
         (c.run ? 9 : 0) + (o.type === 'loft' ? -4 : 0) - (s.lastPass?.from === c.id && gain < .05 ? 12 : 0);
       found.push({
@@ -831,6 +886,7 @@
     holder,
     offside,
     tick,
+    skill,
     kick,
     powerFor,
     score,

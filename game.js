@@ -15,7 +15,7 @@
     replayFrames = [],
     currentOptions = [],
     optionsAt = -Infinity,
-    carrySample = -Infinity;
+    carrySample = Infinity;
   $('day').textContent = utc;
 
   function rng(seed) {
@@ -73,7 +73,16 @@
     $('hint').textContent = v === 'through' ? 'Through ball selected.' : 'Tap a teammate to pass.'
   }
 
+  function skillControl() {
+    const button=$('skill');
+    const busy=s.touch || s.clock>s.recoverUntil;
+    button.disabled=phase!=='live'||!!busy;
+    const label=s.touch?'Feinting':busy?'Recovering':'Skill move';
+    if(button.textContent!==label) button.textContent=label;
+  }
+
   function controls() {
+    skillControl();
     const live = phase === 'live';
     $('shot').disabled = !live || s.objective === 'retain';
     $('through').disabled = !live;
@@ -112,7 +121,7 @@
       if (!o) continue;
       b.receiver = o.id;
       b.firstChild.textContent = 'No. ' + o.id;
-      b.lastChild.textContent = o.kind + (o.type === 'loft' ? ' · lofted' : '');
+      b.lastChild.textContent = (o.room>=16.2 && o.type==='ground'?'Open · ':'') + o.kind + (o.type === 'loft' ? ' · lofted' : '');
     }
     controls();
   }
@@ -120,7 +129,7 @@
   function load() {
     phase = 'ready';
     replayFrames = [];
-    carrySample = -Infinity;
+    carrySample = Infinity;
     $('next').disabled = false;
     $('replay').disabled = false;
     s = E.init(order[i].k, order[i].mirror);
@@ -326,7 +335,7 @@
     for (let i = 0; i < 3; i++) {
       const run = q.plans[i],
         p = q.a.find(a => a.id === run?.id);
-      const visibility = p && p.id !== q.carrier && Math.hypot(run.x - p.x, run.y - p.y) >= 12 ? 'visible' :
+      const visibility = (phase==='ready'||phase==='live') && p && p.id !== q.carrier && Math.hypot(run.x - p.x, run.y - p.y) >= 12 ? 'visible' :
         'hidden';
       marker('run' + i, 'line', {
         visibility,
@@ -376,11 +385,10 @@
         visibility: carrier || suggested.has(p.id) ? 'visible' : 'hidden'
       });
     }
-    const h = E.holder(q),
-      held = Math.hypot(q.ball.x - h.x, q.ball.y - h.y) < 1;
+    const ball=phase==='replay'?q.ball:displayBall(q);
     marker('ball', 'circle', {
-      cx: q.ball.x + (held ? r : 0),
-      cy: q.ball.y,
+      cx:ball.x,
+      cy:ball.y,
       r: 2.6,
       fill: 'white',
       stroke: '#203428',
@@ -391,6 +399,7 @@
   function start() {
     if (phase !== 'ready') return;
     phase = 'live';
+    record(s);
     $('start').classList.add('hide');
     document.querySelector('.play-layout').scrollIntoView({
       block: 'nearest'
@@ -406,11 +415,12 @@
     if (phase !== 'live') return;
     E.tick(s, Math.min(.15, (now - last) / 1000));
     last = now;
-    $('status').textContent = s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : (s
+    $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : (s
       .dribbling ? 'Dribbling' : 'Space available');
-    if (now - carrySample >= 105) {
-      replayFrames.push(E.copy(s));
-      carrySample = now
+    skillControl();
+    if (carrySample-s.clock>=.035) {
+      record(s);
+      carrySample=s.clock;
     }
     hud();
     if (s.terminal) {
@@ -436,7 +446,8 @@
     }
     cancelAnimationFrame(raf);
     let r = E.kick(s, id, type, null, aim);
-    replayFrames.push(...r.frames.filter((_, idx) => idx % 3 === 0), r.state);
+    r.frames.forEach(record);
+    record(r.state);
     setStyle('ground');
     phase = 'flight';
     controls();
@@ -474,7 +485,7 @@
 
   function review() {
     phase = 'done';
-    replayFrames.push(E.copy(s));
+    record(s);
     $('replay').disabled = replayFrames.length < 2;
     controls();
     const points = E.score(s),
@@ -500,29 +511,54 @@
     draw(s)
   }
 
+  // Save only visible geometry. The decreasing match clock is shared by
+  // live play and ball flight, including the shorter final physics step.
+  function record(q) {
+    const point = ({x,y,id}) => ({x,y,id});
+    const frame = {clock:q.clock, carrier:q.carrier, a:q.a.map(point),
+      d:q.d.map(point), ball:displayBall(q), plans:[]};
+    const lastFrame = replayFrames[replayFrames.length-1];
+    if (lastFrame && Math.abs(lastFrame.clock-q.clock)<1e-6) replayFrames.pop();
+    replayFrames.push(frame);
+  }
+
+  function displayBall(q) {
+    const h=E.holder(q);
+    const offset=Math.max(0,E.pitch.markerRadius-Math.hypot(q.ball.x-h.x,q.ball.y-h.y));
+    return {x:q.ball.x+offset,y:q.ball.y};
+  }
+
   function replay() {
     if (phase !== 'done' || replayFrames.length < 2) return;
-    phase = 'replay';
-    $('replay').disabled = true;
-    $('next').disabled = true;
-    $('status').textContent = 'Replay';
-    const begin = performance.now(),
-      duration = Math.max(900, replayFrames.length * 100);
-
+    phase='replay';
+    $('replay').disabled=true;
+    $('next').disabled=true;
+    $('status').textContent='Replay';
+    $('pitch').scrollIntoView({block:'nearest'});
+    const first=replayFrames[0], end=replayFrames[replayFrames.length-1];
+    let cursor=0, begin;
+    draw(first);
     function step(now) {
-      if (phase !== 'replay') return;
-      const f = Math.max(0, Math.min(1, (now - begin) / duration));
-      draw(replayFrames[Math.min(replayFrames.length - 1, Math.floor(f * replayFrames.length))]);
-      if (f < 1) raf = requestAnimationFrame(step);
-      else {
-        phase = 'done';
+      if (phase!=='replay') return;
+      begin ??= now;
+      const clock=first.clock-Math.max(0,now-begin)*.00085;
+      if (clock<=end.clock) {
+        phase='done';
         draw(s);
-        $('replay').disabled = false;
-        $('next').disabled = false;
-        $('status').textContent = 'Possession ended.'
+        $('replay').disabled=false;
+        $('next').disabled=false;
+        $('status').textContent='Possession ended.';
+        return;
       }
+      while (replayFrames[cursor+1].clock>=clock) cursor++;
+      const a=replayFrames[cursor], b=replayFrames[cursor+1];
+      const f=(a.clock-clock)/(a.clock-b.clock);
+      const blend=(p,q)=>({id:p.id,x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f});
+      draw({carrier:a.carrier, plans:[], ball:blend(a.ball,b.ball),
+        a:a.a.map((p,i)=>blend(p,b.a[i])), d:a.d.map((p,i)=>blend(p,b.d[i]))});
+      raf=requestAnimationFrame(step);
     }
-    raf = requestAnimationFrame(step)
+    raf=requestAnimationFrame(step);
   }
 
   function next() {
@@ -593,6 +629,12 @@
       kick(nearest.id, null, currentOptions.some(o => o.id === nearest.id));
     }
   });
+  $('skill').onclick=()=>{
+    if(phase==='live' && E.skill(s)) {
+      skillControl();
+      $('status').textContent='Feint and cut';
+    }
+  };
   $('through').onclick = () => {
     setStyle(style === 'through' ? 'ground' : 'through');
     receivers(true);

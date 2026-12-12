@@ -30,6 +30,6 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
   }
 }
 console.log({samples,open,forward,two});
-// 0.16 had 672 total, 428 forward and 208 with multiple options.
+// 0.17 had 716 total, 480 forward and 224 with multiple options.
 assert.equal(samples,354);
-assert.ok(open>672 && forward>428 && two>208);
+assert.ok(open>716 && forward>480 && two>224);

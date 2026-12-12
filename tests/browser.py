@@ -15,6 +15,9 @@ with sync_playwright() as pw:
             item.tap() if w<600 else item.click()
         page.evaluate('window.fieldNode=document.querySelector("#pitch rect")')
         hit('#start')
+        hit('#skill')
+        assert page.is_disabled('#skill')
+        page.wait_for_function("document.querySelector('#skill').textContent==='Recovering'")
         hit('#through')
         assert page.locator('#through').get_attribute('aria-pressed')=='true'
         hit('#choices button')
@@ -23,8 +26,23 @@ with sync_playwright() as pw:
         hit('#shot')
         page.wait_for_selector('#feedback',timeout=3000)
         assert "Best chance" in page.text_content("#timing")
+        page.evaluate('''()=>{
+          window.samples=[];
+          const node=document.querySelector('#pitch').lastElementChild;
+          window.finalXY=[node.cx.baseVal.value,node.cy.baseVal.value];
+          function sample(t){
+            samples.push([t,node.cx.baseVal.value,node.cy.baseVal.value]);
+            if(document.querySelector('#next').disabled)requestAnimationFrame(sample)
+          }
+          document.querySelector('#replay').addEventListener('click',()=>requestAnimationFrame(sample))
+        }''')
         hit('#replay')
         page.wait_for_selector('#next:enabled',timeout=7000)
+        page.wait_for_function('samples.length>1 && samples[samples.length-1][1]===finalXY[0] && samples[samples.length-1][2]===finalXY[1]')
+        samples=page.evaluate('samples')
+        moved=sum(a[1:]!=b[1:] for a,b in zip(samples,samples[1:]))
+        print('Replay movement',moved,'of',len(samples),'frames')
+        assert moved>len(samples)*.75
         hit('#next')
         assert page.locator('#round').inner_text().lower()=='play 2 / 6'
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
