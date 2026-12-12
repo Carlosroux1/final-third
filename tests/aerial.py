@@ -21,6 +21,7 @@ with sync_playwright() as pw:
           },get(){return window.engine}
         })""")
         page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri())
+        page.click("#daily")
         for selector,kind in [('lob','lobThrough'),('loft','loft'),('goal','driven')]:
             page.tap('#start')
             box=page.locator('#pitch').bounding_box()
