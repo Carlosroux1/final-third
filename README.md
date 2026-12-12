@@ -1,4 +1,4 @@
-# Final Third 0.9
+# Final Third 0.10
 
 Live: https://final-third-football-iq.vercel.app
 
@@ -7,3 +7,5 @@ Adaptive attacking runs: initial club pattern only opens the possession; subsequ
 Files: index.html, style.css, mark.svg, club-tactics.js, possession.js (engine), game.js (UI), tests/possession.test.cjs. Run tests with node tests/possession.test.cjs. No dependencies.
 
 Version 0.9: compact match-first UI, plain language, role-based support shape moves all off-ball teammates toward the current or receiving ball carrier. Run plans refresh as the defense changes.
+
+Version 0.10: shared pitch.js geometry, 105×68 m at uniform 5.4 SVG units/m, regulation goal and penalty areas, smaller readable player markers, nearest-player tap selection, goal detection based on displayed posts. Marker and ball sizes are enlarged for visibility. Goal depth is a visual choice, not a regulation dimension.
