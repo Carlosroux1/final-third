@@ -88,7 +88,7 @@
     const dx = x - p.x,
       dy = y - p.y,
       n = Math.hypot(dx, dy),
-      v = Math.min(speed*A.factor(p,'pace'), n * 3.5),
+      v = Math.min(speed*A.factor(p,'pace',.0005), n * 3.5),
       vx = n > .01 ? dx / n * v : 0,
       vy = n > .01 ? dy / n * v : 0;
     let ax = vx - (p.vx || 0),

@@ -77,3 +77,5 @@ Read ROADMAP.md and RELEASE_CHECKLIST.md first. Milestone 1 is active. Do not be
 
 ## v0.29.1 candidate — player attributes (concept by Desiree)
 - Position tags on both teams, paused Players roster with ratings, receiver pace/crossing hint. Fictional role-based profiles, not real athlete ratings. Bounded modifiers for movement, delivery speed, shot quality and defensive reach. Full engine regression and mobile checks REQUIRED before release; syntax/profile smoke passed. Credit in CREDITS.md and in-app panel.
+
+- v0.29.2: pace modifier calibrated to retain open-lane thresholds (906 early, 826 sustained). tests/through.cjs passed; tests/sequences.cjs passed; tests/routes.cjs passed; tests/shots.cjs passed. Attribute ratings are preliminary balancing values, not calibrated player data. Browser/phone checks pending.
