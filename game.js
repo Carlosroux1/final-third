@@ -523,7 +523,7 @@
   function tick(now) {
     if (phase !== 'live' || selected !== null || shotMenu) return;
     if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
-    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000)*.78);
+    E.tick(s, Math.min(.15, Math.max(0,now-Math.max(last,holdUntil))/1000));
     last = now;
     $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : s.keeperRush?'Keeper rushing out': (s
       .dribbling ? 'Dribbling' : 'Space available');
@@ -683,7 +683,13 @@
         b = document.createElement('strong');
       a.textContent = (j + 1) + '. ' + (x.mission||x.n) + ' · ' + x.outcome+' · '+(x.objective||'Mission score '+x.grade.execution+'/40');
       b.textContent = x.points + '/100';
-      row.append(a, b);
+      row.append(a,b);
+      if(x.actions?.length){
+        const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('p');
+        summary.textContent='Decision breakdown';
+        list.textContent=x.actions.map(z=>'No. '+z.from+' → '+(z.to==='goal'?z.type+' shot':'No. '+z.to+' ('+z.type+')')+': '+z.outcome).join('\n');
+        details.append(summary,list);row.append(details);
+      }
       return row
     }));
     $('share').onclick = async () => {
