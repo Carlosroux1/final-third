@@ -20,7 +20,7 @@
     optionsAt = -Infinity,
     carrySample = Infinity,
     holdUntil = 0,
-    shotAim=null, shotMenu=false, inspecting=false, settlingUntil=0;
+    shotAim=null, shotMenu=false, inspecting=false, settlingUntil=0, openingRead=false, pausedRead=0;
   $('day').textContent = utc;
 
   function rng(seed) {
@@ -103,6 +103,7 @@
   function selectReceiver(id) {
     if (phase !== 'live' || shotMenu || id === s.carrier) return;
     if (selected === id) return resumePlay();
+    if(selected===null)pausedRead=Math.max(0,holdUntil-performance.now());
     cancelAnimationFrame(raf);
     passMenu(id);
     $('status').textContent = 'Paused · choose delivery';
@@ -125,23 +126,27 @@
       runPreview.push({id,x,y,color});
     }
     draw(s);
+    controls();
     $('pass').focus({preventScroll:true});
   }
 
   function chooseShot(aim=null){
-    if(phase!=='live'||s.objective==='retain')return;
+    if(phase!=='live'||s.objective==='retain'||inspecting||shotMenu)return;
+    if(selected===null)pausedRead=Math.max(0,holdUntil-performance.now());
     cancelAnimationFrame(raf);passMenu();shotMenu=true;shotAim=aim;holdUntil=0;
     $('game').classList.add('shooting');
     $('choices').classList.add('hide');$('actions').classList.add('hide');
     $('shotTypes').classList.remove('hide');$('hint').textContent='Choose your shot type';
-    $('status').textContent='Paused · choose finish';hud();controls();
+    $('status').textContent='Paused · choose finish';hud();controls();draw(s);
+    $('driven').focus({preventScroll:true});
   }
 
   function resumePlay() {
     if (selected === null&&!shotMenu) return;
     passMenu();
     last = performance.now();
-    holdUntil=last+readTime();
+    holdUntil=last+Math.max(pausedRead,readTime());pausedRead=0;
+    hud();controls();
     // A pause is not time spent waiting for a covered slot to clear.
     for (const slot of slots) if (slot?.closedAt != null) slot.closedAt = last;
     draw(s);
@@ -159,10 +164,10 @@
   function controls() {
     skillControl();
     const live = phase === 'live';
-    for(const id of ['driven','finesse','chip','shotBack'])$(id).disabled=!live||!shotMenu;
-    $('shot').disabled = !live || s.objective === 'retain';
-    for (const id of ['pass','through','lob','loft','cross','back']) $(id).disabled = !live;
-    $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || !b.available)
+    for(const id of ['driven','finesse','chip','shotBack'])$(id).disabled=!live||!shotMenu||inspecting;
+    $('shot').disabled = !live || shotMenu || selected!==null || inspecting || s.objective === 'retain';
+    for (const id of ['pass','through','lob','loft','cross','back']) $(id).disabled = !live||shotMenu||selected===null||inspecting;
+    $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || shotMenu || inspecting || !b.available)
   }
 
   // Recheck lanes frequently without moving a player's button when ranks change.
@@ -222,6 +227,7 @@
   function load() {
     cancelAnimationFrame(raf);
     holdUntil=0;
+    openingRead=false;pausedRead=0;
     phase = 'ready';
     slotOwner = null;
     $('game').classList.remove('playing','reviewing');
@@ -265,9 +271,9 @@
 
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu;
-    const count=phase==='live'&&selected===null&&!shotMenu?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
+    const count=phase==='live'&&selected===null&&!shotMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
     $('countdown').classList.toggle('hide',!count&&!settling);
-    $('countdown').textContent=settling?'Team adjusting':count?('Read the pitch · '+count):'';
+    $('countdown').textContent=settling?'Team adjusting':count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):'';
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
     $('decision').classList.toggle('inactive', !active);
     $('decisionTime').textContent = phase==='flight'?'In flight':phase==='ready'?'Ready':phase==='done'?'Complete':active?(s.speed<.4?'Under pressure':'Closing down'):(selected!==null||shotMenu||inspecting?'Paused':settling?'Team adjusting':count?'Read the pitch':'Space available');
@@ -542,6 +548,7 @@
     controls();
     hud();
     last = performance.now();
+    openingRead=true;
     holdUntil=last+readTime(true);
     hud();
     raf = requestAnimationFrame(tick)
@@ -550,6 +557,7 @@
   function tick(now) {
     if (phase !== 'live' || selected !== null || shotMenu || inspecting) return;
     if(now<holdUntil){last=now;hud();raf=requestAnimationFrame(tick);return}
+    openingRead=false;
     const dt=Math.min(.15,Math.max(0,now-Math.max(last,holdUntil))/1000);
     if(settlingUntil){
       // Real movement before the read window; no forced turnover while settling.
@@ -579,7 +587,7 @@
     if (phase !== 'live' || id == null || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
     if (type === 'cross' && !E.canCross(s,id)) return;
     cancelAnimationFrame(raf);
-    holdUntil=0;
+    holdUntil=0;openingRead=false;pausedRead=0;
     let r = E.kick(s, id, type, null, aim);
     r.frames.forEach(q=>record(q,false));
     record(r.state,!r.state.terminal);
@@ -770,11 +778,12 @@
   $('next').onclick = next;
   $('replay').onclick = replay;
   $('shot').onclick = () => chooseShot();
-  for(const type of ['driven','finesse','chip'])$(type).onclick=()=>kick('goal',shotAim,type);
+  for(const type of ['driven','finesse','chip'])$(type).onclick=()=>{if(phase==='live'&&shotMenu&&!inspecting)kick('goal',shotAim,type)};
   $('shotBack').onclick=resumePlay;
   function inspectPlayers(){
     if(inspecting||!['ready','live'].includes(phase))return;
-    inspecting=true;settlingUntil=0;cancelAnimationFrame(raf);
+    if(phase==='live'&&selected===null&&!shotMenu)pausedRead=Math.max(0,holdUntil-performance.now());
+    inspecting=true;settlingUntil=0;cancelAnimationFrame(raf);hud();controls();
     const rows=[];
     for(const [players,opponent] of [[s.a,false],[s.d,true]]){
       const heading=document.createElement('h3');heading.textContent=opponent?'Opposition':'Your team';rows.push(heading);
@@ -790,7 +799,8 @@
   function closePlayers(){
     if(!inspecting)return;inspecting=false;
     if($('playerPanel').open)$('playerPanel').close();
-    if(phase==='live'&&selected===null&&!shotMenu){last=performance.now();holdUntil=last+readTime();hud();raf=requestAnimationFrame(tick)}
+    if(phase==='live'&&selected===null&&!shotMenu){last=performance.now();holdUntil=last+Math.max(pausedRead,readTime());pausedRead=0;hud();raf=requestAnimationFrame(tick)}
+    controls();
   }
   $('players').onclick=inspectPlayers;
   $('closePlayers').onclick=closePlayers;
@@ -798,7 +808,7 @@
   $('playerPanel').addEventListener('close',closePlayers);
   const pitch = $('pitch');
   pitch.addEventListener('click', e => {
-    if (phase !== 'live'||shotMenu) return;
+    if (phase !== 'live'||shotMenu||inspecting) return;
     const P = E.pitch,
       ctm = $('world').getScreenCTM();
     if (!ctm) return;
@@ -820,7 +830,7 @@
   });
   $('skill').onclick=()=>{
     if(phase==='live' && selected===null && !shotMenu && E.skill(s)) {
-      holdUntil=0;
+      holdUntil=0;openingRead=false;pausedRead=0;
       skillControl();
       $('status').textContent='Feint and cut';
     }
@@ -832,7 +842,7 @@
   $('lob').onclick = () => kick(selected,null,'lobThrough');
   $('cross').onclick = () => kick(selected,null,'cross');
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') return resumePlay();
+    if (e.key === 'Escape'&&!inspecting) return resumePlay();
     if (e.repeat || ['BUTTON', 'INPUT'].includes(e.target.tagName)) return;
     if (e.code === 'Space' && phase === 'ready') {
       e.preventDefault();

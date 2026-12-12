@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         page.click("#daily")
         page.tap("#start")
         assert page.is_hidden("#choices")
-        assert "5" in page.text_content("#countdown")
+        assert "Players start moving in 5s" in page.text_content("#countdown")
         clock=page.text_content("#clock")
         def bounds(sel):
             r=page.locator(sel).bounding_box()
@@ -44,10 +44,17 @@ with sync_playwright() as pw:
         assert page.text_content("#clock")==clock
         page.tap("#closePlayers")
         page.tap("#shot")
+        assert page.is_hidden("#actions") and page.is_hidden("#aerial")
+        assert page.is_visible("#shotTypes")
+        shot_clock=page.text_content("#clock")
+        page.wait_for_timeout(600)
+        assert page.text_content("#clock")==shot_clock
         for sel in ["#driven","#finesse","#chip","#shotBack"]:
             assert bounds(sel)["height"]>=44
+            assert page.locator(sel).evaluate("(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
         assert bounds(".action-deck")==deck
         page.tap("#shotBack")
+        assert page.is_hidden("#shotTypes") and page.is_visible("#shot")
         page.tap("#restartPlay")
         assert page.is_visible("#start")
         assert page.text_content("#clock")=="35.0s"
