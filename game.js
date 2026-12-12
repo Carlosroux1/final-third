@@ -11,7 +11,7 @@
     s, phase = 'ready',
     raf = 0,
     last = 0,
-    style = 'ground',
+    selected = null,
     replayFrames = [],
     currentOptions = [],
     slots = [],
@@ -68,13 +68,44 @@
     load()
   }
 
-  function setStyle(v) {
-    style = v;
-    optionsAt = -Infinity;
-    $('through').classList.toggle('active', v === 'through');
-    $('through').textContent = v === 'through' ? 'Cancel through' : 'Through ball';
-    $('through').setAttribute('aria-pressed', v === 'through');
-    $('hint').textContent = v === 'through' ? 'Through ball · Tap a number or player' : 'Tap a number or player to pass · Auto dribble'
+  function passMenu(id = null) {
+    selected = id;
+    const picking = id !== null;
+    const wide = picking && E.canCross(s,id);
+    $('choices').classList.toggle('hide', picking);
+    $('back').classList.toggle('hide', !picking);
+    $('back').textContent = picking ? '← Back   ·   No. ' + id + ' selected' : '';
+    $('skill').classList.toggle('hide', picking);
+    $('shot').classList.toggle('hide', picking);
+    $('pass').classList.toggle('hide', !picking);
+    $('through').classList.toggle('hide', !picking);
+    $('cross').classList.toggle('hide', !wide);
+    $('actions').classList.toggle('wide', wide);
+    $('hint').textContent = picking ? 'Choose a pass or tap another player' :
+      'Tap a number or player to choose a pass';
+  }
+
+  function selectReceiver(id) {
+    if (phase !== 'live' || id === s.carrier) return;
+    if (selected === id) return resumePlay();
+    cancelAnimationFrame(raf);
+    passMenu(id);
+    $('status').textContent = 'Paused · No. ' + id;
+    const normal = E.passChoice(s,id);
+    $('passLabel').textContent = !normal ? 'Tight lane' : normal.type === 'loft' ? 'Lofted' : 'To feet';
+    $('throughLabel').textContent = E.passChoice(s,id,'through') ? 'Into space' : 'Tight lane';
+    draw(s);
+    $('pass').focus({preventScroll:true});
+  }
+
+  function resumePlay() {
+    if (selected === null) return;
+    passMenu();
+    last = performance.now();
+    // A pause is not time spent waiting for a covered slot to clear.
+    for (const slot of slots) if (slot?.closedAt != null) slot.closedAt = last;
+    draw(s);
+    raf = requestAnimationFrame(tick);
   }
 
   function skillControl() {
@@ -89,7 +120,7 @@
     skillControl();
     const live = phase === 'live';
     $('shot').disabled = !live || s.objective === 'retain';
-    $('through').disabled = !live;
+    for (const id of ['pass','through','cross','back']) $(id).disabled = !live;
     $('choices').querySelectorAll('button').forEach(b => b.disabled = !live || !b.available)
   }
 
@@ -98,7 +129,7 @@
     const now = performance.now();
     if (!force && now - optionsAt < 240) return;
     optionsAt = now;
-    const ranked = E.options(s, style, Infinity);
+    const ranked = E.options(s, 'ground', Infinity);
     const box = $('choices');
     if (slotOwner !== s.carrier) {
       slots = [null, null, null];
@@ -124,7 +155,7 @@
         b.onclick = e => {
           const id = e.detail && b.pressedId ? b.pressedId : b.receiver;
           b.pressedId = null;
-          if (id != null) kick(id,null,true);
+          if (id != null) selectReceiver(id);
         };
         box.append(b);
       }
@@ -137,7 +168,7 @@
       b.receiver = slot?.id;
       b.available = !!o;
       const name = slot ? 'No. ' + slot.id : '—';
-      const detail = !o ? 'Covered' : o.type==='through' ? 'Through' :
+      const detail = !o ? 'Covered' : E.canCross(s,o.id) ? 'Cross option' :
         o.type==='loft' ? 'Lofted pass' : o.room>=16.2 ? 'Open pass' : 'Pass';
       if (b.firstChild.textContent !== name) b.firstChild.textContent = name;
       if (b.lastChild.textContent !== detail) b.lastChild.textContent = detail;
@@ -174,7 +205,7 @@
       'Create and score a goal';
     $('feedback').classList.add('hide');
     $('start').classList.remove('hide');
-    setStyle('ground');
+    passMenu();
     receivers(true);
     hud();
     draw(s)
@@ -331,7 +362,7 @@
       fieldReady = true
     }
     const r = E.pitch.markerRadius;
-    const suggested = new Set((phase === 'live' || phase === 'ready' ? currentOptions : []).map(o => o.id));
+    const suggested = selected !== null ? new Set([selected]) : new Set((phase === 'live' || phase === 'ready' ? currentOptions : []).map(o => o.id));
     for (const p of q.d) {
       const at = {
         cx: p.x,
@@ -410,7 +441,7 @@
     marker('ball', 'circle', {
       cx:ball.x,
       cy:ball.y,
-      r: 2.6,
+      r: 2.6 + (ball.height || 0) * .16,
       fill: 'white',
       stroke: '#203428',
       'stroke-width': .7
@@ -434,7 +465,7 @@
   }
 
   function tick(now) {
-    if (phase !== 'live') return;
+    if (phase !== 'live' || selected !== null) return;
     E.tick(s, Math.min(.15, (now - last) / 1000));
     last = now;
     $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : (s
@@ -454,27 +485,21 @@
     raf = requestAnimationFrame(tick)
   }
 
-  function kick(id, aim = null, suggested = false) {
-    if (phase !== 'live' || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
-    let type = style;
-    if (id !== 'goal') {
-      const choice = E.passChoice(s, id, style);
-      if (suggested && !choice) {
-        $('status').textContent = 'Pass blocked. Try another.';
-        receivers(true);
-        return
-      }
-      type = choice?.type || (style === 'through' ? 'through' : E.autoType(s, id))
+  function kick(id, aim = null, type = 'ground') {
+    if (phase !== 'live' || id == null || id === s.carrier || (id === 'goal' && s.objective === 'retain')) return;
+    if (type === 'cross' && !E.canCross(s,id)) return;
+    if (id !== 'goal' && type === 'ground') {
+      type = E.passChoice(s,id)?.type || E.autoType(s,id);
     }
     cancelAnimationFrame(raf);
     let r = E.kick(s, id, type, null, aim);
     r.frames.forEach(record);
     record(r.state);
-    setStyle('ground');
+    passMenu();
     phase = 'flight';
     controls();
     hud();
-    $('status').textContent = id === 'goal' ? 'Shot in flight…' : 'Ball in flight…';
+    $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : 'Ball in flight…';
     let begin = performance.now(),
       duration = Math.max(100, (s.clock - r.state.clock) * 1000);
 
@@ -549,7 +574,7 @@
   function displayBall(q) {
     const h=E.holder(q);
     const offset=Math.max(0,E.pitch.markerRadius-Math.hypot(q.ball.x-h.x,q.ball.y-h.y));
-    return {x:q.ball.x+offset,y:q.ball.y};
+    return {x:q.ball.x+offset,y:q.ball.y,height:q.ball.height || 0};
   }
 
   function replay() {
@@ -578,7 +603,7 @@
       const a=replayFrames[cursor], b=replayFrames[cursor+1];
       const f=(a.clock-clock)/(a.clock-b.clock);
       const blend=(p,q)=>({id:p.id,x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f});
-      draw({carrier:a.carrier, plans:[], ball:blend(a.ball,b.ball),
+      draw({carrier:a.carrier, plans:[], ball:{...blend(a.ball,b.ball),height:a.ball.height+(b.ball.height-a.ball.height)*f},
         a:a.a.map((p,i)=>blend(p,b.a[i])), d:a.d.map((p,i)=>blend(p,b.d[i]))});
       raf=requestAnimationFrame(step);
     }
@@ -650,7 +675,7 @@
       d: Math.hypot(v.x - x, v.y - y)
     })).sort((a, b) => a.d - b.d)[0];
     if (nearest.d < Math.max(P.markerRadius, 22 / ctm.a) && nearest.id !== s.carrier) {
-      kick(nearest.id, null, currentOptions.some(o => o.id === nearest.id));
+      selectReceiver(nearest.id);
     }
   });
   $('skill').onclick=()=>{
@@ -659,12 +684,12 @@
       $('status').textContent='Feint and cut';
     }
   };
-  $('through').onclick = () => {
-    setStyle(style === 'through' ? 'ground' : 'through');
-    receivers(true);
-    draw(s)
-  };
+  $('back').onclick = resumePlay;
+  $('pass').onclick = () => kick(selected);
+  $('through').onclick = () => kick(selected,null,'through');
+  $('cross').onclick = () => kick(selected,null,'cross');
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return resumePlay();
     if (e.repeat || ['BUTTON', 'INPUT'].includes(e.target.tagName)) return;
     if (e.code === 'Space' && phase === 'ready') {
       e.preventDefault();

@@ -618,6 +618,16 @@
     return s
   }
 
+  // Eligibility depends on position, so overlapping fullbacks can cross too.
+  function canCross(s,id) {
+    const h = holder(s), p = s.a.find(a=>a.id===id);
+    const wide = Math.abs(h.y-P.cy) >= 15*P.scale;
+    const boxEdge = P.right-P.penaltyDepth;
+    return !!p && p!==h && !s.terminal && wide && h.x>=P.right-P.width/3 &&
+      p.x>=boxEdge-8*P.scale && Math.abs(p.y-P.cy)<=P.penaltyWidth/2 &&
+      Math.abs(h.y-p.y)>=9*P.scale && Math.abs(p.y-P.cy)<Math.abs(h.y-P.cy);
+  }
+
   function powerFor(s, id, type) {
     const h = holder(s),
       p = id === 'goal' ? {
@@ -635,6 +645,7 @@
       target = shot ? null : s.a.find(p => p.id === id);
     if (!shot && (!target || id === h.id)) throw Error('Invalid receiver');
     if (shot) type = 'shot';
+    if (type === 'cross' && !canCross(s,id)) throw Error('Invalid crossing position');
     if (power == null) power = powerFor(s, id, type);
     const ideal = powerFor(s, id, type),
       error = power - ideal,
@@ -680,7 +691,13 @@
         dy = clamp(dy, -26, 26);
         n = Math.hypot(dx, dy)
       }
-      const reach = type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
+      if (type === 'cross') {
+        // Lead a near or far post runner toward the six-yard area.
+        dx = clamp(P.right - P.goalAreaDepth - target.x, 0, 36);
+        dy = clamp((P.cy-target.y)*.55,-24,24);
+        n = Math.hypot(dx,dy);
+      }
+      const reach = type === 'cross' ? Math.min(30,flight*24) : type === 'through' ? Math.min(34, Math.max(0, flight - .12) * 32) : Math.min(12,
           flight * 20),
         lead = Math.min(n, reach);
       if (n > .01) {
@@ -691,7 +708,7 @@
       dest.y = clamp(dest.y, P.top + 3, P.bottom - 3);
     }
     const length = Math.max(1, dist(origin, dest)),
-      speed = shot ? strike.speed : 88 + power * .96,
+      speed = shot ? strike.speed : type === 'cross' ? 104 : 88 + power * .96,
       duration = clamp(length / speed, .16, 2.4);
     dest = {
       x: dest.x + (dest.x - origin.x) / length * error * 1.15,
@@ -714,9 +731,11 @@
       };
       shape(s, dt, true, target?.id);
       if (target) move(target, dest.x, dest.y, type === 'through' ? 44 : 38, dt);
-      let height = type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
+      const height = type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
+        type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
+      if (type === 'cross') s.ball.height = height;
       const reach = shot ? clamp(8.5 + Math.max(0, time - .24) * 12, 8.5, 21) : 7;
-      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < 18 && f > .045);
+      let hit = s.d.find(p => dist(p, s.ball) < (p.id === 1 ? reach : 5.5) && height < (type === 'cross' ? (p.id===1 ? 15 : 11) : 18) && f > .045);
       if (hit) {
         outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
         s.terminal = outcome
@@ -889,6 +908,7 @@
     skill,
     kick,
     powerFor,
+    canCross,
     score,
     breakdown,
     advice,

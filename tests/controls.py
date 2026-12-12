@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         page.tap("#start")
         def layout():
             return page.evaluate("""()=>Array.from(document.querySelectorAll(
-              '#choices button,#through,#skill,#shot')).map(b=>{
+              '#choices button,#skill,#shot')).map(b=>{
                 const r=b.getBoundingClientRect();
                 return [r.x,r.y,r.width,r.height]
               })""")
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
         initial=layout()
         pitch=page.locator("#pitch").bounding_box()
         print(w,h,'pitch',pitch,'first/last',initial[0],initial[-1])
-        assert len(initial)==6 and all(x>=0 and y>=0 and x+width<=w+1 and y+height<=h+1 and height>=52 for x,y,width,height in initial)
+        assert len(initial)==5 and all(x>=0 and y>=0 and x+width<=w+1 and y+height<=h+1 and height>=52 for x,y,width,height in initial)
         assert pitch['y']>=-1 and pitch['y']+pitch['height']<=h+1
         if h>w:
             assert pitch['y']+pitch['height']<=page.locator('.control-side').bounding_box()['y']
@@ -49,9 +49,14 @@ with sync_playwright() as pw:
         original=ids()
         page.wait_for_timeout(540)
         assert ids()==original
-        page.tap('#through')
-        assert ids()==original and layout()==initial
-        page.tap('#through')
+        page.tap('#choices button:first-child')
+        clock=page.text_content('#clock')
+        page.wait_for_timeout(600)
+        assert page.text_content('#clock')==clock
+        for selector in ['#pass','#through','#back']:
+            rect=page.locator(selector).bounding_box()
+            assert rect['height']>=52 and rect['y']+rect['height']<=h
+        page.tap('#back')
         assert ids()==original and layout()==initial
         page.evaluate('window.closeOne=true')
         page.wait_for_selector('#choices button:first-child:disabled')

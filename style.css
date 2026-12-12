@@ -46,3 +46,11 @@ main{max-width:1050px;padding-top:18px}.mast{margin-bottom:16px}.brand-name{font
   .clock-panel .decision{min-height:0}
   .control-side .types button,.control-side .types #skill{font-size:12px}
 }
+
+/* Pass selection occupies the same thumb area as skill and shot. */
+#actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#actions.wide{grid-template-columns:repeat(3,minmax(0,1fr))}
+#actions button{flex-direction:column;gap:2px}
+#actions small{display:block;font-size:11px;font-weight:500}
+#back{display:block;width:100%;height:64px;grid-area:choices;margin:8px 0;font-size:15px;border-color:var(--accent)}
+@media(max-width:760px) and (orientation:portrait){.playing #back{margin:0}}

@@ -18,12 +18,17 @@ with sync_playwright() as pw:
         hit('#skill')
         assert page.is_disabled('#skill')
         page.wait_for_function("document.querySelector('#skill').textContent==='Recovering'")
+        hit('#choices button:enabled')
+        assert page.is_visible('#through')
+        tight=page.text_content('#throughLabel')=='Tight lane'
         hit('#through')
-        assert page.locator('#through').get_attribute('aria-pressed')=='true'
-        hit('#choices button')
-        page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')",timeout=3500)
+        if tight:
+            page.wait_for_selector('#feedback')
+            assert page.text_content('#verdict') in ['Intercepted','Offside','Pass misplaced']
+        else:
+            page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')",timeout=3500)
         print(w,page.locator('#pitch').bounding_box(),page.locator('#shot').bounding_box())
-        hit('#shot')
+        if not tight: hit('#shot')
         page.wait_for_selector('#feedback',timeout=3000)
         assert "Best chance" in page.text_content("#timing")
         page.evaluate('''()=>{
@@ -59,6 +64,8 @@ with sync_playwright() as pw:
             page.touchscreen.tap(x,y)
         else:
             page.mouse.click(x,y)
+        assert str(num) in page.text_content('#back')
+        hit('#pass')
         page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1')")
         assert page.locator('#sequence').text_content().endswith(str(num))
         assert not errors,errors
