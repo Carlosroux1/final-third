@@ -1,4 +1,4 @@
-# Final Third 0.12
+# Final Third 0.13
 
 Live: https://final-third-football-iq.vercel.app
 
@@ -13,3 +13,5 @@ Version 0.10: shared pitch.js geometry, 105×68 m at uniform 5.4 SVG units/m, re
 Version 0.11: automatic forward carrying into available lanes. The carrier checks projected defender positions, slows near pressure, stops if the path closes and retains the three-second decision window. Passing and shooting interrupt the carry; goalkeeper does not auto-carry. Carry motion included in replay sampling.
 
 Version 0.12: protected decision movement advances at 72% normal simulation speed instead of 32%; defenders advance at a reduced rate in the window. Faster support and ball carrying, short dribbling lanes, tactical progression weighting for viable outlets. Three-second clock protection preserved.
+
+Version 0.13: no fixed decision timer. Estimated seconds to pressure/tackle based on current distance, closing speed and contact duration. Time flows normally in space, slows when pressure is imminent; possession time remains finite. Pressure recalculates continuously and on reception. Tactic purpose and method displayed before each play. Estimate is not a guaranteed safe period.
