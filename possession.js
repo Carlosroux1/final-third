@@ -6,6 +6,8 @@
     TACKLE_TIME = .65,
     P = g.FTPitch;
   const formations = g.FTClubTactics;
+  if (!g.FTGrading && typeof require==='function') require('./grading');
+  const G=g.FTGrading;
 
   function make(k, mirror = false) {
     const f = formations[k % formations.length],
@@ -44,6 +46,8 @@
       actions: 0,
       progress: 0,
       history: [],
+      gradeEvents: [],
+      receivedAt: 35,
       terminal: null,
       tackle: 0,
       plans: [],
@@ -67,6 +71,7 @@
     s.plans = plan(s);
     s.lastCarrier = s.carrier;
     updatePressure(s);
+    s.gradeInitial=s.gradePeak=quality(s);
     return s
   }
 
@@ -647,6 +652,7 @@
       updatePressure(s);
       left -= d
     }
+    if (!s.terminal) s.gradePeak=Math.max(s.gradePeak||0,quality(s));
     return s
   }
 
@@ -711,6 +717,8 @@
     return {dest,goal,duration};
   }
 
+  const gradingAPI=()=>({holder,pitch:P,quality,pressureInfo,offside,canCross,passChoice});
+
   function kick(state, id, type = 'ground', power = null, aim = null, preview = false) {
     let s = copy(state);
     if (s.terminal) throw Error('Possession ended');
@@ -720,6 +728,7 @@
     if (!shot && (!target || id === h.id)) throw Error('Invalid receiver');
     if (shot) type = 'shot';
     if (type === 'cross' && !canCross(s,id)) throw Error('Invalid crossing position');
+    const snapshot=preview?null:G.capture(state,id,type,gradingAPI());
     if (power == null) power = powerFor(s, id, type);
     const ideal = powerFor(s, id, type),
       error = power - ideal,
@@ -738,6 +747,7 @@
       outcome = '';
     if (!shot && offside(s, target)) {
       s.terminal = 'Offside';
+      if(snapshot)s.gradeEvents.push(G.resolve(snapshot,s,'Offside',gradingAPI()));
       return {
         state: s,
         frames: [copy(s)],
@@ -834,6 +844,7 @@
         s.terminal = outcome
       } else {
         s.carrier = target.id;
+        s.receivedAt=s.clock;
         const momentum = leadRun ? .88 : .52;
         target.vx *= momentum;
         target.vy *= momentum;
@@ -881,6 +892,11 @@
         y: s.ball.y
       }
     });
+    if (snapshot) {
+      const event=G.resolve(snapshot,s,outcome,gradingAPI());
+      s.gradeEvents.push(event);
+      s.gradePeak=Math.max(s.gradePeak||0,event.q,event.after);
+    }
     if (!preview) frames.push(copy(s));
     return {
       state: s,
@@ -944,14 +960,7 @@
     return found.sort((a, b) => b.tactical - a.tactical || a.id - b.id).slice(0, limit);
   }
 
-  function breakdown(s) {
-    const finish = s.terminal === 'Goal!' ? 60 : 0;
-    const chance = Math.min(25, Math.max(0, (s.bestChance || 0) - .12) * 37);
-    const buildup = Math.min(15, Math.max(0, s.progress) / 6);
-    const total = Math.round(finish + chance + buildup);
-    // Allocate the rounding remainder so the displayed components sum exactly.
-    return {finish, chance: Math.round(chance), buildup: total - finish - Math.round(chance), total};
-  }
+  function breakdown(s) { return G.breakdown(s); }
 
   function score(s) {
     return breakdown(s).total;
@@ -989,6 +998,7 @@
     canCross,
     score,
     breakdown,
+    gradeSummary: G.summary,
     advice,
     copy,
     plan,

@@ -38,3 +38,16 @@ Run all Node tests with `for f in tests/*.cjs; do node "$f" || exit 1; done`. Ru
 ## 0.23 playtester feedback
 - Distinct turquoise carrier fill and outline, current player shown in the hint, control disappears during ball flight and transfers on reception; replay records possession. Tackled player and turnover are explicitly identified. Pass types, skill and shoot have distinct inline SVG icons. No new controls or timing changes.
 - Rechecked tactical, possession and route tests plus simulated DOM for carrier transfer and flight; actual physical phone testing remains pending. Production status to verify separately.
+
+## 0.24 candidate — grading v1
+- New grading.js records release-time alternatives, coordinates, pressure, elapsed simulation time, outcome, chance-quality change and bypassed opponents. Six capped scores: reading 25, decisions 20, creation 20, execution 15, timing 10, finishing 10. No raw pass totals. Heuristics are not validated IQ or xG measures. Tactical style comparisons remain a separate future stage.
+- New daily storage namespace ft-grade1-daily; earlier results preserved under their old key. In-progress daily results saved after every completed play. Session shares include category averages.
+- Grading, balance, possession, tactics, mirrored sequences, and routes checked in a JS simulation harness; browser tests pending. Production not changed. Review and approve PR before merge and deployment.
+
+- Additional checks: skill, cross, lob, open and through suites also passed in the JS harness. Mock DOM daily session completed all six rounds, partial and final reloads, correct averaging, and preserved the old storage key. Actual Chromium and physical-phone tests remain pending. PR #2 is open for review. Collaboration policy: feature branches only; Carlos authorizes merges and releases.
+
+## 0.25 candidate — attacking style
+- style-profile.js compares short combinations, vertical progression and wide play against available alternatives, not the final grade or club scenario. Minimum eight comparable choices across three plays, with mixed/insufficient fallbacks; only viable selected passes count. Three historical coaching references, not a statistical resemblance model or evaluation of defending. Stored as compact per-play counts and included in sharing; older grading saves still load and may have insufficient evidence.
+- Targeted style tests and six live engine scenario simulations passed in JS harness. Browser and physical-phone tests pending. Added to PR #2, production unchanged.
+
+- Historical coaching references explicitly show past team tenures (Guardiola City 2016–2026, Klopp Liverpool 2015–2024, Conte Inter 2019–2021); not current jobs. Reference links checked against Coaches' Voice analysis. Style regression passed.
