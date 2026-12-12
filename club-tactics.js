@@ -30,7 +30,7 @@ globalThis.FTClubTactics = [
     source: "https://tacticalfootballanalysis.com/barcelona-manchester-city-champions-league-2026-2027-tactical-analysis-tactics/",
     lesson: "The dropping striker creates a link between midfield and attack. Wide forwards can exploit the space vacated by the central player.",
     a: [[4, 306, 135], [5, 312, 239], [2, 369, 37], [3, 355, 311], [6, 371, 207], [8, 396, 91], [10, 432, 252], [7, 481, 48], [9, 474, 189], [11, 474, 317]],
-    instruction: "Let the striker drop short to draw a marker, then find the winger running into the gap.",
+    instruction: "Watch the center-back. If he follows No. 9, release the winger. If he holds, combine through No. 9.",
     defense: {"line": 501, "gap": 48, "interval": 62, "slide": 0.29, "track": 0.7, "rows": [4, 2, 3, 1]}
   },
   {
@@ -80,7 +80,7 @@ globalThis.FTClubTactics = [
     date: "2026-11-29",
     source: "https://tacticost.com/psg-2-0-lorient-ligue-1-tactical-breakdown/",
     lesson: "Exchange positions while retaining width and a supporting passing angle. The rotation should create a lane, not merely movement.",
-    a: [[4, 306, 135], [5, 312, 239], [2, 401, 37], [3, 355, 311], [6, 403, 135], [8, 444, 95], [10, 433, 245], [7, 483, 47], [9, 492, 184], [11, 463, 312]],
+    a: [[4, 306, 135], [5, 312, 239], [2, 435, 37], [3, 355, 311], [6, 403, 135], [8, 444, 95], [10, 433, 245], [7, 483, 47], [9, 492, 184], [11, 463, 312]],
     instruction: "Move the winger inside and use the overlapping fullback or supporting midfielder.",
     defense: {"line": 508, "gap": 50, "interval": 49, "slide": 0.32, "track": 0.65, "rows": [5, 3, 2]}
   },

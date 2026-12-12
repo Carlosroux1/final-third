@@ -163,18 +163,28 @@
         break;
       case 'false9':
         seek(9, 'Drop short', line - 39, 185 + side * 24);
+        const gap = s.d.find(d=>[4,5].includes(d.id) && d.homeX-d.x>13);
+        if (gap) {
+          const runner = (gap.homeY<185)!==s.mirror ? 7 : 11;
+          seek(runner,'Attack vacated channel',line,gap.homeY);
+        }
         seek(wing, 'Inside run', line, 185 + side * 54);
         seek(far, 'Diagonal run', line, 185 - side * 52);
         break;
       case 'cross':
-        seek(9, 'Blind-side run', line, 185 - side * 18);
+        const nine = s.a.find(p=>p.id===9);
+        const tracker = s.d.filter(d=>d.homeX===s.defense.line).sort((a,b)=>dist(a,nine)-dist(b,nine))[0];
+        const gaze = tracker.facingY ?? side;
+        if (!s.lastPass) { seek(9,"Blind-side run",line,185-side*18); } else
+        seek(9, 'Blind-side run', line, tracker.y - (Math.abs(gaze)<.08?side:Math.sign(gaze))*20);
         seek(wing, 'Wide delivery', line, 185 + side * 147);
         seek(far, 'Back post', line - 8, 185 - side * 63);
         break;
       case 'cutback':
         seek(wing, 'Byline run', line, 185 + side * 135);
         seek(9, 'Cutback', Math.max(484, h.x - 45), 185 + side * 18);
-        seek(mid, 'Late arrival', h.x - 34, 185 + side * 66);
+        const deep = h.x>500 && Math.abs(h.y-185)>85;
+        seek(mid, deep?'Late arrival':'Hold the edge', deep ? h.x-28 : 466, 185+side*(deep?43:72));
         break;
       case 'rotate':
         seek(back, 'Overlap', h.x + 89, 185 + side * 154);
@@ -257,13 +267,18 @@
       of runners) {
       const choices = s.d.filter(d => d.id !== 1 && !used.has(d.id) && d.x > 250 && Math.hypot(d.x - p.x, d
         .y - p.y) < 125).sort((a, b) => dist(a, p) - dist(b, p));
-      const d = choices[0];
+      // A pivot already protecting the striker lets the back four hold.
+      // Otherwise a center-back steps out as the false nine checks short.
+      const step = s.pattern==='false9' && p.id===9 && p.x<p.homeX-5 &&
+        (s.marks.some(m=>m.runner===9 && [4,5].includes(m.id)) || !s.d.some(v=>[6,8].includes(v.id) && dist(v,p)<27 && v.x>p.x-9));
+      const center = step && choices.find(v=>[4,5].includes(v.id));
+      const d = center || choices[0];
       if (d) {
         used.add(d.id);
         marks.push({
           id: d.id,
           runner: p.id,
-          x: clamp(p.x + 16, 30, 555),
+          x: clamp(p.x + (center?9:16), 30, 555),
           y: clamp(p.y + (185 - p.y) * .12, 24, 346)
         })
       }
@@ -472,6 +487,10 @@
         move(p,s.touch.x,s.touch.y-s.touch.side*14,35,dt);
         continue;
       }
+      if (s.pattern==='cross') {
+        const gaze = (b.y-p.y)/Math.max(1,dist(b,p));
+        p.facingY = (p.facingY ?? gaze) + (gaze-(p.facingY ?? gaze))*Math.min(1,dt*4);
+      }
       if (p === press) {
         move(p, b.x, b.y, 38 * s.press, dt);
         continue
@@ -576,7 +595,16 @@
         y
       } = supportShape(s, p, h, anchor, line, flight, receiver);
       const run = s.plans.find(r => r.id === p.id);
-      if (run && !flight) {
+      const widePass = flight && [7,11].includes(receiver);
+      const strongSide = receiver===7 ? (s.mirror?1:-1) : (s.mirror?-1:1);
+      // The next run starts on the pass, before the receiver takes a touch.
+      if (widePass && s.pattern==='rotate' && p.id===(receiver===7?2:3)) {
+        x=line-6; y=185+strongSide*153;
+      } else if (widePass && s.pattern==='overload' && p.id===(receiver===7?8:10)) {
+        x=line-9; y=185+strongSide*79;
+      } else if (flight && s.pattern==='counter' && receiver===10 && [7,11,9].includes(p.id)) {
+        x=line-5; y=185+(p.homeY-185)*.7;
+      } else if (run && !flight) {
         x = Math.min(run.x, Math.max(b.x - 4, line - 5));
         y = run.y
       } else if (flight && receiver && [2,3,6,7,8,9,10,11].includes(p.id)) {
