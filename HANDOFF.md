@@ -1,6 +1,6 @@
 # Final Third 0.16
 
-Version 0.16 follows a990b47. Daily and Practice use six clubs once each. Daily preserves the UTC shuffle and resumes matching five-play saves on play six. Tested locally for production. See git log -1 --oneline -- game.js for the gameplay commit.
+Version 0.16 follows a990b47. Daily and Practice use six clubs once each. Daily preserves the UTC shuffle and resumes matching five-play saves on play six. Gameplay commit 05835d6 is live at https://final-third-football-iq.vercel.app. Vercel reported READY and the production HTML and game.js matched the tested files.
 
 - club-tactics.js holds the six drills, coordinates and defensive profiles. pitch.js defines units and camera.
 - possession.js handles adaptive runs, pressure speed, carry, compact defending, receiving, kicks, chance quality, ranking and scoring. Adjust shotPlan and quality together.
