@@ -89,7 +89,7 @@
     $('shotTypes').classList.add('hide');
     $('cross').classList.toggle('hide',!wide);
     $('choices').classList.toggle('hide',picking||!$('showShortcuts').checked);
-    $('hint').textContent=picking?'Choose delivery':mode==='training'?(s.passes?'Build again or Shoot':'Tap a teammate to pass'):'Tap a teammate or choose an action';
+    $('hint').textContent=picking?'Choose delivery':mode==='training'?(s.passes?'Build again or Shoot':'Tap a teammate to pass'):'Tap teammate to pass · goal to shoot';
   }
   function choosePass(){
     if(phase!=='live'||inspecting||shotMenu||selected!==null||targetMenu)return;
@@ -100,9 +100,9 @@
   }
 
   function selectReceiver(id) {
-    if (phase !== 'live' || shotMenu || inspecting || id === s.carrier) return;
+    if (phase !== 'live' || inspecting || id === s.carrier) return;
     if (selected === id) return resumePlay();
-    if(selected===null&&!targetMenu)pausedRead=Math.max(0,holdUntil-performance.now());
+    if(selected===null&&!targetMenu&&!shotMenu)pausedRead=Math.max(0,holdUntil-performance.now());
     trainingUntil=0;
     cancelAnimationFrame(raf);
     passMenu(id);
@@ -132,8 +132,9 @@
   }
 
   function chooseShot(aim=null){
-    if(phase!=='live'||s.objective==='retain'||inspecting||shotMenu||targetMenu||(mode==='training'&&!s.passes))return;
-    if(selected===null)pausedRead=Math.max(0,holdUntil-performance.now());
+    if(phase!=='live'||s.objective==='retain'||inspecting||(mode==='training'&&!s.passes))return;
+    if(shotMenu){if(aim!==null){shotAim=aim;draw(s)}return;}
+    if(selected===null&&!targetMenu)pausedRead=Math.max(0,holdUntil-performance.now());
     cancelAnimationFrame(raf);passMenu();shotMenu=true;shotAim=aim;holdUntil=0;
     $('game').classList.add('shooting');
     $('choices').classList.add('hide');$('actions').classList.add('hide');
@@ -835,7 +836,7 @@
   $('playerPanel').addEventListener('close',closePlayers);
   const pitch = $('pitch');
   pitch.addEventListener('click', e => {
-    if (phase !== 'live'||shotMenu||inspecting) return;
+    if (phase !== 'live'||inspecting) return;
     const P = E.pitch,
       ctm = $('world').getScreenCTM();
     if (!ctm) return;
@@ -851,9 +852,13 @@
       id: v.id,
       d: Math.hypot(v.x - x, v.y - y)
     })).sort((a, b) => a.d - b.d)[0];
-    if (nearest.d < Math.max(P.markerRadius, 22 / Math.hypot(ctm.a,ctm.b)) && nearest.id !== s.carrier) {
-      selectReceiver(nearest.id);
+    if (nearest.d < Math.max(P.markerRadius, 22 / Math.hypot(ctm.a,ctm.b))) {
+      if(nearest.id===s.carrier){resumePlay();$('hint').textContent='Ball carrier · Dribble or Skill';}
+      else selectReceiver(nearest.id);
+      return;
     }
+    // Empty pitch dismisses a deliberate selection without executing an action.
+    resumePlay();
   });
   $('skill').onclick=()=>{
     if(phase==='live' && mode!=='training' && selected===null && !shotMenu && !targetMenu && !inspecting && E.skill(s)) {
