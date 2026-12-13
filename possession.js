@@ -565,7 +565,9 @@
       const t = {x: clamp(p.x + dx, 300, goalSide), y: clamp(p.y + side * dy, 25, 345)};
       const range = dist(h,t);
       if (range < 32 || range > 138 || dist(t,slot)>110) continue;
-      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)),...Object.values(s.arrival?.slots||{}).map(a=>dist(a,t)));
+      // Account for teammates' intended support positions, not only their current positions.
+      const reserved=s.arrival?.slots||s.support?.slots||{};
+      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)),...Object.entries(reserved).filter(([id])=>Number(id)!==p.id).map(([,a])=>dist(a,t)));
       if (gap < 25) continue;
       const room = Math.min(...future.map(d=>dist(d,t)));
       const lane = laneClear({d:future},h,t);
