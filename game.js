@@ -682,7 +682,9 @@
     if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;saveAssessment()}
     const baseline=firstAttempts[i];
     $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'Football IQ: '+baseline.score+'/100 (first try)': 'First try was interrupted';
-    $('learningFeedback').textContent=FTGrading.decisionFeedback(s);
+    const coaching=FTGrading.coachingSummary(s);
+    $('learningFeedback').textContent=coaching.decision;
+    $('learningFeedback').classList.toggle('hide',!coaching.decision);
     if(passed) scores[i]={
       n: s.name,
       points,
@@ -694,15 +696,15 @@
     };
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
-    const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'Good build-up, try again':objective.goal?'Goal! Try the tactic':'Try again';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Goal!':objective.patternDone?'Good build-up':objective.goal?'Goal scored':'Try again';
     $('outcomeText').textContent=s.terminal;
-    $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
+    $('objectiveResult').textContent=mode==='training'?'Training':objective.done?'Objective complete':objective.patternDone?'Finish the chance':coaching.next||s.goalDetail;
     $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
     $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
-    $('explain').textContent=objective.done?feedback.good:objective.patternDone?feedback.good:feedback.next;
-    $('coachTip').textContent=E.advice(s);
+    $('explain').textContent=coaching.good;
+    $('explain').classList.toggle('hide',!coaching.good);
+    $('coachTip').textContent=coaching.next||E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
