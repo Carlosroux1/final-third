@@ -14,7 +14,7 @@ globalThis.FTClubTactics = [
     lesson: "Bayern had committed players forward, so a quick forward pass and a runner attacking the space behind them were more dangerous than slow circulation. In this drill No. 6 starts the attack; No. 7, 9 or 11 can run beyond the recovering defenders.",
     a: [[4, 306, 135], [5, 312, 239], [2, 350, 37], [3, 355, 311], [6, 395, 203], [8, 414, 106], [10, 441, 162], [7, 460, 54], [9, 471, 199], [11, 441, 305]],
     instruction: "Watch the forward runs. Use a through ball or another clear forward delivery before the defenders recover; finish from close range.",
-    defense: {"line": 482, "gap": 54, "interval": 68, "slide": 0.23, "track": 0.36, "rows": [4, 3, 3]}
+    defense: {"line": 482, "gap": 89, "behavior": "recover", "interval": 68, "slide": 0.23, "track": 0.36, "rows": [4, 3, 3]}
   },
   {
     club: "Barcelona",
@@ -65,7 +65,7 @@ globalThis.FTClubTactics = [
     lesson: "A cutback is a pass from a wide advanced position back toward a teammate in the middle. Defenders tend to retreat toward their goal and the keeper covers the near post; a runner arriving behind that retreat can finish with more room. No. 3 starts wide in this drill.",
     a: [[4, 306, 135], [5, 312, 239], [2, 376, 37], [3, 463, 311], [6, 390, 187], [8, 452, 101], [10, 455, 248], [7, 497, 58], [9, 503, 177], [11, 513, 341]],
     instruction: "Carry or pass down the flank. When defenders move toward goal, find a teammate level with or behind the ball in the middle. Use a ground pass rather than forcing a cross at the keeper.",
-    defense: {"line": 523, "gap": 42, "interval": 59, "slide": 0.36, "track": 0.48, "rows": [4, 4, 2]}
+    defense: {"line": 523, "gap": 42, "behavior": "regain", "interval": 59, "slide": 0.36, "track": 0.48, "rows": [4, 4, 2]}
   },
   {
     club: "Paris Saint-Germain",
@@ -99,10 +99,21 @@ globalThis.FTClubTactics = [
     lesson: "A wide overload means bringing extra teammates to one side to force defenders to shift. When they commit, an inside gap or the opposite flank can open. No. 8 starts with a fullback and winger available; the objective is to exploit the space created, not simply accumulate passes.",
     a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 376, 209], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 490, 169], [11, 474, 301]],
     instruction: "Use the nearby fullback, winger or midfielder. If defenders crowd that side, switch to a free teammate on the opposite flank; otherwise pass inside and finish.",
-    defense: {"line": 507, "gap": 47, "interval": 66, "slide": 0.39, "track": 0.44, "rows": [4, 1, 4, 1]}
+    defense: {"line": 530, "gap": 32, "interval": 48, "slide": 0.27, "track": 0.22, "rows": [5, 4, 1], "behavior": "low"}
   }
 ];
 
 // Scenario objectives describe observable actions; scoring does not require a scripted receiver.
 const FTGoals={"counter":["Break behind the defense","Find a runner behind defenders near the box, then score."],"false9":["Use the dropping striker","Use No. 9 to release a runner, or exploit the gap if a center-back follows him. Score."],"cross":["Find a runner from wide","Deliver from a wide position into the central area near goal, then score."],"cutback":["Pass back from the flank","From an advanced wide position, pass back or square to a central teammate near goal. Score."],"rotate":["Combine winger and fullback","Complete a wide winger–fullback combination, then pass into the middle near goal and score."],"overload":["Draw defenders wide","Combine with teammates on one flank, then find space inside or switch sides. Score."]};
 for(const f of FTClubTactics){[f.goalTitle,f.goalDetail]=FTGoals[f.pattern]}
+
+// Authored starting alternatives, not just mirrored coordinates. Same lesson, different entry route.
+const FTContexts=[
+ {situation:'Open counterattack',defenseCue:'Only four outfield defenders begin goal-side. The others retreat and close the space.',decisionCue:'Exploit the space before the defense recovers.',alternate:{carrier:8,positions:{8:[405,116],6:[370,200]}}},
+ {situation:'False nine against tracking defenders',defenseCue:'Central defenders can follow the dropping striker; wide runners exploit the channel.',decisionCue:'Read whether the striker can turn or a marker leaves his line.',alternate:{carrier:6,positions:{6:[398,184],8:[420,95]}}},
+ {situation:'Settled wide defense',defenseCue:'A deep five-player back line watches the ball and tracks runners.',decisionCue:'Find the blind-side run as the defender turns toward the delivery.',alternate:{carrier:11,positions:{11:[448,330],10:[424,252]}}},
+ {situation:'High regain',defenseCue:'The nearest defender closes aggressively in the first two simulated seconds; the block then settles.',decisionCue:'Attack the wide space before the defense resets and find a central cutback.',alternate:{carrier:11,positions:{11:[477,324],3:[436,311]}}},
+ {situation:'Organized tracking block',defenseCue:'The defense tracks runners and shifts with the ball, leaving opportunities for positional exchanges.',decisionCue:'Use winger and fullback movement; switch when the near flank closes.',alternate:{carrier:8,positions:{8:[409,87],6:[379,170]}}},
+ {situation:'Parked bus · low block',defenseCue:'Two deep compact lines protect the central area. The block holds shape unless the ball comes close.',decisionCue:'Use width and patient combinations to draw the block out; attack the resulting gap.',alternate:{carrier:6,positions:{6:[405,185],8:[423,63]}}}
+];
+FTClubTactics.forEach((f,i)=>Object.assign(f,FTContexts[i]));
