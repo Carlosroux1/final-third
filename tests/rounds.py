@@ -41,10 +41,14 @@ with sync_playwright() as pw:
             assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
-                key="ft-goal-required-daily-"+page.text_content("#day")
+                key="ft-assessment-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
-                assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"
+                baseline_key="ft-first-attempt-daily-"+page.text_content("#day")
+                baseline=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",baseline_key)
+                assert len(baseline)==6 and all(r["status"]=="complete" for r in baseline)
+                assert page.text_content("#total")==str((sum(r["score"] for r in baseline)+3)//6)+"/100"
+                assert "6/6 missions passed" in page.text_content("#masteryTotal")
                 page.reload()
                 hit("#daily")
                 page.wait_for_selector("#finish")
