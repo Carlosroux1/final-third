@@ -45,7 +45,10 @@ with sync_playwright() as pw:
                     page.tap('#shot')
                     page.tap('#driven')
                 page.wait_for_selector('#feedback')
-            page.tap('#next')
+            if page.is_enabled('#next'):
+                page.tap('#next')
+            else:
+                page.tap('#replay')
         assert not errors,errors
         print(width,'lob through, loft, empty space and top goal passed')
         page.close()
