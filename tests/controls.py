@@ -12,6 +12,16 @@ with sync_playwright() as pw:
         page.set_default_timeout(8000)
         page.goto(URL)
         assert page.is_visible(".quick-controls")
+        assert page.locator(".help-sections > details").count()==3
+        for section in page.locator(".help-sections > details").all():
+            assert not section.evaluate("(e)=>e.open")
+            section.locator("summary").click()
+            assert section.evaluate("(e)=>e.open")
+            assert section.locator("summary").bounding_box()["height"]>=44
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+            section.locator("summary").click()
+        assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Skill","Driven","Finesse","Chip"]
+        assert sum(map(int,page.locator(".score-reference dd").all_text_contents()))==100
         page.click("#daily")
         assert page.is_visible(".preplay-controls")
         assert "Tap a teammate" in page.text_content(".preplay-controls")
