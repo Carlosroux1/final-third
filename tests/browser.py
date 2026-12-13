@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         num=page.evaluate("document.querySelector('#choices button:enabled').receiver")
         p=page.locator(f'circle[data-target="{num}"]').bounding_box()
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
-        assert "Choose delivery" in page.text_content("#hint")
+        assert "Pass to No." in page.text_content("#hint")
         if page.text_content("#passLabel")=="Tight lane":
             page.tap("#loft")
         else:
