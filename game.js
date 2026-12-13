@@ -689,7 +689,7 @@
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
     const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':'Mission failed · retry';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'So close · finish the chance':objective.goal?'Goal scored · refine the tactic':'Try another approach';
     $('outcomeText').textContent=s.terminal;
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
     $('verdict').className = passed ? 'right' : 'neutral';
@@ -702,6 +702,10 @@
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = passed?'Retry the scenario or continue':'Retry to complete this mission';
     $('feedback').scrollIntoView({block:'start'});
+    $('quickRetry').classList.toggle('hide',mode==='training'||passed);
+    $('replay').textContent=mode==='training'||passed?'Retry scenario':'Review tactic';
+    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 missions completed · '+(passed?'Mission cleared':'Your progress is saved as you clear missions');
+    $('next').classList.toggle('hide',mode!=='training'&&!passed);
     $('next').disabled = mode!=='training'&&!passed;
     $('next').textContent = mode==='training'?'Daily challenge':!passed?'Score with the tactic to continue':i === order.length - 1 ? 'Results' : 'Next';
     hud();
@@ -725,13 +729,14 @@
     return {x:q.ball.x+offset,y:q.ball.y,height:q.ball.height || 0};
   }
 
-  function replay() {
+  function replay(immediate=false) {
     if(phase!=='done')return;
     // Same seed, same flank, same scenario. Replace the previous attempt.
     scores.length=i;
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     load();
-    $('pitch').scrollIntoView({block:'nearest'});
+    if(immediate)start();
+    else $('pitch').scrollIntoView({block:'nearest'});
   }
 
   function next() {
@@ -821,7 +826,8 @@
   $('start').onclick = start;
   $('restartPlay').onclick=()=>{if(phase==='live'||phase==='flight')load()};
   $('next').onclick = next;
-  $('replay').onclick = replay;
+  $('replay').onclick = ()=>replay(false);
+  $('quickRetry').onclick = ()=>replay(true);
   $('shot').onclick = () => chooseShot();
   for(const type of ['driven','finesse','chip'])$(type).onclick=()=>{if(phase==='live'&&shotMenu&&!inspecting)kick('goal',shotAim,type)};
   $('shotBack').onclick=resumePlay;
