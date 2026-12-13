@@ -121,6 +121,8 @@
   function plan(s) {
     const h = holder(s),
       line = Math.max(h.x - 5, Math.max(...s.d.filter(d => d.id !== 1).map(d => d.x)) - 9);
+    // A short look-ahead discourages a lane a moving defender is about to close.
+    const forecast={d:s.d.map(d=>({x:d.x+(d.vx||0)*.32,y:d.y+(d.vy||0)*.32}))};
     const side = (h.y === 185 ? (s.mirror ? 1 : -1) : Math.sign(h.y - 185));
     const top = side === (s.mirror ? 1 : -1),
       wing = top ? 7 : 11,
@@ -150,7 +152,12 @@
         const space = Math.min(...s.a.filter(a => a !== p).concat(active).map(a => dist(a, t)));
         if (space < 23 || dist(t, h) < 35) continue;
         const gap = Math.min(...s.d.map(d => dist(t, d)));
-        const value = Math.min(gap, 41) + Math.min(35, laneClear(s, h, t)) * .93 +
+        const currentLane=Math.min(35,laneClear(s,h,t));
+        const futureLane=Math.min(35,laneClear(forecast,h,t));
+        // Prefer a still-useful existing route, but replan when a better lane emerges.
+        const previous=s.lastCarrier===s.carrier?s.plans.find(r=>r.id===id&&r.kind===kind):null;
+        const continuity=previous?Math.max(0,1-dist(previous,t)/30)*2:0;
+        const value = Math.min(gap, 41) + currentLane*.93 + (futureLane-currentLane)*.12+continuity +
           Math.min(space, 49) * .38 - dist(p, t) * .23 - Math.hypot(dx, dy) * .38;
         if (value > best) {
           target = t;
@@ -868,7 +875,9 @@
       } else {
         s.carrier = target.id;
         s.receivedAt=s.clock;
-        const momentum = leadRun ? .88 : .52;
+        // Cushion a pressured reception; carry more momentum in available space.
+        const room=Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,target)));
+        const momentum = leadRun ? .88 : .52+clamp((room-12)/38,0,1)*.12;
         target.vx *= momentum;
         target.vy *= momentum;
         s.lastPass = {
