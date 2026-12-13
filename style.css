@@ -37,3 +37,6 @@ main:has(#game.playing)>.session-nav{display:none}
 
 /* Maintain clear shot distinctions without extra icon clutter, and allow pre-play inspection. */
 .briefing .play-heading{display:block;padding:0 6px}.briefing .play-heading>.line,.briefing #missionInstruction,.briefing #restartPlay{display:none}.briefing .play-utilities{margin:0;justify-content:flex-end}.playing #shotTypes>button:not(#shotBack){flex-direction:column;gap:2px}.playing #shotTypes>button:not(#shotBack) .action-icon{display:none}.playing #shotTypes>button small{display:block;font-size:10px}.playing #loft small{display:block;font-size:9px}.playing #loft{flex-direction:column;gap:1px}.playing #loft .action-icon{display:none}.playing #aerial #back .action-icon{display:none}.playing .action-deck button:disabled{opacity:.4}.playing #pitch .position-tag{font-size:7.5px}.playing #hint{font-weight:600}
+
+/* v0.29.13 — stable, single-line match state; no additional gameplay controls. */
+.playing .read-strip{min-height:26px;background:#172e2e}.playing .countdown{font-size:11px;line-height:1.25;padding:4px 6px}.playing.choosing .countdown,.playing.in-flight .countdown{color:#d4e6e0}.playing #hint{min-height:30px;display:flex;align-items:center;justify-content:center}.playing .play-heading #clock{min-width:48px;text-align:right}.playing .action-deck button:focus-visible{outline-offset:-3px}

@@ -295,8 +295,9 @@
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu;
     const count=phase==='live'&&selected===null&&!shotMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    $('countdown').classList.toggle('hide',!count&&!settling&&!(mode==='training'&&trainingUntil>0));
-    $('countdown').textContent=mode==='training'&&trainingUntil>0?'Watch the runs':settling?'Team adjusting':count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):'';
+    const message=phase==='flight'?'Ball in flight':phase!=='live'?'':inspecting||selected!==null||shotMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):settling?'Team adjusting':count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):(s.pressure?.danger||0)>.5?'Under pressure':'Play live';
+    $('countdown').classList.toggle('hide',!message);
+    if($('countdown').textContent!==message)$('countdown').textContent=message;
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
     $('decision').classList.toggle('inactive', !active);
     $('decisionTime').textContent = phase==='flight'?'In flight':phase==='ready'?'Ready':phase==='done'?'Complete':active?(s.speed<.4?'Under pressure':'Closing down'):(selected!==null||shotMenu||inspecting?'Paused':settling?'Team adjusting':count?'Read the pitch':'Space available');
@@ -543,11 +544,12 @@
       const label=positions.find(z=>z.key===p.key),x=label?.x??p.x,y=label?.y??p.y;
       marker('role'+p.key,'text',{x,y,transform:'rotate(90 '+x+' '+y+')','text-anchor':'middle','dominant-baseline':'central',class:'position-tag','pointer-events':'none',visibility:label&&(phase==='ready'||$('allPositions').checked||p.key==='a'+controlled||p.key==='a'+selected)?'visible':'hidden','data-role-for':p.key},p.role);
     }
-    const ball=phase==='replay'||phase==='flight'?q.ball:displayBall(q);
+    const ball=phase==='replay'||phase==='flight'||q.terminal?q.ball:displayBall(q);
     marker('shadow','circle',{cx:ball.x,cy:ball.y,r:2.5,fill:'#102622',opacity:ball.height>1?.65:0});
     marker('ball', 'circle', {
-      cx:ball.x,
-      cy:ball.y-Math.min(12,(ball.height||0)*.4),
+      // World +x points toward the top of the rotated pitch. Height never shifts sideways.
+      cx:ball.x+Math.min(12,(ball.height||0)*.4),
+      cy:ball.y,
       r: 2.6 + Math.min(3,(ball.height || 0) * .11),
       fill: 'white',
       stroke: '#203428',
@@ -629,12 +631,17 @@
     hud();
     $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : type === 'lobThrough' ? 'Lob through…' : 'Ball in flight…';
     let begin = performance.now(),
-      duration = Math.max(100, (s.clock - r.state.clock) * 1000);
+      duration = Math.max(100, (s.clock - r.state.clock) * 1000), frameIndex=0;
 
     function animate(now) {
       if (phase !== 'flight') return;
       let f = Math.max(0, Math.min(1, (now - begin) / duration));
-      const t=f*(r.frames.length-1),idx=Math.floor(t),a=r.frames[idx],b=r.frames[Math.min(r.frames.length-1,idx+1)],alpha=t-idx;
+      // Sample by simulation time, not frame count (the final step can be shorter).
+      const clock=s.clock+(r.state.clock-s.clock)*f;
+      while(frameIndex<r.frames.length-1&&r.frames[frameIndex+1].clock>=clock)frameIndex++;
+      const a=r.frames[frameIndex],b=r.frames[Math.min(r.frames.length-1,frameIndex+1)];
+      const span=a.clock-b.clock,alpha=span>0?Math.max(0,Math.min(1,(a.clock-clock)/span)):0;
+      $('clock').textContent=mode==='training'?'Untimed':clock.toFixed(1)+'s';
       const blend=(p,q)=>({...p,x:p.x+(q.x-p.x)*alpha,y:p.y+(q.y-p.y)*alpha});
       draw({...a,a:a.a.map((p,i)=>blend(p,b.a[i])),d:a.d.map((p,i)=>blend(p,b.d[i])),ball:{...blend(a.ball,b.ball),height:(a.ball.height||0)+((b.ball.height||0)-(a.ball.height||0))*alpha}});
       if (f < 1) {
@@ -712,7 +719,7 @@
   function record(q, possession = !q.terminal) {
     const point = ({x,y,id}) => ({x,y,id});
     const frame = {clock:q.clock, carrier:q.carrier, controlled:possession?q.carrier:null, a:q.a.map(point),
-      d:q.d.map(point), ball:displayBall(q), plans:[]};
+      d:q.d.map(point), ball:possession?displayBall(q):{...q.ball}, plans:[]};
     const lastFrame = replayFrames[replayFrames.length-1];
     if (lastFrame && Math.abs(lastFrame.clock-q.clock)<1e-6) replayFrames.pop();
     replayFrames.push(frame);

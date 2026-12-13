@@ -845,7 +845,7 @@
       const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
       if (lob || type === 'cross') s.ball.height = height;
-      if (type === 'loft') s.ball.height = height * .5;
+      if (type === 'loft') s.ball.height = height; // render the same altitude used for interception
       const reach = shot ? clamp(7.5+Math.max(0,time-.18)*14,7.5,17) : 7;
       let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach*A.factor(p,'handling',.002):5.5*A.factor(p,'interceptions',.002))&&
         height<(shot?(p.id===1?2.35*P.scale:1.9*P.scale):(lob||type==='cross'?(p.id===1?15:11):18))&&f>.045);
