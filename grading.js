@@ -26,7 +26,7 @@
     // Preview kicks never collect grading events.
     for(const receiver of s.a){
       if(receiver.id===p.id||api.offside(s,receiver))continue;
-      for(const mode of ['feet','through','loft','lobThrough','cross']){
+      for(const mode of ['feet','strong','through','loft','lobThrough','cross']){
         if(mode==='cross'&&!api.canCross(s,receiver.id))continue;
         const option=api.passChoice(s,receiver.id,mode);
         if(!option)continue;
@@ -105,7 +105,9 @@
     }
     if(done)setup=true;
     const useful=passes.some(a=>a.productive);
-    return {points:done?40:setup?22:useful?8:0,setup,done,label:done?'Mission achieved':setup?'Good setup · finish the pattern':useful?'Useful buildup · mission still open':'Mission still open'};
+    const patternDone=done,goal=s.terminal==='Goal!';
+    done=patternDone&&goal;
+    return {points:done?40:setup?22:useful?8:0,setup,done,patternDone,goal,label:done?'Mission achieved':patternDone?'Pattern complete · goal required':goal?'Goal scored · tactical objective missed':setup?'Good setup · goal and pattern required':useful?'Useful buildup · mission not passed':'Mission not passed'};
   }
   function breakdown(s){
     const actions=s.gradeEvents||[];
@@ -133,8 +135,8 @@
   }
   function encouragement(s){
     const obj=objective(s), events=s.gradeEvents||[], passes=events.filter(completed);
-    const good=obj.done?'You executed the tactical mission.':obj.setup?'You created the setup the mission needed.':obj.points?'Your buildup created useful space.':passes.length?'You kept possession with completed passes.':'Every attempt is a chance to read the pitch.';
-    const next=obj.done?(s.terminal==='Goal!'?'Keep using that pattern under pressure.':'Now look for a clear shooting angle.'):s.goalDetail||'Look for a teammate in open space.';
+    const good=obj.done?'You executed the tactical mission and scored.':obj.patternDone?'You created the required chance, but did not score.':obj.goal?'You scored, but did not execute the required tactical pattern.':obj.setup?'You created the setup the mission needed.':obj.points?'Your buildup created useful space.':passes.length?'You kept possession with completed passes.':'Every attempt is a chance to read the pitch.';
+    const next=obj.done?'Keep using that pattern under pressure.':obj.patternDone?'Retry and finish the chance.':s.instruction||s.goalDetail||'Look for a teammate in open space.';
     return {good,next};
   }
   function summary(s){
