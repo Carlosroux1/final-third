@@ -8,7 +8,7 @@ const routes=[
 [[[0,9,"loft"],[0,"goal","driven"]],[[0.65,9,"cross"],[0.35,8,"through"],[0,"goal","driven"]]],
 [[[0,10,"cross"],[0,9,"ground"],[0,"goal","driven"]],[[0.35,9,"through"],[0,7,"lobThrough"],[0,"goal","driven"]]],
 [[[0,7,"lobThrough"],[0.85,2,"lobThrough"],[0.35,6,"ground"],[0,"goal","chip"]],[[0,7,"lobThrough"],[0.85,2,"lobThrough"],[0.35,10,"through"],[0,"goal","driven"]]],
-[[[0,7,"lobThrough"],[0.35,6,"lobThrough"],[0,"goal","driven"]],[[0,7,"lobThrough"],[0.35,8,"ground"],[0,"goal","driven"]]]
+[[[0,7,"lobThrough"],[0,8,"ground"],[0,"goal","chip"]],[[0,7,"lobThrough"],[0,10,"ground"],[0,"goal","driven"]]]
 ];
 let count=0;
 for(let k=0;k<routes.length;k++){
@@ -42,3 +42,31 @@ for(let k=0;k<6;k++)for(const mirror of [false,true])for(const delay of [.35,.65
 }
 assert.equal(windows,36);
 console.log('36 opening windows retain at least two viable receivers');
+
+// Alternate starting carriers and geometry, each with two routes on both flanks.
+const alternateRoutes=[
+[[[0,7,"lobThrough"],[0,"goal","driven"]],[[0,9,"through"],[0,"goal","driven"]]],
+[[[0,10,"ground"],[.85,7,"lobThrough"],[0,"goal","finesse"]],[[0,10,"ground"],[.85,11,"lobThrough"],[0,"goal","driven"]]],
+[[[0,8,"through"],[0,"goal","driven"]],[[0,9,"lobThrough"],[0,"goal","driven"]]],
+[[[0,10,"cross"],[0,"goal","driven"]],[[.85,8,"ground"],[0,"goal","driven"]]],
+[[[.85,2,"lobThrough"],[0,7,"lobThrough"],[0,6,"lobThrough"],[0,"goal","driven"]],[[.85,2,"lobThrough"],[0,7,"lobThrough"],[0,9,"through"],[0,"goal","driven"]]],
+[[[0,7,"lobThrough"],[0,8,"loft"],[0,10,"lobThrough"],[0,"goal","driven"]],[[0,7,"lobThrough"],[0,8,"loft"],[0,9,"ground"],[0,"goal","driven"]]]
+];
+let alternateCount=0;
+for(let k=0;k<6;k++)for(const mirror of [false,true]){
+ const standard=E.init(k,mirror),alternate=E.init(k,mirror,true);
+ assert.notEqual(standard.carrier,alternate.carrier);
+ assert.ok(alternate.situation&&alternate.defenseCue&&alternate.decisionCue);
+ for(const route of alternateRoutes[k]){
+  let s=E.init(k,mirror,true);
+  for(const [wait,id,type] of route){E.tick(s,wait);assert.equal(s.terminal,null);const r=E.kick(s,id,type);s=r.state;assert.equal(r.outcome,id==='goal'?'Goal!':'Pass completed');}
+  assert.equal(G.objective(s).done,true,JSON.stringify({k,mirror,route}));
+  alternateCount++;
+ }
+}
+assert.equal(alternateCount,24);
+const counter=E.init(0,false),low=E.init(5,false);
+assert.equal(counter.d.filter(d=>d.id!==1&&d.x>E.holder(counter).x).length,4);
+assert.equal(low.d.filter(d=>d.id!==1&&d.x>E.holder(low).x).length,10);
+assert.ok(low.defense.line>counter.defense.line&&low.defense.gap<counter.defense.gap);
+console.log('24 alternate routes verified; 48 total across six scenarios, two starts and both flanks');
