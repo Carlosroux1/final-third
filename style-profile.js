@@ -29,7 +29,7 @@
     const inward=(Math.abs(origin.y-185)-Math.abs(option.arrival.y-185))/scale;
     if(option.type==='cross'||dy>=20||wideStart&&inward>=9&&dx<=8)return 'wide';
     if(dx>=8)return 'vertical';
-    if(option.type==='ground'&&Math.hypot(dx,dy)<=20)return 'combination';
+    if(['ground','soft','strong'].includes(option.type)&&Math.hypot(dx,dy)<=20)return 'combination';
     return null;
   }
   function collect(events){
@@ -66,5 +66,17 @@
     const p=profiles[top.key],confidence=decisions<8||plays<3?'Tentative: small sample.':'Descriptive comparison, not a measured coach match.';
     return {...base,status:'match',key:top.key,...p,confidence,evidence:top.count+' of '+decisions+' observed pass choices used this route.'};
   }
-  g.FTStyle={classify,collect,report,profiles};
+  function collectIndependent(events){
+    const eligible=(events||[]).filter(e=>{
+      const choices=e.alternatives||[],actual=choices.find(a=>a.id===e.to&&a.type===e.type);
+      return !!actual&&new Set(choices.map(a=>classify(e.origin,a)).filter(Boolean)).size>=2;
+    });
+    return collect(eligible);
+  }
+  function independentReport(rows){
+    const r=report(rows);
+    if(r.decisions<8||r.plays<3)return {name:'Not enough independent choices',detail:'At least eight comparable passing decisions across three first attempts are required for a coaching comparison.',confidence:'No coach match assigned.'};
+    return r;
+  }
+  g.FTStyle={classify,collect,report,collectIndependent,independentReport,profiles};
 })(globalThis);

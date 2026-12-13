@@ -15,7 +15,9 @@ for(let k=0;k<6;k++)for(let r=0;r<9;r++){
       assert.equal(result.outcome,'Pass completed');
       const next=result.state;
       const xs=next.d.slice(0,-1).map(p=>p.x);
-      maxDepth=Math.max(maxDepth,(Math.max(...xs)-Math.min(...xs))/E.pitch.scale);
+      const depth=(Math.max(...xs)-Math.min(...xs))/E.pitch.scale;
+      assert.ok(depth<(next.pattern==='counter'?35:30),JSON.stringify({k,depth}));
+      maxDepth=Math.max(maxDepth,depth);
       for(const a of next.a)for(const b of next.a)if(a!==b)
         minGap=Math.min(minGap,Math.hypot(a.x-b.x,a.y-b.y));
       counts[next.buildPhase]=(counts[next.buildPhase]||0)+1;
@@ -32,5 +34,5 @@ for(let k=0;k<6;k++)for(let r=0;r<9;r++){
   }
 }
 console.log({kicks,maxDepth,minGap,counts});
-assert.ok(maxDepth<30&&minGap>2*E.pitch.markerRadius);
+assert.ok(minGap>2*E.pitch.markerRadius);
 assert.ok(counts.recycle&&counts.switch&&counts.progress);

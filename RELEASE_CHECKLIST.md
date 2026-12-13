@@ -3,6 +3,7 @@ Record commit SHA, test environment, actual observed evidence, date and reviewer
 ## Hard v0.30 acceptance gate
 Every checkbox below requires recorded evidence. v0.29.x patch releases may be approved by Carlos while the gate remains open; these do not count as milestone acceptance. No version promotion to v0.30 until all criteria pass and Carlos signs off.
 ## Before milestone merge
+- [ ] Review GAME_DESIGN_GUIDELINES.md against current candidate; document exceptions, evidence and owner decisions. Verify actual match contexts, diverse routes, adaptive decision windows and separate assessment/mastery.
 - [ ] Full engine suite passes in native Node (tests/*.cjs).
 - [ ] Browser smoke and regression tests pass on actual Chromium, including all six scenarios, shot menu, retry and daily save.
 - [ ] Verify UI at 320×568, 390×844 and landscape; no clipped controls, no accidental taps through menus.

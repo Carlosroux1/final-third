@@ -29,8 +29,7 @@ with sync_playwright() as pw:
     suggested=page.evaluate("document.querySelector('#choices button:enabled small').textContent")
     p=page.locator(f'circle[data-target="{num}"]').bounding_box()
     page.touchscreen.tap(p['x']+p['width']/2,p['y']+p['height']/2)
-    if suggested=="Lofted pass":
-        page.tap("#morePasses")
+    if page.text_content("#passLabel")=="Tight lane":
         page.tap("#loft")
     else:
         page.tap("#pass")
@@ -41,6 +40,6 @@ with sync_playwright() as pw:
     assert page.text_content("#verdict")=="Training result"
     assert page.evaluate("JSON.stringify(localStorage)")==before
     page.tap("#next")
-    assert page.text_content("#round")=="Play 2 / 6"
+    assert page.text_content("#round")=="Play 1 / 6"
     assert not errors,errors
     browser.close()

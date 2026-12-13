@@ -20,7 +20,6 @@ with sync_playwright() as pw:
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
         assert "Choose delivery" in page.text_content("#hint")
         if page.text_content("#passLabel")=="Tight lane":
-            page.tap("#morePasses")
             page.tap("#loft")
         else:
             page.tap("#pass")
@@ -38,8 +37,13 @@ with sync_playwright() as pw:
         page.tap("#shot")
         page.tap("#driven")
         page.wait_for_selector("#feedback")
-        page.tap("#next")
-        assert page.text_content("#round")=="Play 2 / 6"
+        assert page.is_disabled("#next"), "A shot without the required pattern cannot advance"
+        assert page.is_visible("#quickRetry")
+        first=page.text_content("#attemptIQ")
+        page.tap("#quickRetry")
+        assert page.text_content("#round")=="Play 1 / 6"
+        assert page.is_visible("#clock")
+        assert "Players start moving" in page.text_content("#countdown")
         assert page.evaluate('window.fieldNode===document.querySelector("#pitch rect")')
         assert not errors,errors
         print(w,h,"direct play and review passed")

@@ -12,6 +12,16 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e: errors.append(e))
         page.set_default_timeout(5000)
         page.goto((Path(__file__).resolve().parents[1]/"index.html").as_uri())
+        # Inject a passed mission result for session persistence tests only.
+        # Real tactical route viability is covered separately, not by this fixture.
+        def passed_fixture():
+            page.evaluate("""() => {
+              const E=FTPossession,G=FTGrading, kick=E.kick, obj=G.objective, breakdown=E.breakdown;
+              E.kick=(s,id,...rest)=>{const r=kick(s,id,...rest);if(id==='goal')r.state.terminal='Goal!';return r};
+              G.objective=s=>s.terminal==='Goal!'?{done:true,patternDone:true,goal:true,setup:true,points:40,label:'Mission achieved'}:obj(s);
+              E.breakdown=s=>{const b=breakdown(s);if(s.terminal==='Goal!'){b.total+=40-b.execution;b.execution=40}return b};
+            }""")
+        passed_fixture()
         page.click("#daily")
         hit = page.tap if width<600 else page.click
         for mode in ["daily","practice"]:
@@ -31,10 +41,14 @@ with sync_playwright() as pw:
             assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
-                key="ft-guided3-daily-"+page.text_content("#day")
+                key="ft-context-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
-                assert page.text_content("#total")==str((sum(r["points"] for r in rows)+3)//6)+"/100"
+                baseline_key="ft-context-first-attempt-"+page.text_content("#day")
+                baseline=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",baseline_key)
+                assert len(baseline)==6 and all(r["status"]=="complete" for r in baseline)
+                assert page.text_content("#total")==str((sum(r["score"] for r in baseline)+3)//6)+"/100"
+                assert "6/6 missions passed" in page.text_content("#masteryTotal")
                 page.reload()
                 hit("#daily")
                 page.wait_for_selector("#finish")
@@ -44,6 +58,7 @@ with sync_playwright() as pw:
                 assert page.text_content("#round")=="Play 6 / 6"
                 assert page.text_content("#match")==names[-1]
                 hit("#home")
+                passed_fixture()
                 hit("#practice")
             print(width,mode,"passed")
         assert not errors,errors

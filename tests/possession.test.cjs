@@ -14,7 +14,10 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
   const opening=s.plans;
   for(let j=0;j<120&&!s.terminal;j++){
     const xs=s.d.slice(0,-1).map(d=>d.x);
-    depth=Math.max(depth,(Math.max(...xs)-Math.min(...xs))/P.scale);
+    const currentDepth=(Math.max(...xs)-Math.min(...xs))/P.scale;
+    // Recovering transition intentionally starts stretched; settled blocks must stay compact.
+    assert.ok(currentDepth<(s.pattern==='counter'?35:30));
+    depth=Math.max(depth,currentDepth);
     if(j%10===0){
       for(const mode of ['ground','through']){
         const opts=E.options(s,mode);
@@ -49,7 +52,7 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
   assert.equal(s.terminal,'Tackled');
 }
 assert.equal(phases.size,3);
-assert.ok(depth<30&&earliest>=4);
+assert.ok(earliest>=4);
 const free=E.init(0),h=E.holder(free);
 for(const d of free.d){d.x=55;d.y=25}
 E.updatePressure(free);

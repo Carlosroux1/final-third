@@ -13,9 +13,10 @@
   if(!g.FTPlayers&&typeof require==='function')require('./player-profiles');
   const A=g.FTPlayers;
 
-  function make(k, mirror = false) {
-    const f = formations[k % formations.length],
-      model = f.defense;
+  function make(k, mirror = false, variation = false) {
+    const original=formations[k % formations.length];
+    const f=variation?{...original,...original.alternate,a:original.a.map(t=>original.alternate.positions?.[t[0]]?[t[0],...original.alternate.positions[t[0]]]:t)}:original;
+    const model = f.defense;
     const player = ([id, x, v]) => {
       const y = mirror ? 370 - v : v;
       return {
@@ -42,7 +43,8 @@
     } = f;
     return {
       ...info,
-      name: f.name + (mirror ? ' · reverse flank' : ''),
+      name: f.name + (variation?' · alternate start':'') + (mirror ? ' · reverse flank' : ''),
+      variation,
       mirror,
       a: a.map(tuple=>{const p=player(tuple);p.role=A.role(p);return p}),
       d,
@@ -66,8 +68,8 @@
     };
   }
 
-  function init(k, mirror) {
-    let s = make(k, mirror);
+  function init(k, mirror, variation=false) {
+    let s = make(k, mirror,variation);
     s.initialX = holder(s).x;
     s.ball = {
       x: holder(s).x,
@@ -420,6 +422,11 @@
     if (t>=1) s.touch=null;
   }
 
+  function dribble(s){
+    if(s.terminal||s.touch||!dribbleTarget(s))return false;
+    s.carryBoostUntil=s.clock-.8;return true;
+  }
+
   function carry(s, dt) {
     if (s.touch) return cut(s,holder(s),dt);
     const h = holder(s),
@@ -433,7 +440,8 @@
       s.dribbling = false;
       return
     }
-    const speed = Math.min(36, Math.max(11, (target.clearance - 14) * 1.8));
+    const boost=s.clock>(s.carryBoostUntil??Infinity)?1.12:1;
+    const speed = Math.min(39, Math.min(36, Math.max(11, (target.clearance - 14) * 1.8))*boost);
     move(h, target.x, target.y, speed, dt);
     s.dribbling = dist(before, h) > .001;
     s.dribbleDistance += dist(before, h);
@@ -473,7 +481,8 @@
 
   function defend(s, b, nearest, dt) {
     const m = s.defense;
-    const shift = clamp((b.x - 411) * .46, -46, 551 - m.line);
+    const recovery=m.behavior==='recover', low=m.behavior==='low', regain=m.behavior==='regain';
+    const shift = recovery?clamp((35-s.clock)*12,0,42):low?clamp((b.x-440)*.20,-12,551-m.line):clamp((b.x - 411) * .46, -46, 551 - m.line);
     const slide = (b.y - 185) * m.slide;
     const press = nearest[0];
     // Keep the next defender goal-side of the press. Reserve both before matching runners.
@@ -500,8 +509,8 @@
         const gaze = (b.y-p.y)/Math.max(1,dist(b,p));
         p.facingY = (p.facingY ?? gaze) + (gaze-(p.facingY ?? gaze))*Math.min(1,dt*4);
       }
-      if (p === press) {
-        move(p, b.x, b.y, 38 * s.press, dt);
+      if (p === press && (!low || dist(p,b)<72)) {
+        move(p, b.x, b.y, (regain&&s.clock>33?43:38) * s.press, dt);
         continue
       }
       const x = p.homeX + shift,
@@ -511,10 +520,10 @@
         x: b.x + 34,
         y: b.y + (185 - b.y) * .23
       } : mark;
-      const weight = p === cover ? .72 : m.track;
+      const weight = p === cover ? (low?.3:.72) : m.track;
       const dx = target ? clamp((target.x - x) * weight, -32, 32) : 0;
       const dy = target ? clamp((target.y - y) * weight, -39, 39) : 0;
-      move(p, Math.min(560, x + dx), clamp(y + dy, 22, 348), 31 * s.press, dt);
+      move(p, Math.min(560, x + dx), clamp(y + dy, 22, 348), (recovery?35:31) * s.press, dt);
     }
   }
   // Steer around teammates, giving the receiver and the carrier priority.
@@ -556,7 +565,9 @@
       const t = {x: clamp(p.x + dx, 300, goalSide), y: clamp(p.y + side * dy, 25, 345)};
       const range = dist(h,t);
       if (range < 32 || range > 138 || dist(t,slot)>110) continue;
-      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)),...Object.values(s.arrival?.slots||{}).map(a=>dist(a,t)));
+      // Account for teammates' intended support positions, not only their current positions.
+      const reserved=s.arrival?.slots||s.support?.slots||{};
+      const gap = Math.min(...s.a.filter(a=>a!==p).map(a=>dist(a,t)),...Object.entries(reserved).filter(([id])=>Number(id)!==p.id).map(([,a])=>dist(a,t)));
       if (gap < 25) continue;
       const room = Math.min(...future.map(d=>dist(d,t)));
       const lane = laneClear({d:future},h,t);
@@ -791,7 +802,7 @@
       y: target.y
     };
     const lob = type === 'lobThrough';
-    const speed = shot ? 1 : type === 'cross' ? 104*A.factor(h,'crossing',.0015) : (88+power*.96)*A.factor(h,'passing');
+    const speed = shot ? 1 : type === 'cross' ? 104*A.factor(h,'crossing',.0015) : (88+power*.96)*A.factor(h,'passing')*(type==='strong'?1.18:1);
     const leadRun = lob || type === 'through' ? throughRun(s,target,origin,lob,speed) : null;
     if (leadRun) dest = leadRun.dest;
     else if (target) {
@@ -868,7 +879,7 @@
           outcome = 'Shot wide';
           s.terminal = outcome
         }
-      } else if (Math.abs(error) > 30 || dist(target, s.ball) > 9 || dest.x > P.right || dest.x < P.left ||
+      } else if (Math.abs(error) > 30 || dist(target, s.ball) > (type==='strong'?7.5:9) || dest.x > P.right || dest.x < P.left ||
         dest.y < P.top || dest.y > P.bottom) {
         outcome = 'Pass misplaced';
         s.terminal = outcome
@@ -877,7 +888,7 @@
         s.receivedAt=s.clock;
         // Cushion a pressured reception; carry more momentum in available space.
         const room=Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,target)));
-        const momentum = leadRun ? .88 : .52+clamp((room-12)/38,0,1)*.12;
+        const momentum = leadRun ? .88 : (.52+clamp((room-12)/38,0,1)*.12)*(type==='strong'?.88:1);
         target.vx *= momentum;
         target.vy *= momentum;
         s.lastPass = {
@@ -1028,6 +1039,7 @@
     offside,
     tick,
     skill,
+    dribble,
     kick,
     powerFor,
     canCross,
