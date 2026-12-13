@@ -126,7 +126,7 @@
       if (!pass) continue;
       const {x,y} = pass.arrival;
       const metres = Math.hypot(x-player.x,y-player.y)/E.pitch.scale;
-      tag.textContent = Math.round(metres) + ' m lead';
+      tag.textContent = Math.round(metres) + ' m ahead';
       tag.style.color = color;
       runPreview.push({id,x,y,color,type});
     }
@@ -286,10 +286,11 @@
     draw(s)
   }
 
+  let flightMessage='Pass in play';
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu&&!targetMenu;
     const count=phase==='live'&&selected===null&&!shotMenu&&!targetMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    const message=phase==='flight'?'Ball in flight':phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):settling?'First touch':count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):(s.pressure?.danger||0)>.5?'Under pressure':'Play live';
+    const message=phase==='flight'?flightMessage:phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':settling?'First touch':s.touch?'Skill move':s.dribbling?'Driving forward':(s.pressure?.danger||0)>.25?'Under pressure':'In possession';
     $('countdown').classList.toggle('hide',!message);
     if($('countdown').textContent!==message)$('countdown').textContent=message;
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
@@ -591,7 +592,7 @@
     E.tick(s,dt*Math.max(.45,factor));
     if(now>=settlingUntil)settlingUntil=0;
     last = now;
-    $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : s.keeperRush?'Keeper rushing out': (s
+    $('status').textContent = s.touch ? 'Skill move' : s.pressure ? (s.speed < .4 ? 'Man on!' : 'Under pressure') : s.keeperRush?'Keeper coming out': (s
       .dribbling ? 'Dribbling' : 'Space available');
     skillControl();
     if (carrySample-s.clock>=.035) {
@@ -617,11 +618,12 @@
     r.frames.forEach(q=>record(q,false));
     record(r.state,!r.state.terminal);
     passMenu();
+    flightMessage=id==='goal'?'Shot away':type==='cross'?'Cross into the box':type==='lobThrough'?'Ball over the top':'Pass in play';
     phase = 'flight';
-    $('hint').textContent = 'Ball in flight';
+    $('hint').textContent = flightMessage;
     controls();
     hud();
-    $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : type === 'lobThrough' ? 'Lob through…' : 'Ball in flight…';
+    $('status').textContent = flightMessage;
     let begin = performance.now(),
       duration = Math.max(100, (s.clock - r.state.clock) * 1000), frameIndex=0;
 
@@ -649,7 +651,7 @@
       }
       phase = 'live';
       passMenu();
-      $('status').textContent = s.buildPhase === 'recycle' ? 'Pass complete.' : 'No. ' + s.carrier +
+      $('status').textContent = s.buildPhase === 'recycle' ? 'Pass completed.' : 'No. ' + s.carrier +
         ' has the ball.';
       hud();
       receivers(true);
@@ -704,7 +706,7 @@
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
-    $('hint').textContent = passed?'Retry the scenario or continue':'Retry to complete this mission';
+    $('hint').textContent = passed?'Play again or continue':'Try again';
     $('feedback').scrollIntoView({block:'start'});
     $('quickRetry').classList.toggle('hide',mode==='training'||passed);
     $('replay').textContent=mode==='training'||passed?'Play again':'Review';
@@ -895,7 +897,7 @@
     }
   };
   $('back').onclick = resumePlay;
-  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){if(E.dribble(s)){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='Carry into space';}else $('hint').textContent='No clear space — try a pass';}};
+  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){if(E.dribble(s)){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='Drive into space';}else $('hint').textContent='No space. Try a pass.';}};
   $('pass').onclick = () => kick(selected,null,'ground');
   $('strong').onclick = () => kick(selected,null,'strong');
   $('through').onclick = () => kick(selected,null,'through');
