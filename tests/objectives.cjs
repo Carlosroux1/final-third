@@ -31,3 +31,18 @@ assert.equal(G.objective({pattern:'cutback',terminal:'Goal!',gradeEvents:[pass(3
 assert.equal(G.objective({pattern:'rotate',terminal:'Goal!',gradeEvents:[pass(2,3,460,40,480,45),pass(3,9,480,45,520,180)]}).done,false);
 for(let k=0;k<6;k++){const s=E.init(k);assert.ok(s.goalTitle&&s.goalDetail)}
 console.log('Six objectives, both flanks, partial completion and unrelated goal paths passed.');
+
+for(const [pattern,gradeEvents] of Object.entries(samples)){
+ const review=G.coachingSummary({pattern,gradeEvents,terminal:'Goal!'});
+ assert.ok(review.good.includes('No. '+gradeEvents.at(-1).from));
+ assert.ok(review.good.includes('No. '+gradeEvents.at(-1).to));
+ assert.equal(review.next,'');
+ const failed=G.coachingSummary({pattern,gradeEvents:[],terminal:'Time expired'});
+ assert.ok(failed.next);
+ assert.equal(failed.good,'');
+}
+assert.match(G.coachingSummary({pattern:'counter',gradeEvents:samples.counter,terminal:'Saved'}).good,/3 defenders/);
+assert.match(G.coachingSummary({pattern:'cutback',gradeEvents:samples.cutback,terminal:'Goal!'}).good,/No\. 11 cut the ball back to No\. 9/);
+assert.match(G.coachingSummary({pattern:'rotate',gradeEvents:samples.rotate,terminal:'Goal!'}).good,/No\. 7 linked with No\. 2/);
+assert.match(G.decisionFeedback({gradeEvents:[{from:8,to:7,type:'ground',outcome:'Intercepted',alternatives:[{id:9,type:'through',value:.8,room:5}]}]}),/No\. 9 \(5 m/);
+console.log('Specific event-backed coaching across six tactical objectives passed.');
