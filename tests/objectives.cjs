@@ -31,3 +31,46 @@ assert.equal(G.objective({pattern:'cutback',terminal:'Goal!',gradeEvents:[pass(3
 assert.equal(G.objective({pattern:'rotate',terminal:'Goal!',gradeEvents:[pass(2,3,460,40,480,45),pass(3,9,480,45,520,180)]}).done,false);
 for(let k=0;k<6;k++){const s=E.init(k);assert.ok(s.goalTitle&&s.goalDetail)}
 console.log('Six objectives, both flanks, partial completion and unrelated goal paths passed.');
+
+for(const [pattern,gradeEvents] of Object.entries(samples)){
+ const review=G.coachingSummary({pattern,gradeEvents,terminal:'Goal!'});
+ assert.ok(review.good.includes('No. '+gradeEvents.at(-1).from));
+ assert.ok(review.good.includes('No. '+gradeEvents.at(-1).to));
+ assert.equal(review.next,'');
+ const failed=G.coachingSummary({pattern,gradeEvents:[],terminal:'Time expired'});
+ assert.ok(failed.next);
+ assert.equal(failed.good,'');
+}
+assert.match(G.coachingSummary({pattern:'counter',gradeEvents:samples.counter,terminal:'Saved'}).good,/3 defenders/);
+assert.match(G.coachingSummary({pattern:'cutback',gradeEvents:samples.cutback,terminal:'Goal!'}).good,/No\. 11 cut the ball back to No\. 9/);
+assert.match(G.coachingSummary({pattern:'rotate',gradeEvents:samples.rotate,terminal:'Goal!'}).good,/No\. 7 linked with No\. 2/);
+assert.match(G.decisionFeedback({gradeEvents:[{from:8,to:7,type:'ground',outcome:'Intercepted',alternatives:[{id:9,type:'through',value:.8,room:5}]}]}),/No\. 9 \(5 m/);
+console.log('Specific event-backed coaching across six tactical objectives passed.');
+
+const deliveryTypes={ground:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lobbed through ball',loft:'lofted pass',cross:'cross'};
+for(const [type,label] of Object.entries(deliveryTypes)){
+ const ev={...samples.counter[0],type};
+ const review=G.coachingSummary({pattern:'counter',gradeEvents:[ev],terminal:'Goal!'});
+ assert.ok(review.good.includes(label));
+}
+for(const [type,label] of Object.entries({driven:'driven shot',finesse:'finesse shot',chip:'chip'})){
+ const ev={from:9,to:'goal',type,outcome:'Saved',finishContext:{range:17}};
+ assert.ok(G.decisionFeedback({gradeEvents:[ev]}).includes(label+' from 17 m was saved'));
+ assert.ok(G.decisionFeedback({gradeEvents:[{...ev,outcome:'Goal!'}]}).includes('scored with a '+label));
+}
+assert.match(G.actionDescription({from:8,to:9,type:'strong',outcome:'Intercepted',contact:{opponent:4,keeper:false}}),/strong pass to No\. 9 was intercepted by opposition No\. 4/);
+assert.match(G.actionDescription({from:9,to:'goal',type:'chip',outcome:'Shot wide',missReason:'over'}),/chip went over the bar/);
+assert.match(G.decisionFeedback({gradeEvents:[{from:9,to:'goal',type:'driven',outcome:'Saved',finishAlternatives:[{type:'chip',outcome:'Goal!'}]}]}),/chip scored from the same position in the simulation/);
+assert.ok(!G.decisionFeedback({gradeEvents:[{from:9,to:'goal',type:'driven',outcome:'Saved',finishAlternatives:[{type:'chip',outcome:'Saved'}]}]}).includes('chip'));
+for(const type of ['driven','finesse','chip']){
+ const s=E.init(0),before=JSON.stringify(s);
+ const r=E.kick(s,'goal',type),preview=E.kick(s,'goal',type,null,null,true);
+ const ev=r.state.gradeEvents.at(-1);
+ assert.equal(JSON.stringify(s),before);
+ assert.equal(ev.type,type);
+ assert.equal(r.outcome,preview.outcome);
+ assert.equal(ev.finishAlternatives.length,2);
+ for(const alt of ev.finishAlternatives)assert.equal(alt.outcome,E.kick(s,'goal',alt.type,null,null,true).outcome);
+ assert.ok(Number.isFinite(ev.finishContext.range));
+}
+console.log('Exact six pass types, three finishes, recorded contact, miss reasons and verified same-position alternatives passed.');

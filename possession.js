@@ -791,6 +791,12 @@
       }
     }
     const strike = shot ? shotPlan(s, aim, type) : null;
+    // Record shot context for coaching only; never change the score or trajectory.
+    if(snapshot&&shot){
+      const keeper=state.d.find(p=>p.id===1);
+      snapshot.finishContext={range:Math.hypot(P.right-origin.x,P.cy-origin.y)/P.scale,keeperDepth:(P.right-keeper.x)/P.scale,keeperRush:!!state.keeperRush,aim:aim==null?'automatic':'manual'};
+      snapshot.finishAlternatives=S.types.filter(t=>t!==type).map(t=>({type:t,outcome:kick(state,'goal',t,null,aim,true).outcome}));
+    }
     if(shot)s.shotFlight={time:0};
     if (shot) s.bestChance = Math.max(s.bestChance || 0, strike.q);
     const goalY = strike?.end.y;
@@ -861,6 +867,7 @@
       let hit = s.d.find(p => dist(p,s.ball)<(p.id===1?reach*A.factor(p,'handling',.002):5.5*A.factor(p,'interceptions',.002))&&
         height<(shot?(p.id===1?2.35*P.scale:1.9*P.scale):(lob||type==='cross'?(p.id===1?15:11):18))&&f>.045);
       if (hit) {
+        if(snapshot)snapshot.contact={opponent:hit.id,keeper:hit.id===1};
         outcome = shot && hit.id === 1 ? 'Saved' : shot ? 'Shot blocked' : 'Intercepted';
         s.terminal = outcome
       }
@@ -876,11 +883,13 @@
           outcome = 'Goal!';
           s.terminal = outcome
         } else {
+          if(snapshot)snapshot.missReason=s.ball.height>2.44*P.scale-P.ballRadius?'over':dest.y<P.goalTop+P.ballRadius||dest.y>P.goalBottom-P.ballRadius?'wide':'power';
           outcome = 'Shot wide';
           s.terminal = outcome
         }
       } else if (Math.abs(error) > 30 || dist(target, s.ball) > (type==='strong'?7.5:9) || dest.x > P.right || dest.x < P.left ||
         dest.y < P.top || dest.y > P.bottom) {
+        if(snapshot)snapshot.missReason=dest.x>P.right||dest.x<P.left||dest.y<P.top||dest.y>P.bottom?'out':Math.abs(error)>30?'power':'uncontrolled';
         outcome = 'Pass misplaced';
         s.terminal = outcome
       } else {

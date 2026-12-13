@@ -37,6 +37,20 @@ with sync_playwright() as pw:
                 hit("#next")
             assert len(set(names))==6
             assert page.locator("#results > div").count()==6
+            assert page.is_visible("#iqBars")
+            assert page.locator("#iqBars .grade-row").count()==4
+            assert page.locator("#masteryBars .grade-row").count()==6
+            assert not page.locator("#resultsDetail").evaluate("(e)=>e.open")
+            iq_rows=page.locator("#iqBars strong").all_text_contents()
+            assert sum(int(x.split("/")[0]) for x in iq_rows)==int(page.text_content("#total").split("/")[0])
+            assert sum(int(x.split("/")[1]) for x in iq_rows)==100
+            hit("#resultsDetail summary")
+            assert page.is_visible("#masteryBars")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            mastery_rows=page.locator("#masteryBars strong").all_text_contents()
+            assert sum(int(x.split("/")[1]) for x in mastery_rows)==100
+            assert sum(int(x.split("/")[0]) for x in mastery_rows)==int(page.text_content("#masteryTotal").split("/")[0])
+            hit("#resultsDetail summary")
             assert page.text_content("#styleName")
             assert page.text_content("#styleDetail")
             if mode=="daily":

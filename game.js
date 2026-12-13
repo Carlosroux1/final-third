@@ -93,7 +93,7 @@
     $('shotTypes').classList.add('hide');
     $('cross').classList.toggle('hide',!wide);
     $('choices').classList.toggle('hide',picking||!$('showShortcuts').checked);
-    $('hint').textContent=picking?'Choose delivery':mode==='training'?(s.passes?'Build again or Shoot':'Tap a teammate to pass'):'Tap teammate to pass · goal to shoot';
+    $('hint').textContent=picking?'Pick a pass':mode==='training'?(s.passes?'Pass again or shoot':'Tap a teammate to pass'):'';
   }
   function choosePass(){
     if(phase!=='live'||inspecting||shotMenu||selected!==null||targetMenu)return;
@@ -110,14 +110,14 @@
     trainingUntil=0;
     cancelAnimationFrame(raf);
     passMenu(id);
-    $('status').textContent = 'Paused · choose delivery';
+    $('status').textContent = 'Paused';
     holdUntil=0;
     hud();
-    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'Controlled · to feet' : 'Tight lane';
-    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Power · to feet':'Tight lane';
+    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
+    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Fast to feet':'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
-    $('hint').textContent='No. '+id+' · Choose delivery';
+    $('hint').textContent='Pass to No. '+id;
     for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
@@ -126,7 +126,7 @@
       if (!pass) continue;
       const {x,y} = pass.arrival;
       const metres = Math.hypot(x-player.x,y-player.y)/E.pitch.scale;
-      tag.textContent = Math.round(metres) + ' m lead';
+      tag.textContent = Math.round(metres) + ' m ahead';
       tag.style.color = color;
       runPreview.push({id,x,y,color,type});
     }
@@ -142,8 +142,8 @@
     cancelAnimationFrame(raf);passMenu();shotMenu=true;shotAim=aim;holdUntil=0;
     $('game').classList.add('shooting');
     $('choices').classList.add('hide');$('actions').classList.add('hide');
-    $('shotTypes').classList.remove('hide');$('hint').textContent='Choose your shot type';
-    $('status').textContent='Paused · choose finish';hud();controls();draw(s);
+    $('shotTypes').classList.remove('hide');$('hint').textContent='Pick your shot';
+    $('status').textContent='Paused';hud();controls();draw(s);
     $('driven').focus({preventScroll:true});
   }
 
@@ -251,20 +251,20 @@
     s = E.init(order[i].k, order[i].mirror,order[i].variation);
     $('round').textContent = 'Play ' + (i + 1) + ' / ' + order.length;
     $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
-    $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
+    $('name').textContent = s.name.split(' · ')[1] || s.name;
     $('context').textContent = s.context;
     $('tactic').textContent = s.goalDetail || s.instruction || '';
-    $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
-    $('briefing').textContent='Why it works: '+(s.lesson||s.context);
-    $('examplePlay').textContent=mode==='training'||firstAttempts[i]?'Coaching example: '+s.instruction:'First attempt: use the tactical principle above and choose your own route. Detailed coaching follows your attempt.';
-    const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,zone=Math.abs(lateral)<6?'central':Math.abs(lateral)<19?'half-space':'wide flank';
-    $('defenseShape').textContent=s.situation+' · '+s.defenseCue+' Start: No. '+h.id+', '+zone+', '+Math.round((E.pitch.right-h.x)/E.pitch.scale)+' m from the goal line. '+s.decisionCue+' Inspired drill, not a full match recreation.';
-    $('scenarioContext').textContent=s.situation;
-    $('matchDetails').open=mode!=='training';
+    $('goalTitle').textContent=s.goalTitle||'Create a chance';
+    $('briefing').textContent=s.lesson||s.context;
+    $('examplePlay').textContent=mode==='training'||firstAttempts[i]?s.instruction:'';
+    const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,flank=lateral<0?'left':'right',zone=Math.abs(lateral)<6?'centrally':Math.abs(lateral)<19?'in the '+flank+' half-space':'on the '+flank+' flank';
+    $('defenseShape').textContent='No. '+h.id+' starts '+zone+'. '+s.defenseCue;
+    $('scenarioContext').textContent=mode==='training'?'Practise at your own pace.':s.decisionCue;
+    $('matchDetails').open=false;
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
     $('missionInstruction').textContent=s.goalDetail||s.instruction||'';
-    $('openingInstruction').textContent=mode==='training'?'Watch the players move, then choose a pass. Training pauses for each decision and does not affect your daily score.':'Players start moving after 3 seconds. You can pass or shoot sooner.';
+    $('openingInstruction').textContent=mode==='training'?'No timer. Try a pass, then shoot.':'3 seconds to look around before players move.';
     if(mode==='training'){$('name').textContent='Learn the controls';$('goalTitle').textContent='Complete a pass, then shoot';$('tactic').textContent='The turquoise player has the ball. Gold arrows show main runs.';$('missionLive').textContent='Pass, then shoot';}
     const src = $('matchSource');
     src.replaceChildren();
@@ -273,10 +273,10 @@
       link.href = s.source;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Real match reference · '+s.date;
+      link.textContent = 'Original match analysis';
       src.append(link)
     }
-    $('status').textContent = 'Tap Start.';
+    $('status').textContent = 'Tap Play.';
     $('objective').textContent = s.goalTitle || 'Create a clear chance';
     $('feedback').classList.add('hide');
     $('start').classList.remove('hide');
@@ -286,10 +286,11 @@
     draw(s)
   }
 
+  let flightMessage='';
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu&&!targetMenu;
     const count=phase==='live'&&selected===null&&!shotMenu&&!targetMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    const message=phase==='flight'?'Ball in flight':phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):settling?'First touch':count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):(s.pressure?.danger||0)>.5?'Under pressure':'Play live';
+    const message=phase==='flight'?flightMessage:phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':s.touch?'Skill move':s.dribbling?'Driving forward':settling?'First touch':(s.pressure?.danger||0)>.25?'Under pressure':'In possession';
     $('countdown').classList.toggle('hide',!message);
     if($('countdown').textContent!==message)$('countdown').textContent=message;
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
@@ -591,7 +592,7 @@
     E.tick(s,dt*Math.max(.45,factor));
     if(now>=settlingUntil)settlingUntil=0;
     last = now;
-    $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Release the ball' : 'Defender closing') : s.keeperRush?'Keeper rushing out': (s
+    $('status').textContent = s.touch ? 'Skill move' : s.pressure ? (s.speed < .4 ? 'Man on!' : 'Under pressure') : s.keeperRush?'Keeper coming out': (s
       .dribbling ? 'Dribbling' : 'Space available');
     skillControl();
     if (carrySample-s.clock>=.035) {
@@ -617,11 +618,12 @@
     r.frames.forEach(q=>record(q,false));
     record(r.state,!r.state.terminal);
     passMenu();
+    flightMessage=id==='goal'?'Shot away':type==='cross'?'Cross in':type==='lobThrough'?'Over the top':'Pass in play';
     phase = 'flight';
-    $('hint').textContent = 'Ball in flight';
+    $('hint').textContent = '';
     controls();
     hud();
-    $('status').textContent = id === 'goal' ? 'Shot in flight…' : type === 'cross' ? 'Cross in flight…' : type === 'lobThrough' ? 'Lob through…' : 'Ball in flight…';
+    $('status').textContent = flightMessage;
     let begin = performance.now(),
       duration = Math.max(100, (s.clock - r.state.clock) * 1000), frameIndex=0;
 
@@ -649,7 +651,7 @@
       }
       phase = 'live';
       passMenu();
-      $('status').textContent = s.buildPhase === 'recycle' ? 'Pass complete.' : 'No. ' + s.carrier +
+      $('status').textContent = s.buildPhase === 'recycle' ? 'Pass completed.' : 'No. ' + s.carrier +
         ' has the ball.';
       hud();
       receivers(true);
@@ -679,8 +681,10 @@
     const iq=FTGrading.assessment(s);
     if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;saveAssessment()}
     const baseline=firstAttempts[i];
-    $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'First-attempt decision score: '+baseline.score+'/100 · '+(passed?'Tactic mastered':'Keep practicing'): 'First attempt interrupted · no baseline score';
-    $('learningFeedback').textContent=FTGrading.decisionFeedback(s);
+    $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'Football IQ: '+baseline.score+'/100 (first try)': 'First try was interrupted';
+    const coaching=FTGrading.coachingSummary(s);
+    $('learningFeedback').textContent=coaching.decision;
+    $('learningFeedback').classList.toggle('hide',!coaching.decision);
     if(passed) scores[i]={
       n: s.name,
       points,
@@ -688,30 +692,30 @@
       passes: s.passes,
       grade:parts,
       stats,
-      style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after}))
+      style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after,description:FTGrading.actionDescription(a)}))
     };
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
-    const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'So close · finish the chance':objective.goal?'Goal scored · refine the tactic':'Try another approach';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Goal!':objective.patternDone?'Good build-up':objective.goal?'Goal scored':'Try again';
     $('outcomeText').textContent=s.terminal;
-    $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
+    $('objectiveResult').textContent=mode==='training'?'Training':objective.done?'Objective complete':objective.patternDone?'Finish the chance':coaching.next||s.goalDetail;
     $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
     $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
-    $('explain').textContent=feedback.good+' '+feedback.next;
-    $('coachTip').textContent=E.advice(s);
+    $('explain').textContent=coaching.good;
+    $('explain').classList.toggle('hide',!coaching.good);
+    $('coachTip').textContent=coaching.next||E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
-    $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
+    $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>FTGrading.actionDescription(a)+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
-    $('hint').textContent = passed?'Retry the scenario or continue':'Retry to complete this mission';
+    $('hint').textContent = passed?'Play again or continue':'Try again';
     $('feedback').scrollIntoView({block:'start'});
     $('quickRetry').classList.toggle('hide',mode==='training'||passed);
-    $('replay').textContent=mode==='training'||passed?'Retry scenario':'Review tactic';
-    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 missions completed · '+(passed?'Mission cleared':mode==='daily'?'Your completed missions are saved':'Your completed missions count toward this round');
+    $('replay').textContent=mode==='training'||passed?'Play again':'Review';
+    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 completed';
     $('next').classList.toggle('hide',mode!=='training'&&!passed);
     $('next').disabled = mode!=='training'&&!passed;
-    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Score with the tactic to continue':i === order.length - 1 ? 'Results' : 'Next';
+    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Try again':i === order.length - 1 ? 'Results' : 'Next';
     hud();
     draw(s)
   }
@@ -766,14 +770,24 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
-    $('iqCoverage').textContent=measured.length+'/6 first attempts assessed. '+(measured.length<6?'Incomplete sample; not comparable to a full score.':'Simulation-based decision score, not a validated IQ test.');
-    $('masteryTotal').textContent='Tactical mastery: '+scores.length+'/6 missions passed · execution grade '+total+'/100';
-    $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
+    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':'Based on your first attempt at each attack';
+    $('resultsDetail').open=false;
+    function renderScoreBars(id,parts,metrics,labels,available){
+      $(id).replaceChildren(...Object.entries(metrics).map(([key,max])=>{
+        const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('div');
+        row.className='grade-row';label.textContent=labels[key]||key;value.textContent=available?parts[key]+'/'+max:'—/'+max;
+        track.className='grade-track';fill.style.width=available?(100*parts[key]/max)+'%':'0%';track.append(fill);row.append(label,value,track);return row;
+      }));
+    }
+    renderScoreBars('iqBars',iq.parts,FTGrading.IQ_METRICS,iqLabels,iqTotal!==null);
+    renderScoreBars('masteryBars',mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Chance creation',execution:'Tactical objective',timing:'Timing',finishing:'Finishing'},total!==null);
+    $('masteryTotal').textContent=(total===null?'Not scored':total+'/100')+' · '+scores.length+'/6 missions passed';
+    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
-    $('sessionGrade').textContent='Mastery grade: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
+    $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=(style.coach?'Historical parallels: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
+    $('styleDetail').textContent=[style.coach?'Reminiscent of '+style.coach+' at '+style.team+'.':'',style.detail,style.evidence,style.confidence].filter(Boolean).join(' ');
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;
@@ -781,20 +795,20 @@
       let row = document.createElement('div'),
         a = document.createElement('span'),
         b = document.createElement('strong');
-      a.textContent = (j + 1) + '. ' + (x.mission||x.n) + ' · ' + x.outcome+' · '+(x.objective||'Mission score '+x.grade.execution+'/40');
+      a.textContent = (j + 1) + '. ' + (x.mission||x.n);
       b.textContent = x.points + '/100';
       row.append(a,b);
       if(x.actions?.length){
         const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('p');
-        summary.textContent='Decision breakdown';
-        list.textContent=x.actions.map(z=>'No. '+z.from+' → '+(z.to==='goal'?z.type+' shot':'No. '+z.to+' ('+z.type+')')+': '+z.outcome).join('\n');
+        summary.textContent='See decisions';
+        list.textContent=x.actions.map(z=>z.description||FTGrading.actionDescription(z)).join('\n');
         details.append(summary,list);row.append(details);
       }
       return row
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('iqGrade').textContent+'\n'+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
+        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('iqGrade').textContent+'\nTactical mastery: '+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'
@@ -880,7 +894,7 @@
       d: Math.hypot(v.x - x, v.y - y)
     })).sort((a, b) => a.d - b.d)[0];
     if (nearest.d < Math.max(P.markerRadius, 22 / Math.hypot(ctm.a,ctm.b))) {
-      if(nearest.id===s.carrier){resumePlay();$('hint').textContent='Ball carrier · Dribble or Skill';}
+      if(nearest.id===s.carrier){resumePlay();$('hint').textContent='';}
       else selectReceiver(nearest.id);
       return;
     }
@@ -895,7 +909,7 @@
     }
   };
   $('back').onclick = resumePlay;
-  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){if(E.dribble(s)){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='Carry into space';}else $('hint').textContent='No clear space — try a pass';}};
+  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){if(E.dribble(s)){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='';}else $('hint').textContent='No space. Try a pass.';}};
   $('pass').onclick = () => kick(selected,null,'ground');
   $('strong').onclick = () => kick(selected,null,'strong');
   $('through').onclick = () => kick(selected,null,'through');

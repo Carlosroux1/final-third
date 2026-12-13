@@ -5,11 +5,15 @@ const event=(choice,others=[ground,forward,wide])=>({origin,to:choice.id,type:ch
 const row=choice=>({style:S.collect([event(choice),event(choice),event(choice)])});
 assert.equal(S.report([]).status,'insufficient');
 assert.equal(S.report([row(ground)]).key,'combination');
-assert.ok(S.report([row(ground)]).confidence.includes('Tentative'));
+assert.equal(S.independentReport([row(ground)]).status,'insufficient');
+assert.equal(S.independentReport([row(ground)]).coach,undefined);
 for(const [option,key] of [[ground,'combination'],[forward,'vertical'],[wide,'wide']]){
  const rows=[row(option),row(option),row(option)];
  assert.equal(S.report(rows).key,key);
- assert.ok(S.report(rows).coach.includes('('));
+ const report=S.independentReport(rows);
+ if(key==='wide')assert.equal(report.coach,undefined);
+ else {assert.ok(report.coach);assert.ok(report.team.includes('('));}
+ assert.equal(report.status,'match');
  assert.equal(S.report(rows).decisions,9);
  assert.deepEqual(S.report(JSON.parse(JSON.stringify(rows))),S.report(rows));
  const mirrored={...event(option),origin:{x:origin.x,y:370-origin.y},alternatives:[ground,forward,wide].map(a=>({...a,arrival:{x:a.arrival.x,y:370-a.arrival.y}}))};
