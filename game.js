@@ -129,7 +129,7 @@
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
     $('hint').textContent='Pass to No. '+id;
-    for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
+    for (const [type,label,color] of [['through','throughLabel','#48e5c2'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
       tag.textContent = 'Tight lane';
@@ -332,7 +332,7 @@
       y1,
       x2,
       y2,
-      stroke: '#a7c2b7',
+      stroke: '#91b5a6',
       'stroke-width': 1.1,
       ...extra
     })
@@ -345,18 +345,18 @@
       y: P.view.y,
       width: P.view.width,
       height: P.view.height,
-      fill: '#193d38'
+      fill: '#102b27'
     });
     for (let k = 0; k < 10; k++) el('rect', {
       x: P.left + k * P.width / 10,
       y: P.top,
       width: P.width / 10,
       height: P.height,
-      fill: k % 2 ? '#2e6258' : '#28574f'
+      fill: k % 2 ? '#1c493e' : '#163d35'
     });
     let a = {
       fill: 'none',
-      stroke: '#a7c2b7',
+      stroke: '#91b5a6',
       'stroke-width': 1.05
     };
     el('rect', {
@@ -377,7 +377,7 @@
       cx: P.cx,
       cy: P.cy,
       r: 1.2,
-      fill: '#a7c2b7'
+      fill: '#91b5a6'
     });
     for (const right of [false, true]) {
       const edge = right ? P.right : P.left,
@@ -397,7 +397,7 @@
         cx: spot,
         cy: P.cy,
         r: 1.25,
-        fill: '#a7c2b7'
+        fill: '#91b5a6'
       });
       const arcX = edge + sign * P.penaltyDepth,
         dy = Math.sqrt(P.centerRadius ** 2 - (P.penaltyDepth - P.penaltySpot) ** 2);
@@ -411,7 +411,7 @@
         y: P.goalTop,
         width: P.goalDepth,
         height: P.goalWidth,
-        fill: '#a7c2b7',
+        fill: '#91b5a6',
         'fill-opacity': .12,
         stroke: '#f5f5e9',
         'stroke-width': 1
@@ -468,16 +468,16 @@
       marker('d' + p.id, 'circle', {
         ...at,
         r,
-        fill: p.id === 1 ? '#f2c86e' : '#f08781',
-        stroke: '#ffd0c8',
+        fill: p.id === 1 ? '#263238' : '#e39994',
+        stroke: p.id === 1 ? '#e39994' : '#f1bab5',
         'stroke-width': .8
       });
-      marker('dn'+p.id,'text',{x:p.x,y:p.y,transform:'rotate(90 '+p.x+' '+p.y+')','text-anchor':'middle','dominant-baseline':'central',class:'shirt-number',fill:'#18212b','pointer-events':'none'},p.id);
+      marker('dn'+p.id,'text',{x:p.x,y:p.y,transform:'rotate(90 '+p.x+' '+p.y+')','text-anchor':'middle','dominant-baseline':'central',class:'shirt-number',fill:p.id===1?'#e9eeec':'#080e12','pointer-events':'none'},p.id);
       marker('press' + p.id, 'circle', {
         ...at,
         r: r + 3,
         fill: 'none',
-        stroke: '#f08781',
+        stroke: '#e39994',
         'stroke-width': 1.3,
         visibility: phase === 'live' && q.pressure?.id === p.id ? 'visible' : 'hidden'
       });
@@ -488,11 +488,11 @@
     for(const p of q.a.slice().sort((a,b)=>Number(!!guides.find(z=>z.id===a.id)?.primary)-Number(!!guides.find(z=>z.id===b.id)?.primary))){
       const guide=guides.find(a=>a.id===p.id),show=!!guide&&(phase==='flight'||p.id!==q.carrier);
       const x=guide?.x??p.x,y=guide?.y??p.y,dx=x-p.x,dy=y-p.y,n=Math.hypot(dx,dy);
-      const moving=show&&n>=4,primary=!!guide?.primary,color=primary?'#ffd479':'#c1d7e3';
+      const moving=show&&n>=4,primary=!!guide?.primary,color=primary?'#48e5c2':'#b7cfca';
       const opacity=selected!==null||shotMenu?(primary?.50:.19):(primary?.95:.35);
       const ux=n?dx/n:0,uy=n?dy/n:0,headX=x-ux*6,headY=y-uy*6;
       marker('guide'+p.id,'line',{x1:p.x+ux*Math.min(n,8),y1:p.y+uy*Math.min(n,8),x2:x,y2:y,
-        stroke:color,'stroke-width':primary?1.9:1.05,'stroke-dasharray':primary?'none':'3 3','stroke-opacity':opacity,
+        stroke:color,'stroke-width':primary?1.7:1.05,'stroke-dasharray':primary?'none':'3 3','stroke-opacity':opacity,
         visibility:moving?'visible':'hidden','pointer-events':'none','data-guide':primary?'primary':'support','data-player':p.id});
       marker('guidehead'+p.id,'path',{d:'M '+(headX-uy*3)+' '+(headY+ux*3)+' L '+x+' '+y+' L '+(headX+uy*3)+' '+(headY-ux*3),fill:'none',stroke:color,'stroke-width':primary?1.9:1.05,'stroke-opacity':opacity,
         visibility:moving?'visible':'hidden','pointer-events':'none'});
@@ -514,8 +514,8 @@
       marker('a' + p.id, 'circle', {
         ...at,
         r,
-        fill: carrier ? '#54f2de' : '#fff4d2',
-        stroke: carrier ? '#093c3a' : '#fff4d2',
+        fill: carrier ? '#48e5c2' : '#e9eeec',
+        stroke: carrier ? '#102b27' : '#a9c6bc',
         'stroke-width': carrier ? 1.5 : .5,
         'data-control': carrier ? 'true' : 'false',
         'data-target': p.id
@@ -527,17 +527,17 @@
         'text-anchor': 'middle',
         'dominant-baseline':'central',
         class:'shirt-number',
-        fill: '#18212b',
+        fill: '#080e12',
         'data-target': p.id
       }, p.id);
       const velocity=Math.hypot(p.vx||0,p.vy||0),ux=velocity?(p.vx||0)/velocity:0,uy=velocity?(p.vy||0)/velocity:0;
       const noseX=p.x+ux*(r+2),noseY=p.y+uy*(r+2);
-      marker('heading'+p.id,'path',{d:'M '+(noseX-ux*3-uy*2.5)+' '+(noseY-uy*3+ux*2.5)+' L '+noseX+' '+noseY+' L '+(noseX-ux*3+uy*2.5)+' '+(noseY-uy*3-ux*2.5),fill:'none',stroke:carrier?'#54f2de':'#fff4d2','stroke-width':1.5,visibility:velocity>7&&visible?'visible':'hidden','pointer-events':'none'});
+      marker('heading'+p.id,'path',{d:'M '+(noseX-ux*3-uy*2.5)+' '+(noseY-uy*3+ux*2.5)+' L '+noseX+' '+noseY+' L '+(noseX-ux*3+uy*2.5)+' '+(noseY-uy*3-ux*2.5),fill:'none',stroke:carrier?'#48e5c2':'#e9eeec','stroke-width':1.5,visibility:velocity>7&&visible?'visible':'hidden','pointer-events':'none'});
 
       marker('ring' + p.id, 'circle', {
         ...at,
         r: r + (carrier || lost===p.id ? 4 : 2.6),
-        stroke: lost===p.id ? '#ff766d' : carrier ? '#54f2de' : '#ffd479',
+        stroke: lost===p.id ? '#e39994' : carrier ? '#48e5c2' : '#e9eeec',
         'stroke-width': carrier || lost===p.id ? 2.4 : 1.2,
         fill: 'none',
         visibility: carrier || lost===p.id || suggested.has(p.id) ? 'visible' : 'hidden',
