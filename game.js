@@ -787,7 +787,7 @@
     $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=(style.coach?'Similar to '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
+    $('styleDetail').textContent=[style.coach?'Reminiscent of '+style.coach+' at '+style.team+'.':'',style.detail,style.evidence,style.confidence].filter(Boolean).join(' ');
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;
