@@ -787,8 +787,9 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
-    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':'Based on your first attempt at each attack';
+    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':'First attempts only';
     $('resultsDetail').open=false;
+    $('shareStatus').textContent='';
     function renderScoreBars(id,parts,metrics,labels,available){
       $(id).replaceChildren(...Object.entries(metrics).map(([key,max])=>{
         const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('div');
@@ -804,7 +805,14 @@
     $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=[style.coach?'Reminiscent of '+style.coach+' at '+style.team+'.':'',style.detail,style.evidence,style.confidence].filter(Boolean).join(' ');
+    $('styleDetail').textContent=style.detail||'';
+    for(const [id,value] of [
+      ['styleCoach',style.coach?'Comparable to '+style.coach+' · '+style.team:''],
+      ['styleEvidence',style.evidence||''],
+      ['styleConfidence',style.coach?'Based on passing choices, not a full managerial assessment.':'']
+    ]){
+      $(id).textContent=value;$(id).classList.toggle('hide',!value);
+    }
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;
