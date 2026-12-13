@@ -3,7 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-guided3-daily-' + utc;
+    key = 'ft-goal-required-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -67,7 +67,7 @@
         let saved = JSON.parse(localStorage.getItem(key) || 'null');
         const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=order.length&&saved.every((row,j)=>
           row?.n===E.init(order[j].k,order[j].mirror).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
-          Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
+          row.outcome==='Goal!'&&row.grade?.execution===40&&Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
         if(valid){
           scores=saved;
           if(scores.length===order.length){finish();return}
@@ -109,11 +109,11 @@
     $('status').textContent = 'Paused · choose delivery';
     holdUntil=0;
     hud();
-    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
-    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Fast to feet':'Tight lane';
+    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'Controlled · to feet' : 'Tight lane';
+    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Power · to feet':'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
-    $('hint').textContent='No. '+id+' · '+player.role+' · Pace '+a.pace+' · Cross '+a.crossing+' · Choose delivery';
+    $('hint').textContent='No. '+id+' · Choose delivery';
     for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
@@ -248,9 +248,10 @@
     $('context').textContent = s.context;
     $('tactic').textContent = s.goalDetail || s.instruction || '';
     $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
-    $('briefing').textContent=s.lesson||s.context;
+    $('briefing').textContent='Why it works: '+(s.lesson||s.context);
+    $('examplePlay').textContent='How to play this situation: '+s.instruction;
     $('defenseShape').textContent='Opposition: '+s.defense.rows.join('–')+' outfield lines · '+(s.pattern==='counter'?'recovering':s.pattern==='false9'?'tracking central runners':'compact final-third block')+'. Inspired drill, not a full match recreation.';
-    $('matchDetails').open=false;
+    $('matchDetails').open=mode!=='training';
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
     $('missionInstruction').textContent=s.goalDetail||s.instruction||'';
@@ -263,7 +264,7 @@
       link.href = s.source;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Match analysis';
+      link.textContent = 'Real match reference · '+s.date;
       src.append(link)
     }
     $('status').textContent = 'Tap Start.';
@@ -662,8 +663,10 @@
     controls();
     const parts=E.breakdown(s), stats=E.gradeSummary(s);
     const points = parts.total,
-      win = s.terminal === 'Goal!' || s.terminal === 'Possession secured';
-    scores[i]={
+      win = s.terminal === 'Goal!';
+    const objective=FTGrading.objective(s);
+    const passed=mode==='training'?win:objective.done;
+    if(passed) scores[i]={
       n: s.name,
       points,
       outcome: s.terminal,
@@ -672,14 +675,13 @@
       stats,
       style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after}))
     };
-    if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
+    if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
-    const objective=FTGrading.objective(s);
     const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission achieved':objective.setup?'Good setup':win?'Good finish':'Keep building';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':'Mission failed · retry';
     $('outcomeText').textContent=s.terminal;
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
-    $('verdict').className = objective.done||win ? 'right' : 'neutral';
+    $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
     $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
     $('explain').textContent=feedback.good+' '+feedback.next;
@@ -687,10 +689,10 @@
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
-    $('hint').textContent = 'Retry the scenario or continue';
+    $('hint').textContent = passed?'Retry the scenario or continue':'Retry to complete this mission';
     $('feedback').scrollIntoView({block:'start'});
-    $('next').disabled = false;
-    $('next').textContent = mode==='training'?'Daily challenge':i === order.length - 1 ? 'Results' : 'Next';
+    $('next').disabled = mode!=='training'&&!passed;
+    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Score with the tactic to continue':i === order.length - 1 ? 'Results' : 'Next';
     hud();
     draw(s)
   }
@@ -724,6 +726,7 @@
   function next() {
     if (phase !== 'done') return;
     if(mode==='training'){init('daily');return}
+    if(!FTGrading.objective(s).done)return;
     if (i + 1 < order.length) {
       i++;
       load()
