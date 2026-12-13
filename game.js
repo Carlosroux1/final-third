@@ -290,7 +290,7 @@
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu&&!targetMenu;
     const count=phase==='live'&&selected===null&&!shotMenu&&!targetMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    const message=phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':'';
+    const message=phase==='flight'?flightMessage:phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':s.touch?'Skill move':s.dribbling?'Driving forward':settling?'First touch':(s.pressure?.danger||0)>.25?'Under pressure':'In possession';
     $('countdown').classList.toggle('hide',!message);
     if($('countdown').textContent!==message)$('countdown').textContent=message;
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
@@ -618,7 +618,7 @@
     r.frames.forEach(q=>record(q,false));
     record(r.state,!r.state.terminal);
     passMenu();
-    flightMessage=id==='goal'?'Shot':type==='cross'?'Cross':'Pass';
+    flightMessage=id==='goal'?'Shot away':type==='cross'?'Cross in':type==='lobThrough'?'Over the top':'Pass in play';
     phase = 'flight';
     $('hint').textContent = '';
     controls();
