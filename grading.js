@@ -151,7 +151,7 @@
   }
   function encouragement(s){
     const obj=objective(s), events=s.gradeEvents||[], passes=events.filter(completed);
-    const good=obj.done?'You executed the tactical mission and scored.':obj.patternDone?'You created the required chance, but did not score.':obj.goal?'You scored, but did not execute the required tactical pattern.':obj.setup?'You created the setup the mission needed.':obj.points?'Your buildup created useful space.':passes.length?'You kept possession with completed passes.':'Every attempt is a chance to read the pitch.';
+    const good=obj.done?'You created the chance and finished it.':obj.patternDone?'Good build-up, but the finish was missing.':obj.goal?'Good finish. Now try the required tactic.':obj.setup?'Good start. Look for the next pass.':obj.points?'Your build-up opened space.':passes.length?'You kept possession with completed passes.':'Look for space before releasing the ball.';
     const next=obj.done?'Keep using that pattern under pressure.':obj.patternDone?'Retry and finish the chance.':s.instruction||s.goalDetail||'Look for a teammate in open space.';
     return {good,next};
   }
@@ -201,7 +201,7 @@
   const deliveryName=t=>({ground:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lob through',loft:'loft',cross:'cross'}[t]||t);
   function decisionFeedback(s){
     const events=s.gradeEvents||[];
-    if(!events.length)return 'No delivery or shot was recorded. Scan the nearest defenders and release the ball before they close you down.';
+    if(!events.length)return 'Move the ball before the opposition close you down.';
     const worst=events.map(e=>{
       const chosen=(e.alternatives||[]).find(a=>a.id===e.to&&a.type===e.type);
       const value=e.to==='goal'?(e.shot??e.value??0):(chosen?.value??0);
@@ -210,8 +210,8 @@
     const {e,value,miss}=worst;
     const alt=(e.alternatives||[]).filter(a=>a.id!==e.to||a.type!==e.type).sort((a,b)=>b.value-a.value)[0];
     const prefix=e.to==='goal'?'No. '+e.from+' shot': 'No. '+e.from+' → No. '+e.to+' ('+deliveryName(e.type)+')';
-    const reason=e.outcome==='Offside'?'The receiver was offside at release. Wait for an onside run.':e.outcome==='Intercepted'?'The defender reached the ball first.':e.outcome==='Pass misplaced'?'The delivery did not reach a controllable reception.':e.to==='goal'?'The model rated this shooting position '+Math.round(value*100)+'/100.':miss>=.12?'A better option was available at release.':'This was a reasonable option given the available routes.';
-    const suggestion=alt&&alt.value>=value+.12?' The simulation favored a '+deliveryName(alt.type)+' to No. '+alt.id+' (about '+Math.round(alt.room)+' m of room at reception).':e.to==='goal'&&value<.35?' Build closer to goal or open the shooting angle before finishing.':'';
+    const reason=e.outcome==='Offside'?'The runner was offside. Release the ball earlier.':e.outcome==='Intercepted'?'A defender cut out the pass.':e.outcome==='Pass misplaced'?'The pass was difficult to control.':e.to==='goal'?value>=.35?'A reasonable shooting position.':'A difficult shooting angle.':miss>=.12?'There was a better option.':'A sensible choice.';
+    const suggestion=alt&&alt.value>=value+.12?' Consider a '+deliveryName(alt.type)+' to No. '+alt.id+' ('+Math.round(alt.room)+' m of space).':e.to==='goal'&&value<.35?' Get closer or open up the angle before shooting.':'';
     return prefix+': '+reason+suggestion;
   }
   g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,contextualPassValue,shotValue};
