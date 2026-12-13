@@ -237,7 +237,7 @@
     if(defining){
       const p='No. '+defining.from+' found No. '+defining.to;
       const names={counter:p+' beyond '+defining.bypassed+' defenders.',
-        false9:defining.from===9?p+' after dropping deep.':p+' in the gap left by the centre-back.',
+        false9:defining.from===9?p+' near goal.':p+' in the gap left by the centre-back.',
         cross:p+' from out wide.',
         cutback:'No. '+defining.from+' cut the ball back to No. '+defining.to+'.',
         rotate:setup?'No. '+setup.from+' linked with No. '+setup.to+' out wide; '+p+' inside.':p+' inside after the wide combination.',
