@@ -12,7 +12,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(8000)
         page.goto(URL)
         assert page.is_visible(".quick-controls")
-        assert page.locator(".help-sections > details").count()==3
+        assert page.locator(".help-sections > details").count()==1
         for section in page.locator(".help-sections > details").all():
             assert not section.evaluate("(e)=>e.open")
             section.locator("summary").click()
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         num=page.evaluate("document.querySelector('#choices button:enabled').receiver")
         p=bounds(f'circle[data-target="{num}"]')
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
-        assert "Choose delivery" in page.text_content("#hint")
+        assert "Pass to No." in page.text_content("#hint")
         for sel in ["#pass","#strong","#through","#lob","#loft","#back"]:
             assert bounds(sel)["height"]>=44
             assert page.locator(sel).evaluate("(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
