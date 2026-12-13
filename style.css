@@ -433,3 +433,30 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
  .briefing .match-head h2{font-size:26px}
  .briefing .match-head .tactic,.briefing #scenarioContext{font-size:13px;line-height:1.6}
 }
+
+/* Identity stage 4 — tactical pitch and controls. Existing geometry and hit areas
+   deliberately preserved; colour is reinforced by solid/dashed paths and rings. */
+.field-side{background:#102b27;border-color:#31534a;border-radius:8px}
+#pitch .position-tag{fill:var(--ink);stroke:#163d35}
+.dot.team{background:var(--ink)}
+.dot.opponent{background:var(--danger)}
+.run-main{border-color:var(--control)}
+.run-side{border-color:#b7cfca}
+.run-key,.legend{color:#c3d8d1}
+.playing.game-shell{background:var(--bg);border-color:var(--line);border-radius:8px}
+.playing .play-heading .mission-live{color:var(--ink);font-weight:650}
+.playing .play-heading #clock{font-family:var(--font-data);color:var(--ink);font-weight:650}
+.playing .play-heading .eyebrow{font-family:var(--font-data);color:var(--muted)}
+.playing .play-utilities button{color:#bdd1ce}
+.playing .read-strip,.clock-panel{background:#102720}
+.playing .countdown{color:var(--control)}
+.playing.choosing .countdown,.playing.in-flight .countdown{color:var(--ink)}
+.playing .action-deck button{background:#18272d;border-color:#3a5156;border-radius:5px;font-weight:650}
+.playing .action-deck button.primary{background:var(--control);border-color:var(--control);color:var(--bg)}
+.playing .action-deck button:not(.primary):hover:not(:disabled){background:#22363d}
+.playing .action-deck #back,.playing .action-deck #shotBack{background:transparent;color:var(--muted);border-color:var(--line)}
+.playing .action-deck small{color:#b7c9cc;font-weight:500}
+.playing .action-deck .primary small{color:#173b35}
+.playing #hint{color:var(--ink);font-weight:600}
+.playing .action-icon{color:var(--control)}
+.playing .primary .action-icon{color:var(--bg)}
