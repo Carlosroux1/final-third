@@ -41,6 +41,7 @@
       origin,defenders,q,gap,danger,plan,pattern:s.pattern,alternatives,
       intended:s.a.find(p=>p.id===id)?{x:s.a.find(p=>p.id===id).x,y:s.a.find(p=>p.id===id).y}:null,
       stepped:s.d.some(d=>[4,5].includes(d.id)&&d.homeX-d.x>13),
+      nineDrawsMarker:s.marks?.some(m=>m.runner===9&&[4,5].includes(m.id)&&s.d.some(d=>d.id===m.id&&d.homeX-d.x>10))||false,
       best:Math.max(shot,...alternatives.map(a=>a.value)),shot};
   }
   function resolve(snapshot,s,outcome,api){
@@ -73,7 +74,9 @@
     const inward=a=>wide(a.origin)&&inside(a.end)&&Math.abs(a.origin.y-185)-Math.abs(a.end.y-185)>=7*scale&&inBoxArea(a.end)&&a.room>=2;
     const split=a=>a.bypassed>=2&&a.progress>=5&&a.room>=2;
     const flankLink=a=>[[2,7,8],[3,11,10]].some(ids=>ids.includes(a.from)&&ids.includes(a.to))&&sameFlank(a.origin,a.end)&&wide(a.origin)&&wide(a.end);
-    let setup=false,done=false;
+    const central=p=>Math.abs(p.y-185)<=12*scale;
+    const wingerFullback=a=>[[2,7],[3,11]].some(ids=>ids.includes(a.from)&&ids.includes(a.to)&&a.from!==a.to);
+    let setup=false,done=false,nineReceived=false;
     for(const a of passes){
       if(!a.origin||!a.end)continue;
       switch(s.pattern){
@@ -82,8 +85,10 @@
           done ||= split(a)&&inBoxArea(a.end);
           break;
         case 'false9':
-          setup ||= a.to===9&&a.room>=2||a.stepped&&a.progress>=4;
-          done ||= a.stepped&&a.to!==9&&split(a)||a.from===9&&a.progress>=4&&a.room>=2&&inBoxArea(a.end);
+          // Either use the dropping striker or attack the channel opened by his actual marker.
+          done ||= a.nineDrawsMarker&&a.to!==9&&split(a)&&inBoxArea(a.end)||nineReceived&&a.from===9&&a.progress>=4&&a.room>=2&&inBoxArea(a.end);
+          nineReceived ||= a.to===9&&a.room>=2;
+          setup ||= nineReceived||a.nineDrawsMarker&&a.progress>=4;
           break;
         case 'cross':
           setup ||= toWide(a)||wide(a.origin);
@@ -91,11 +96,11 @@
           break;
         case 'cutback':
           setup ||= toWide(a)||wide(a.origin)&&a.origin.x>=440;
-          done ||= inward(a)&&a.progress<=1.5&&a.origin.x>=440;
+          done ||= inward(a)&&central(a.end)&&a.progress<=1.5&&a.origin.x>=440;
           break;
         case 'rotate':
           done ||= setup&&inward(a);
-          setup ||= flankLink(a)&&[2,3,7,11].includes(a.from)&&[2,3,7,11].includes(a.to);
+          setup ||= flankLink(a)&&wingerFullback(a);
           break;
         case 'overload':
           done ||= setup&&(inward(a)||a.switched);
