@@ -2,20 +2,21 @@
 <header class="mast"><div class="brand"><svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#ffd479"/><path d="M10 11H32V17H17V23H27V29H17V34H10Z" fill="#111923"/><path d="M25 23H32V34H25Z" fill="#111923"/></svg><div><div class="brand-name">FINAL<span>THIRD</span></div><div class="brand-subtitle">FOOTBALL IQ</div></div></div><span class="edition" id="day"></span></header>
 <section id="welcome" class="welcome" aria-labelledby="welcomeTitle">
   <div class="welcome-hero">
-    <div class="hero-copy"><p class="home-kicker">THE TACTICAL FOOTBALL GAME</p><h1 id="welcomeTitle">How well do you<br>read the game?</h1><p class="welcome-lead">Read the defence, create a chance and score. Six attacks inspired by real football.</p></div>
+    <div class="hero-copy"><p class="home-kicker">THE TACTICAL FOOTBALL GAME</p><h1 id="welcomeTitle">How well do you<br>read the game?</h1><p class="welcome-lead">Read the defence and score using the required tactic. Six attacks inspired by real matches.</p></div>
     <svg class="hero-pitch" viewBox="0 0 320 150" aria-hidden="true">
-      <defs><pattern id="homeGrass" width="320" height="30" patternUnits="userSpaceOnUse"><rect width="320" height="30" fill="#1b3934"/><rect width="320" height="15" fill="#22423b"/></pattern></defs>
-      <rect x="0" y="0" width="320" height="150" rx="9" fill="url(#homeGrass)"/>
-      <g stroke="#88ad9b" stroke-width="1" fill="none" opacity=".65"><rect x="10" y="8" width="300" height="134" rx="1"/><path d="M160 8v134M310 34h-52v82h52M310 58h-18v34h18M310 65h8v20h-8"/><circle cx="160" cy="75" r="22"/><path d="M258 57a20 20 0 0 0 0 36"/></g>
-      <g fill="#e9a5a0" stroke="#1a302f" stroke-width="1.7"><circle cx="222" cy="32" r="5.5"/><circle cx="244" cy="63" r="5.5"/><circle cx="241" cy="95" r="5.5"/><circle cx="215" cy="119" r="5.5"/><circle cx="288" cy="75" r="5.5"/></g>
-      <g fill="#e6eee4" stroke="#1a302f" stroke-width="1.7"><circle cx="119" cy="116" r="5.5"/><circle cx="181" cy="28" r="5.5"/><circle cx="184" cy="98" r="5.5"/><circle cx="205" cy="56" r="5.5"/></g>
-      <path d="M184 98Q220 83 263 83" stroke="#f5ce76" stroke-width="1.8" stroke-dasharray="4 4" fill="none"/><path d="m254 78 10 5-10 5" fill="none" stroke="#f5ce76" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M143 88Q185 78 235 83" stroke="#f2dfae" stroke-width="1.8" fill="none" opacity=".9"/><path d="m227 78 9 5-9 5" fill="none" stroke="#f2dfae" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="143" cy="88" r="11" fill="#54f2de" opacity=".18"/><circle cx="143" cy="88" r="6" fill="#54f2de"/><circle cx="151" cy="91" r="2.2" fill="#fff"/>
+      <defs><pattern id="homeGrass" width="320" height="30" patternUnits="userSpaceOnUse"><rect width="320" height="30" fill="#285c54"/><rect width="320" height="15" fill="#2d655b"/></pattern></defs>
+      <rect width="320" height="150" rx="9" fill="#192f30"/>
+      <rect x="76" y="5" width="168" height="140" rx="3" fill="url(#homeGrass)"/>
+      <g stroke="#b4d6c6" stroke-width=".9" fill="none" opacity=".72"><rect x="78" y="8" width="164" height="133"/><path d="M113 8v40h94V8M138 8v14h44V8M151 8V2h18v6M78 141h164"/><path d="M144 48a21 21 0 0 0 32 0"/><circle cx="160" cy="34" r="1.1" fill="#b4d6c6"/></g>
+      <g fill="#f08781" stroke="#193d38" stroke-width="1.3"><circle cx="160" cy="18" r="5.5"/><circle cx="111" cy="60" r="5.5"/><circle cx="146" cy="61" r="5.5"/><circle cx="179" cy="61" r="5.5"/><circle cx="211" cy="63" r="5.5"/></g>
+      <g fill="#fff4d2" stroke="#193d38" stroke-width="1.3"><circle cx="102" cy="100" r="5.5"/><circle cx="155" cy="81" r="5.5"/><circle cx="218" cy="106" r="5.5"/><circle cx="190" cy="126" r="5.5"/></g>
+      <path d="M155 81Q157 64 164 43" stroke="#f6d17b" stroke-width="1.7" stroke-dasharray="4 3" fill="none"/><path d="m159 50 5-7 1 8" fill="none" stroke="#f6d17b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M130 120Q141 87 164 45" stroke="#d4efe3" stroke-width="1.7" fill="none"/><path d="m157 51 7-6-1 9" fill="none" stroke="#d4efe3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="130" cy="120" r="9.5" fill="#54f2de" opacity=".22"/><circle cx="130" cy="120" r="5.8" fill="#54f2de"/><circle cx="136" cy="115" r="2.1" fill="#fff"/>
     </svg>
   </div>
   <div class="welcome-modes">
-    <button id="daily" class="primary"><span class="mode-main"><span id="dailyLabel">Daily challenge</span><small>Six attacks · First attempts count</small></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+    <button id="daily" class="primary"><span class="mode-main"><span id="dailyLabel">Daily challenge</span><small id="dailySubtitle">Six attacks · First attempts count</small></span><span class="mode-arrow" aria-hidden="true">→</span></button>
     <button id="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9h3v6H3m18-6h-3v6h3"/><circle cx="12" cy="12" r="2.5"/></svg><span>Free play<small>Play the six attacks</small></span></button>
     <button id="training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg><span>Training<small>Learn the controls</small></span></button>
   </div>
@@ -60,4 +61,4 @@
   </div>
 </section>
 
-<dialog id="playerPanel" aria-labelledby="playersTitle"><div class="line"><h2 id="playersTitle">Player profiles</h2><button id="closePlayers">Close</button></div><p class="small">Game ratings by position, not real-player ratings.</p><label class="shortcut-setting"><input type="checkbox" id="allPositions"> Show all positions on pitch</label><div id="playerList"></div><p class="small">Player attributes and tactical indicators concept: Desiree.</p></dialog></main><script src="club-tactics.js?v=29.27"></script><script src="pitch.js?v=15"></script><script src="grading.js?v=29.27"></script><script src="shot-physics.js?v=29.13"></script><script src="player-profiles.js?v=29.1"></script><script src="possession.js?v=29.27"></script><script src="style-profile.js?v=29.27"></script><script src="player-labels.js?v=29.9"></script><script src="game.js?v=29.27"></script></body></html>
+<dialog id="playerPanel" aria-labelledby="playersTitle"><div class="line"><h2 id="playersTitle">Player profiles</h2><button id="closePlayers">Close</button></div><p class="small">Game ratings by position, not real-player ratings.</p><label class="shortcut-setting"><input type="checkbox" id="allPositions"> Show all positions on pitch</label><div id="playerList"></div><p class="small">Player attributes and tactical indicators concept: Desiree.</p></dialog></main><script src="club-tactics.js?v=29.27"></script><script src="pitch.js?v=15"></script><script src="grading.js?v=29.27"></script><script src="shot-physics.js?v=29.13"></script><script src="player-profiles.js?v=29.1"></script><script src="possession.js?v=29.27"></script><script src="style-profile.js?v=29.27"></script><script src="player-labels.js?v=29.9"></script><script src="game.js?v=29.28"></script></body></html>
