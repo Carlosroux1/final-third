@@ -460,3 +460,24 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
 .playing #hint{color:var(--ink);font-weight:600}
 .playing .action-icon{color:var(--control)}
 .playing .primary .action-icon{color:var(--bg)}
+
+/* Identity stage 5 — review: one result, distinct scores, specific feedback.
+   Details are opt-in, and the retry buttons retain their existing behaviour. */
+.reviewing.game-shell{background:transparent;border:0;border-radius:0}
+.reviewing .feedback{max-width:680px;margin:0 auto;padding:16px 4px;background:none;border:0;display:grid;gap:14px}
+.reviewing .feedback.hide{display:none!important}
+.reviewing .feedback>.line{align-items:baseline;gap:16px}
+.reviewing .feedback #verdict{font-size:clamp(25px,5.5vw,34px);line-height:1.15;letter-spacing:-.035em}
+.reviewing .feedback .review-score #points{color:var(--achievement);font-family:var(--font-data);font-size:21px;font-weight:650}
+.reviewing .feedback #objectiveResult{color:var(--muted);font-size:13px;line-height:1.5;margin:0;font-weight:550}
+.reviewing .feedback #attemptIQ{color:var(--achievement);font-size:14px;line-height:1.5;margin:0;font-weight:650}
+.reviewing .feedback #missionProgress{margin:0}
+.reviewing .review-insight{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.reviewing .feedback .review-insight p{font-size:14px;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.reviewing .feedback #learningFeedback{color:var(--ink)}
+.reviewing .feedback #coachTip{color:var(--muted)}
+.reviewing .feedback .review-details{margin:0;border-bottom:1px solid var(--line)}
+.reviewing .feedback .review-details #playBreakdown{font-size:12px;line-height:1.7;margin:8px 0 14px;overflow-wrap:anywhere}
+.reviewing .feedback .types{margin:0;gap:10px}
+.reviewing .feedback .types button{min-height:48px;font-weight:650}
+@media(max-width:360px){.reviewing .feedback{gap:12px}.reviewing .feedback .review-score #points{font-size:19px}}
