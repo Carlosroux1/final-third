@@ -32,8 +32,15 @@ with sync_playwright() as pw:
         p=bounds(f'circle[data-target="{num}"]')
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
         assert "Choose delivery" in page.text_content("#hint")
-        for sel in ["#pass","#through","#lob","#loft","#back"]:
+        assert page.is_hidden("#lob") and page.is_hidden("#loft")
+        for sel in ["#pass","#through","#morePasses","#back"]:
             assert bounds(sel)["height"]>=44
+        page.tap("#morePasses")
+        assert page.is_hidden("#pass") and page.is_hidden("#through")
+        for sel in ["#lob","#loft","#morePasses","#back"]:
+            assert bounds(sel)["height"]>=44
+        page.tap("#morePasses")
+        assert page.is_visible("#pass") and page.is_hidden("#lob")
         assert bounds(".action-deck")==deck
         page.wait_for_timeout(700)
         assert page.text_content("#clock")==clock

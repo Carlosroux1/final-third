@@ -109,3 +109,5 @@ Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEA
 
 ## v0.29.11 candidate — focused UX
 - Research-led progressive disclosure: simple pass/through actions, aerial passes behind More passes, cross when relevant, full position labels optional, less prominent support arrows, one compact mission/clock header, no active legend duplication, detailed grading collapsed by default. All physics and scoring retained. New optional one-possession training mode uses real simulation, briefly demonstrates motion then holds for untimed decisions. Training not included in daily saves; successful pass unlocks shooting. Native device verification pending.
+
+- Focused UX mock flow passed for both passing menus, shot/cancel, untimed training freeze, passing/shooting and daily save isolation. Added training browser regression and updated aerial/cross/control tests for progressive menus. Explicitly retain shot descriptions, pre-play player inspection and actual through/lob guide selection. No native browser tests executed yet.
