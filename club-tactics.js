@@ -109,11 +109,11 @@ for(const f of FTClubTactics){[f.goalTitle,f.goalDetail]=FTGoals[f.pattern]}
 
 // Authored starting alternatives, not just mirrored coordinates. Same lesson, different entry route.
 const FTContexts=[
- {situation:'Open counterattack',defenseCue:"The opposition are recovering. Space will close quickly.",decisionCue:"Bayern are caught upfield. Attack before they recover.",alternate:{carrier:8,positions:{8:[416,106],6:[370,200]}}},
- {situation:'False nine against tracking defenders',defenseCue:"The centre-backs may follow the striker when he drops deep.",decisionCue:"No. 9 drops deep. Watch whether a centre-back follows.",alternate:{carrier:6,positions:{6:[389,201],8:[420,95]}}},
- {situation:'Settled defence',defenseCue:"A back five track runners and shift towards the ball.",decisionCue:"PSG defend deep. Look for a runner behind a marker.",alternate:{carrier:11,positions:{11:[448,330],10:[424,252]}}},
- {situation:'High regain',defenseCue:"The nearest defender presses immediately before the block settles.",decisionCue:"City start out wide with a defender closing down.",alternate:{carrier:11,positions:{11:[477,324],3:[436,311]}}},
- {situation:'Man-oriented defence',defenseCue:"The defenders follow runners and shift with the ball.",decisionCue:"Barcelona track runners. Look for the overlapping full-back.",alternate:{carrier:8,positions:{8:[409,87],6:[379,170]}}},
- {situation:'Low block',defenseCue:"Two compact defensive lines protect the middle.",decisionCue:"Inter sit deep and narrow. Space is more likely out wide.",alternate:{carrier:6,positions:{6:[405,185],8:[423,63]}}}
+ {situation:'Open counterattack',defenseCue:"The opposition are recovering. Space will close quickly.",decisionCue:"Bayern are caught upfield and recovering.",alternate:{carrier:8,positions:{8:[416,106],6:[370,200]}}},
+ {situation:'False nine against tracking defenders',defenseCue:"The centre-backs may follow the striker when he drops deep.",decisionCue:"No. 9 drops deep. A centre-back may follow.",alternate:{carrier:6,positions:{6:[389,201],8:[420,95]}}},
+ {situation:'Settled defence',defenseCue:"A back five track runners and shift towards the ball.",decisionCue:"PSG defend deep and track runners.",alternate:{carrier:11,positions:{11:[448,330],10:[424,252]}}},
+ {situation:'High regain',defenseCue:"The nearest defender presses immediately before the block settles.",decisionCue:"A defender is closing down the ball carrier.",alternate:{carrier:11,positions:{11:[477,324],3:[436,311]}}},
+ {situation:'Man-oriented defence',defenseCue:"The defenders follow runners and shift with the ball.",decisionCue:"Barcelona track runners as the ball moves.",alternate:{carrier:8,positions:{8:[409,87],6:[379,170]}}},
+ {situation:'Low block',defenseCue:"Two compact defensive lines protect the middle.",decisionCue:"Inter protect the middle with two compact lines.",alternate:{carrier:6,positions:{6:[405,185],8:[423,63]}}}
 ];
 FTClubTactics.forEach((f,i)=>Object.assign(f,FTContexts[i]));
