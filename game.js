@@ -93,7 +93,7 @@
     $('shotTypes').classList.add('hide');
     $('cross').classList.toggle('hide',!wide);
     $('choices').classList.toggle('hide',picking||!$('showShortcuts').checked);
-    $('hint').textContent=picking?'Choose delivery':mode==='training'?(s.passes?'Build again or Shoot':'Tap a teammate to pass'):'Tap teammate to pass · goal to shoot';
+    $('hint').textContent=picking?'Pick a pass':mode==='training'?(s.passes?'Pass again or shoot':'Tap a teammate to pass'):'Tap a teammate or the goal';
   }
   function choosePass(){
     if(phase!=='live'||inspecting||shotMenu||selected!==null||targetMenu)return;
@@ -110,14 +110,14 @@
     trainingUntil=0;
     cancelAnimationFrame(raf);
     passMenu(id);
-    $('status').textContent = 'Paused · choose delivery';
+    $('status').textContent = 'Paused';
     holdUntil=0;
     hud();
-    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'Controlled · to feet' : 'Tight lane';
-    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Power · to feet':'Tight lane';
+    $('passLabel').textContent = E.passChoice(s,id,'feet') ? 'To feet' : 'Tight lane';
+    $('strongLabel').textContent=E.passChoice(s,id,'strong')?'Fast to feet':'Tight lane';
     $('loftLabel').textContent = E.passChoice(s,id,'loft') ? 'To player' : 'Tight lane';
     const player = s.a.find(p=>p.id===id), a=FTPlayers.stats(player);
-    $('hint').textContent='No. '+id+' · Choose delivery';
+    $('hint').textContent='Pass to No. '+id;
     for (const [type,label,color] of [['through','throughLabel','#ffd479'],['lobThrough','lobLabel','#83e9ff']]) {
       const pass = E.passChoice(s,id,type);
       const tag = $(label);
@@ -142,8 +142,8 @@
     cancelAnimationFrame(raf);passMenu();shotMenu=true;shotAim=aim;holdUntil=0;
     $('game').classList.add('shooting');
     $('choices').classList.add('hide');$('actions').classList.add('hide');
-    $('shotTypes').classList.remove('hide');$('hint').textContent='Choose your shot type';
-    $('status').textContent='Paused · choose finish';hud();controls();draw(s);
+    $('shotTypes').classList.remove('hide');$('hint').textContent='Pick your shot';
+    $('status').textContent='Paused';hud();controls();draw(s);
     $('driven').focus({preventScroll:true});
   }
 
@@ -251,20 +251,20 @@
     s = E.init(order[i].k, order[i].mirror,order[i].variation);
     $('round').textContent = 'Play ' + (i + 1) + ' / ' + order.length;
     $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
-    $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
+    $('name').textContent = s.name.split(' · ')[1] || s.name;
     $('context').textContent = s.context;
     $('tactic').textContent = s.goalDetail || s.instruction || '';
-    $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
-    $('briefing').textContent='Why it works: '+(s.lesson||s.context);
-    $('examplePlay').textContent=mode==='training'||firstAttempts[i]?'Coaching example: '+s.instruction:'First attempt: use the tactical principle above and choose your own route. Detailed coaching follows your attempt.';
+    $('goalTitle').textContent=s.goalTitle||'Create a chance';
+    $('briefing').textContent=s.lesson||s.context;
+    $('examplePlay').textContent=mode==='training'||firstAttempts[i]?s.instruction:'';
     const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,zone=Math.abs(lateral)<6?'central':Math.abs(lateral)<19?'half-space':'wide flank';
-    $('defenseShape').textContent=s.situation+' · '+s.defenseCue+' Start: No. '+h.id+', '+zone+', '+Math.round((E.pitch.right-h.x)/E.pitch.scale)+' m from the goal line. '+s.decisionCue+' Inspired drill, not a full match recreation.';
-    $('scenarioContext').textContent=s.situation;
-    $('matchDetails').open=mode!=='training';
+    $('defenseShape').textContent=s.defenseCue+' No. '+h.id+' starts '+(zone==='central'?'in the middle':zone==='half-space'?'in the half-space':'out wide')+'.';
+    $('scenarioContext').textContent=mode==='training'?'Practice at your own pace.':s.decisionCue;
+    $('matchDetails').open=false;
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
     $('missionInstruction').textContent=s.goalDetail||s.instruction||'';
-    $('openingInstruction').textContent=mode==='training'?'Watch the players move, then choose a pass. Training pauses for each decision and does not affect your daily score.':'Players start moving after 3 seconds. You can pass or shoot sooner.';
+    $('openingInstruction').textContent=mode==='training'?'No timer. Try a pass, then shoot.':'3 seconds to look around before players move.';
     if(mode==='training'){$('name').textContent='Learn the controls';$('goalTitle').textContent='Complete a pass, then shoot';$('tactic').textContent='The turquoise player has the ball. Gold arrows show main runs.';$('missionLive').textContent='Pass, then shoot';}
     const src = $('matchSource');
     src.replaceChildren();
@@ -273,7 +273,7 @@
       link.href = s.source;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Real match reference · '+s.date;
+      link.textContent = 'Match reference · '+s.date;
       src.append(link)
     }
     $('status').textContent = 'Tap Start.';
@@ -679,7 +679,7 @@
     const iq=FTGrading.assessment(s);
     if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;saveAssessment()}
     const baseline=firstAttempts[i];
-    $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'First-attempt decision score: '+baseline.score+'/100 · '+(passed?'Tactic mastered':'Keep practicing'): 'First attempt interrupted · no baseline score';
+    $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'Football IQ: '+baseline.score+'/100 (first try)': 'First try was interrupted';
     $('learningFeedback').textContent=FTGrading.decisionFeedback(s);
     if(passed) scores[i]={
       n: s.name,
@@ -693,13 +693,13 @@
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
     const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'So close · finish the chance':objective.goal?'Goal scored · refine the tactic':'Try another approach';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'Good buildup, try again':objective.goal?'Goal! Now try the tactic':'Try again';
     $('outcomeText').textContent=s.terminal;
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
     $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
     $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
-    $('explain').textContent=feedback.good+' '+feedback.next;
+    $('explain').textContent=objective.done?feedback.good:objective.patternDone?feedback.good:feedback.next;
     $('coachTip').textContent=E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
@@ -707,11 +707,11 @@
     $('hint').textContent = passed?'Retry the scenario or continue':'Retry to complete this mission';
     $('feedback').scrollIntoView({block:'start'});
     $('quickRetry').classList.toggle('hide',mode==='training'||passed);
-    $('replay').textContent=mode==='training'||passed?'Retry scenario':'Review tactic';
-    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 missions completed · '+(passed?'Mission cleared':mode==='daily'?'Your completed missions are saved':'Your completed missions count toward this round');
+    $('replay').textContent=mode==='training'||passed?'Play again':'Review';
+    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 completed';
     $('next').classList.toggle('hide',mode!=='training'&&!passed);
     $('next').disabled = mode!=='training'&&!passed;
-    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Score with the tactic to continue':i === order.length - 1 ? 'Results' : 'Next';
+    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Try again':i === order.length - 1 ? 'Results' : 'Next';
     hud();
     draw(s)
   }
@@ -766,14 +766,14 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
-    $('iqCoverage').textContent=measured.length+'/6 first attempts assessed. '+(measured.length<6?'Incomplete sample; not comparable to a full score.':'Simulation-based decision score, not a validated IQ test.');
-    $('masteryTotal').textContent='Tactical mastery: '+scores.length+'/6 missions passed · execution grade '+total+'/100';
+    $('iqCoverage').textContent=measured.length+'/6 first tries scored. '+(measured.length<6?'Incomplete score.':'Game-based rating.');
+    $('masteryTotal').textContent='Tactical mastery: '+total+'/100 · '+scores.length+'/6 missions passed';
     $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
     $('sessionGrade').textContent='Mastery grade: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
-    $('styleDetail').textContent=(style.coach?'Historical parallels: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
+    $('styleDetail').textContent=(style.coach?'Similar to '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
     const source=$('styleSource');
     source.classList.toggle('hide',!style.source);
     if(style.source)source.href=style.source;
@@ -786,7 +786,7 @@
       row.append(a,b);
       if(x.actions?.length){
         const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('p');
-        summary.textContent='Decision breakdown';
+        summary.textContent='See decisions';
         list.textContent=x.actions.map(z=>'No. '+z.from+' → '+(z.to==='goal'?z.type+' shot':'No. '+z.to+' ('+z.type+')')+': '+z.outcome).join('\n');
         details.append(summary,list);row.append(details);
       }
@@ -880,7 +880,7 @@
       d: Math.hypot(v.x - x, v.y - y)
     })).sort((a, b) => a.d - b.d)[0];
     if (nearest.d < Math.max(P.markerRadius, 22 / Math.hypot(ctm.a,ctm.b))) {
-      if(nearest.id===s.carrier){resumePlay();$('hint').textContent='Ball carrier · Dribble or Skill';}
+      if(nearest.id===s.carrier){resumePlay();$('hint').textContent='Dribble or use a skill move';}
       else selectReceiver(nearest.id);
       return;
     }
