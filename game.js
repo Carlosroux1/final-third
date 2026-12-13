@@ -749,16 +749,19 @@
     if (mode === 'daily') try {
       localStorage.setItem(key, JSON.stringify(scores))
     } catch {}
-    const total = Math.round(scores.reduce((a, b) => a + b.points, 0) / scores.length);
-    const measured=firstAttempts.filter(a=>a?.status==='complete'&&Number.isFinite(a.score));
-    const iqTotal=measured.length?Math.round(measured.reduce((n,a)=>n+a.score,0)/measured.length):null;
+    const mastery=FTGrading.averageParts(scores.map(a=>a.grade),FTGrading.METRICS),total=mastery.total;
+    const measured=firstAttempts.filter(a=>a?.status==='complete'&&Number.isFinite(a.score)&&a.parts);
+    const iq=FTGrading.averageParts(measured.map(a=>a.parts),FTGrading.IQ_METRICS),iqTotal=iq.total;
+    const formatParts=(parts,metrics,labels)=>Object.entries(metrics).map(([k,max])=>(labels[k]||k)+' '+parts[k]+'/'+max).join(' · ');
+    const iqLabels={reading:'Reading',selection:'Decision quality',risk:'Risk management',creation:'Chance creation'};
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
     $('iqCoverage').textContent=measured.length+'/6 first attempts assessed. '+(measured.length<6?'Incomplete sample; not comparable to a full score.':'Simulation-based decision score, not a validated IQ test.');
     $('masteryTotal').textContent='Tactical mastery: '+scores.length+'/6 missions passed · execution grade '+total+'/100';
     $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
-    $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
+    $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
+    $('sessionGrade').textContent='Mastery grade: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
     $('styleDetail').textContent=(style.coach?'Historical parallels: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
@@ -782,7 +785,7 @@
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
+        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('iqGrade').textContent+'\n'+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'
