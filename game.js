@@ -770,11 +770,21 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
-    $('iqCoverage').textContent=measured.length+'/6 first tries scored. '+(measured.length<6?'Incomplete score.':'Game-based rating.');
-    $('masteryTotal').textContent='Tactical mastery: '+total+'/100 · '+scores.length+'/6 missions passed';
-    $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
+    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':'Based on your first attempt at each attack';
+    $('resultsDetail').open=false;
+    function renderScoreBars(id,parts,metrics,labels,available){
+      $(id).replaceChildren(...Object.entries(metrics).map(([key,max])=>{
+        const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('div');
+        row.className='grade-row';label.textContent=labels[key]||key;value.textContent=available?parts[key]+'/'+max:'—/'+max;
+        track.className='grade-track';fill.style.width=available?(100*parts[key]/max)+'%':'0%';track.append(fill);row.append(label,value,track);return row;
+      }));
+    }
+    renderScoreBars('iqBars',iq.parts,FTGrading.IQ_METRICS,iqLabels,iqTotal!==null);
+    renderScoreBars('masteryBars',mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Chance creation',execution:'Tactical objective',timing:'Timing',finishing:'Finishing'},total!==null);
+    $('masteryTotal').textContent=(total===null?'Not scored':total+'/100')+' · '+scores.length+'/6 missions passed';
+    $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
-    $('sessionGrade').textContent='Mastery grade: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
+    $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
     const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
     $('styleDetail').textContent=(style.coach?'Similar to '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
@@ -785,7 +795,7 @@
       let row = document.createElement('div'),
         a = document.createElement('span'),
         b = document.createElement('strong');
-      a.textContent = (j + 1) + '. ' + (x.mission||x.n) + ' · ' + x.outcome+' · '+(x.objective||'Mission score '+x.grade.execution+'/40');
+      a.textContent = (j + 1) + '. ' + (x.mission||x.n);
       b.textContent = x.points + '/100';
       row.append(a,b);
       if(x.actions?.length){
@@ -798,7 +808,7 @@
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('iqGrade').textContent+'\n'+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
+        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('iqGrade').textContent+'\nTactical mastery: '+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'
