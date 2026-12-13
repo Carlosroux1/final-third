@@ -199,20 +199,58 @@
     return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length};
   }
   const deliveryName=t=>({ground:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lob through',loft:'loft',cross:'cross'}[t]||t);
+  // Coaching copy uses recorded events and release-time options, never an invented run.
   function decisionFeedback(s){
     const events=s.gradeEvents||[];
-    if(!events.length)return 'Move the ball before the opposition close you down.';
-    const worst=events.map(e=>{
+    if(!events.length)return s.terminal==='Tackled'?'No. '+s.carrier+' lost possession before making a pass or shot.':s.terminal==='Keeper claimed'?'The keeper reached No. '+s.carrier+' before a pass or shot.':s.terminal==='Time expired'?'Time ran out without a pass or shot.':'No pass or shot recorded.';
+    const ranked=events.map(e=>{
       const chosen=(e.alternatives||[]).find(a=>a.id===e.to&&a.type===e.type);
       const value=e.to==='goal'?(e.shot??e.value??0):(chosen?.value??0);
-      return {e,value,miss:Math.max(0,(e.best||0)-value)};
-    }).sort((a,b)=>b.miss-a.miss)[0];
-    const {e,value,miss}=worst;
-    const alt=(e.alternatives||[]).filter(a=>a.id!==e.to||a.type!==e.type).sort((a,b)=>b.value-a.value)[0];
-    const prefix=e.to==='goal'?'No. '+e.from+' shot': 'No. '+e.from+' → No. '+e.to+' ('+deliveryName(e.type)+')';
-    const reason=e.outcome==='Offside'?'The runner was offside. Release the ball earlier.':e.outcome==='Intercepted'?'A defender cut out the pass.':e.outcome==='Pass misplaced'?'The pass was difficult to control.':e.to==='goal'?value>=.35?'A reasonable shooting position.':'A difficult shooting angle.':miss>=.12?'There was a better option.':'A sensible choice.';
-    const suggestion=alt&&alt.value>=value+.12?' Consider a '+deliveryName(alt.type)+' to No. '+alt.id+' ('+Math.round(alt.room)+' m of space).':e.to==='goal'&&value<.35?' Get closer or open up the angle before shooting.':'';
-    return prefix+': '+reason+suggestion;
+      const alt=(e.alternatives||[]).filter(a=>a.id!==e.to||a.type!==e.type).sort((a,b)=>b.value-a.value)[0];
+      return {e,value,alt,miss:Math.max(0,(alt?.value||0)-value)};
+    }).sort((a,b)=>b.miss-a.miss);
+    const failed=ranked.find(r=>['Offside','Intercepted','Pass misplaced','Shot blocked','Shot wide','Saved'].includes(r.e.outcome));
+    const {e,value,alt,miss}=failed||ranked[0];
+    const pass=e.to!=='goal',player='No. '+e.from;
+    const reason=e.outcome==='Offside'?'No. '+e.to+' was offside when '+player+' played the ball.':
+      e.outcome==='Intercepted'?player+"'s "+deliveryName(e.type)+' to No. '+e.to+' was intercepted.':
+      e.outcome==='Pass misplaced'?player+"'s "+deliveryName(e.type)+' to No. '+e.to+' went astray.':
+      e.outcome==='Shot blocked'?player+"'s shot was blocked.":
+      e.outcome==='Shot wide'?player+' shot wide.':
+      e.outcome==='Saved'?player+"'s shot was saved.":
+      pass?player+' found No. '+e.to+'.':player+' scored.';
+    const alternative=alt&&miss>=.12?' Consider the '+deliveryName(alt.type)+' to No. '+alt.id+' ('+Math.round(alt.room)+' m to the nearest opponent at reception).':'';
+    if(alternative)return reason+alternative;
+    if(failed)return reason+(e.outcome==='Offside'?' Time the pass with the run.':!pass&&value<.35?' Look for a clearer chance before shooting.':'');
+    if(s.terminal==='Tackled')return 'No. '+s.carrier+' was tackled. Release the ball before the defender closes in.';
+    if(s.terminal==='Keeper claimed')return 'The keeper reached the ball at No. '+s.carrier+"'s feet.";
+    if(s.terminal==='Time expired')return 'Time expired before you could finish the attack.';
+    return '';
   }
-  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,contextualPassValue,shotValue};
+  function coachingSummary(s){
+    const events=s.gradeEvents||[],passes=events.filter(completed),obj=objective(s);
+    // Locate the exact action that first fulfilled the tactical requirement.
+    const defining=passes.find((e,i)=>objective({...s,gradeEvents:passes.slice(0,i+1)}).patternDone);
+    const setup=passes.find((e,i)=>objective({...s,gradeEvents:passes.slice(0,i+1)}).setup);
+    const best=defining||passes.filter(e=>e.productive).sort((a,b)=>(b.gain||0)-(a.gain||0))[0]||passes.at(-1);
+    let good='';
+    if(defining){
+      const p='No. '+defining.from+' found No. '+defining.to;
+      const names={counter:p+' beyond '+defining.bypassed+' defenders.',
+        false9:defining.from===9?p+' after dropping deep.':p+' in the gap left by the centre-back.',
+        cross:p+' from out wide.',
+        cutback:'No. '+defining.from+' cut the ball back to No. '+defining.to+'.',
+        rotate:setup?'No. '+setup.from+' linked with No. '+setup.to+' out wide; '+p+' inside.':p+' inside after the wide combination.',
+        overload:setup?'No. '+setup.from+' combined with No. '+setup.to+' out wide; '+p+(defining.switched?' with a switch of play.':' inside.'):p+' after the wide combination.'};
+      good=names[s.pattern]||p+'.';
+    }else if(best){
+      good='No. '+best.from+' found No. '+best.to+(Number.isFinite(best.room)?' with '+Math.round(best.room)+' m to the nearest opponent.':'.');
+    }
+    if(obj.patternDone&&defining&&Number.isFinite(defining.room)&&defining.room>=2&&s.pattern!=='counter')good+=' '+Math.round(defining.room)+' m of room at reception.';
+    const missing={counter:'Find a runner beyond the defensive line near goal.',false9:setup?'Use No. 9 to release a runner near goal.':'Use No. 9 or the gap left by his marker.',cross:'Play from wide to a teammate near goal.',cutback:'Cut the ball back or square to a central teammate near goal.',rotate:setup?'Play inside to a teammate near goal.':'Link the winger and full-back on the same flank.',overload:setup?'Switch play or find a teammate inside near goal.':'Combine with a teammate on the same flank.'};
+    const decision=decisionFeedback(s);
+    const next=(!obj.patternDone&&s.pattern?missing[s.pattern]:'')||'';
+    return {good,decision,next};
+  }
+  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,coachingSummary,passValue,contextualPassValue,shotValue};
 })(globalThis);
