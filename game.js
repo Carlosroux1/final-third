@@ -31,15 +31,9 @@
     }
   }
 
-  function init(m,fresh=false) {
-    cancelAnimationFrame(raf);
-    $('game').classList.remove('playing');
-    mode = m;
-    i = 0;
-    scores = [];firstAttempts=[];firstInProgress=false;
-    if(m==='daily')try{const saved=JSON.parse(localStorage.getItem(assessmentKey)||'[]');if(Array.isArray(saved))firstAttempts=saved.slice(0,6)}catch{}
+  function buildOrder(m){
     const rand = m === 'daily' ? rng(Number(utc.replaceAll('-', ''))) : Math.random;
-    order = E.formations.map((_, k) => ({
+    let order = E.formations.map((_, k) => ({
       k,
       mirror: rand() < .5,
       variation: rand() < .5
@@ -57,6 +51,31 @@
       const right=(j%2===0)===firstRight;
       entry.mirror=(y>185)!==right;
     });
+    return order;
+  }
+  function readDailyScores(expectedOrder){
+    try{
+      const saved=JSON.parse(localStorage.getItem(key)||'null');
+      const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=expectedOrder.length&&saved.every((row,j)=>
+        row?.n===E.init(expectedOrder[j].k,expectedOrder[j].mirror,expectedOrder[j].variation).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
+        row.outcome==='Goal!'&&row.grade?.execution===40&&Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
+      return valid?saved:[];
+    }catch{return []}
+  }
+  function readFirstAttempts(){
+    try{const saved=JSON.parse(localStorage.getItem(assessmentKey)||'[]');return Array.isArray(saved)?saved.slice(0,6):[];}catch{return []}
+  }
+  function assessedAttempts(rows){
+    return rows.filter(a=>a?.status==='complete'&&Number.isFinite(a.score)&&a.parts&&Object.entries(FTGrading.IQ_METRICS).every(([k,max])=>Number.isFinite(a.parts[k])&&a.parts[k]>=0&&a.parts[k]<=max));
+  }
+  function init(m,fresh=false) {
+    cancelAnimationFrame(raf);
+    $('game').classList.remove('playing');
+    mode = m;
+    i = 0;
+    scores = [];firstAttempts=[];firstInProgress=false;
+    if(m==='daily')firstAttempts=readFirstAttempts();
+    order=buildOrder(m);
     $('welcome').classList.add('hide');
     $('sessionNav').classList.remove('hide');
     $('sessionMode').textContent=m==='daily'?'Daily challenge':m==='training'?'Training':'Free play';
@@ -66,18 +85,10 @@
     $('finish').classList.add('hide');
     $('shareStatus').textContent = '';
     if(m==='daily'&&fresh)try{localStorage.removeItem(key)}catch{}
-    if (m === 'daily'&&!fresh) {
-      try {
-        let saved = JSON.parse(localStorage.getItem(key) || 'null');
-        const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=order.length&&saved.every((row,j)=>
-          row?.n===E.init(order[j].k,order[j].mirror,order[j].variation).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
-          row.outcome==='Goal!'&&row.grade?.execution===40&&Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
-        if(valid){
-          scores=saved;
-          if(scores.length===order.length){finish();return}
-          i=scores.length;
-        }
-      } catch {}
+    if(m==='daily'&&!fresh){
+      scores=readDailyScores(order);
+      if(scores.length===order.length){finish();return}
+      i=scores.length;
     }
     load()
   }
@@ -763,7 +774,7 @@
       localStorage.setItem(key, JSON.stringify(scores))
     } catch {}
     const mastery=FTGrading.averageParts(scores.map(a=>a.grade),FTGrading.METRICS),total=mastery.total;
-    const measured=firstAttempts.filter(a=>a?.status==='complete'&&Number.isFinite(a.score)&&a.parts);
+    const measured=assessedAttempts(firstAttempts);
     const iq=FTGrading.averageParts(measured.map(a=>a.parts),FTGrading.IQ_METRICS),iqTotal=iq.total;
     const formatParts=(parts,metrics,labels)=>Object.entries(metrics).map(([k,max])=>(labels[k]||k)+' '+parts[k]+'/'+max).join(' · ');
     const iqLabels={reading:'Reading',selection:'Decision quality',risk:'Risk management',creation:'Chance creation'};
@@ -826,12 +837,16 @@
     $('game').classList.remove('playing','picking','shooting','briefing','reviewing');
     $('game').classList.add('hide');$('finish').classList.add('hide');
     $('sessionNav').classList.add('hide');$('welcome').classList.remove('hide');
-    $('dailyLabel').textContent='Daily challenge';
-    try{
-      const saved=JSON.parse(localStorage.getItem(key)||'null');
-      if(Array.isArray(saved)&&saved.length>0&&saved.length<6)$('dailyLabel').textContent='Resume daily challenge';
-      else if(Array.isArray(saved)&&saved.length===6)$('dailyLabel').textContent='Daily results';
-    }catch{}
+    const saved=readDailyScores(buildOrder('daily'));
+    $('dailyLabel').textContent=saved.length===6?'Daily results':saved.length?'Resume daily challenge':'Daily challenge';
+    let subtitle=saved.length?saved.length+' of 6 attacks completed':'Six attacks · First attempts count';
+    if(saved.length===6){
+      const measured=assessedAttempts(readFirstAttempts());
+      const iq=FTGrading.averageParts(measured.map(a=>a.parts),FTGrading.IQ_METRICS).total;
+      if(iq!==null)subtitle='Football IQ: '+iq+'/100'+(measured.length<6?' · '+measured.length+'/6 assessed':' · 6 completed');
+      else subtitle='6 attacks completed · IQ not scored';
+    }
+    $('dailySubtitle').textContent=subtitle;
     $('welcome').scrollIntoView({block:'start'});
   }
   $('home').onclick=home;

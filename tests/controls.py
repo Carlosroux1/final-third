@@ -12,6 +12,14 @@ with sync_playwright() as pw:
         page.set_default_timeout(8000)
         page.goto(URL)
         assert page.is_visible(".quick-controls")
+        assert page.is_visible(".hero-pitch")
+        assert "read the game?" in page.text_content("#welcomeTitle")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        for mode in ["#daily", "#practice", "#training"]:
+            box=page.locator(mode).bounding_box()
+            assert box and box["height"]>=44 and box["x"]>=0 and box["x"]+box["width"]<=w+1,(mode,box)
+        if h>=568:
+            assert page.locator("#training").bounding_box()["y"]+page.locator("#training").bounding_box()["height"]<=h, "Home play modes must fit without scrolling on portrait screens"
         assert page.locator(".help-sections > details").count()==1
         for section in page.locator(".help-sections > details").all():
             assert not section.evaluate("(e)=>e.open")

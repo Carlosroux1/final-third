@@ -21,6 +21,8 @@ with sync_playwright() as pw:
               G.objective=s=>s.terminal==='Goal!'?{done:true,patternDone:true,goal:true,setup:true,points:40,label:'Mission achieved'}:obj(s);
               E.breakdown=s=>{const b=breakdown(s);if(s.terminal==='Goal!'){b.total+=40-b.execution;b.execution=40}return b};
             }""")
+        assert page.text_content("#dailyLabel")=="Daily challenge"
+        assert page.text_content("#dailySubtitle")=="Six attacks · First attempts count"
         passed_fixture()
         page.click("#daily")
         hit = page.tap if width<600 else page.click
@@ -63,15 +65,21 @@ with sync_playwright() as pw:
                 assert len(baseline)==6 and all(r["status"]=="complete" for r in baseline)
                 assert page.text_content("#total")==str((sum(r["score"] for r in baseline)+3)//6)+"/100"
                 assert "6/6 missions passed" in page.text_content("#masteryTotal")
+                final_iq=page.text_content("#total")
                 page.reload()
+                assert page.text_content("#dailyLabel")=="Daily results"
+                assert page.text_content("#dailySubtitle")==f"Football IQ: {final_iq} · 6 completed"
                 hit("#daily")
                 page.wait_for_selector("#finish")
                 page.evaluate("key=>localStorage.setItem(key,JSON.stringify(JSON.parse(localStorage.getItem(key)).slice(0,5)))",key)
                 page.reload()
+                assert page.text_content("#dailyLabel")=="Resume daily challenge"
+                assert page.text_content("#dailySubtitle")=="5 of 6 attacks completed"
                 hit("#daily")
                 assert page.text_content("#round")=="Play 6 / 6"
                 assert page.text_content("#match")==names[-1]
                 hit("#home")
+                assert page.text_content("#dailySubtitle")=="5 of 6 attacks completed"
                 passed_fixture()
                 hit("#practice")
             print(width,mode,"passed")
