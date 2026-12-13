@@ -155,13 +155,13 @@
   function averageParts(rows,metrics){
     if(!rows.length)return {total:null,parts:{}};
     const entries=Object.keys(metrics).map(key=>{
-      const value=mean(rows.map(row=>Math.max(0,Math.min(metrics[key],Number(row[key])||0))));
-      return {key,value,floor:Math.floor(value)};
+      const sum=rows.reduce((n,row)=>n+Math.max(0,Math.min(metrics[key],Math.round(Number(row[key])||0))),0);
+      return {key,sum,floor:Math.floor(sum/rows.length),remainder:sum%rows.length};
     });
-    const total=Math.round(entries.reduce((n,e)=>n+e.value,0));
+    const total=Math.round(entries.reduce((n,e)=>n+e.sum,0)/rows.length);
     const parts=Object.fromEntries(entries.map(e=>[e.key,e.floor]));
     const remainder=total-entries.reduce((n,e)=>n+e.floor,0);
-    entries.sort((a,b)=>(b.value-b.floor)-(a.value-a.floor));
+    entries.sort((a,b)=>b.remainder-a.remainder);
     for(let i=0;i<remainder;i++)parts[entries[i].key]++;
     return {total,parts};
   }
