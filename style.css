@@ -64,3 +64,102 @@ main:has(#game.playing)>.session-nav{display:none}
 /* v0.29.16: visible controls before kickoff, no overlay on the pitch. */
 .quick-controls,.preplay-controls{border:1px solid var(--line);border-radius:8px;background:#172631;padding:11px 12px;display:grid;gap:7px;color:var(--ink)}
 .quick-controls h2,.preplay-controls h3{font-size:15px;line-height:1.3}.quick-controls p,.preplay-controls p{font-size:12px;line-height:1.4;margin:0}.preplay-controls>div{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:6px}.control-key{display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;color:var(--accent);font-size:12px;min-height:22px}.quick-controls .small,.preplay-controls .small{color:var(--muted)}.playing .preplay-controls,.reviewing .preplay-controls{display:none!important}
+
+/* v0.29.23: readable, compact onboarding and optional references */
+.quick-controls{padding:13px 12px;gap:11px;background:#172631;border-radius:10px}
+.quick-controls h2{font-size:16px;letter-spacing:-.01em}
+.guide-step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:start}
+.guide-step .control-key{border:0;background:#253746;border-radius:6px;min-height:26px;font-weight:750}
+.guide-step p{font-size:13px;line-height:1.4;color:var(--muted)}
+.guide-step strong{display:block;font-size:13px;color:var(--ink);margin-bottom:2px}
+.guide-note{font-size:12px!important;line-height:1.5!important;color:var(--muted)!important}
+.quick-controls>.guide-note{border-top:1px solid var(--line);padding-top:9px}
+.help-sections{display:grid;gap:0;border-top:1px solid var(--line)}
+.help-sections .welcome-rules{padding:0;border:0;border-bottom:1px solid var(--line);min-width:0}
+.help-sections .welcome-rules>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin:0;padding:10px 2px;list-style:none;font-size:14px;line-height:1.3}
+.help-sections summary::-webkit-details-marker{display:none}
+.help-sections summary::after{content:"+";font-size:20px;font-weight:500;color:var(--muted);flex-shrink:0}
+.help-sections details[open]>summary::after{content:"−"}
+.guide-content{display:grid;gap:12px;padding:0 2px 16px}
+.guide-content h3{font-size:14px;display:flex;justify-content:space-between;color:var(--ink)}
+.guide-content p{font-size:13px;line-height:1.5;margin:0}
+.guide-content p strong{color:var(--ink)}
+.guide-content .welcome-legend{gap:8px 12px;padding:8px 0}
+.guide-reference,.score-reference{margin:0;display:grid;gap:0}
+.guide-reference>div{display:grid;grid-template-columns:minmax(76px,96px) minmax(0,1fr);align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.guide-reference dt,.score-reference dt{font-weight:650;color:var(--ink);font-size:13px;line-height:1.35}
+.guide-reference dd,.score-reference dd{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.score-reference>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.score-reference dd,.guide-total{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap}
+.guide-content .guide-note{background:#172631;padding:10px;border-radius:6px}
+.preplay-controls{gap:8px}.preplay-controls p{font-size:13px}
+@media(max-width:360px){.guide-reference>div{grid-template-columns:minmax(70px,82px) minmax(0,1fr)}.help-sections .welcome-rules>summary{font-size:13px}}
+
+/* v0.29.24 — sport editorial identity. Keep the tested live geometry fixed. */
+:root{--bg:#0c141d;--surface:#131f2b;--line:#2b3b49;--ink:#f3f5f6;--muted:#a6b8c6;--accent:#f6d17b;--control:#54f2de}
+body{background:radial-gradient(ellipse at 50% 0%,#172b36 0%,var(--bg) 48%);min-height:100svh}
+.mast{max-width:720px;margin:0 auto 18px;padding:4px 0}
+.brand{gap:10px}.brand-name{font-size:21px;line-height:1;letter-spacing:-.055em}.brand-subtitle{font-size:9px;font-weight:750;letter-spacing:.18em;color:var(--muted);margin-top:4px}.logo{width:38px;height:38px}
+.edition{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.welcome{max-width:720px;margin:0 auto;padding:0;background:transparent;border:0;gap:16px}
+.welcome-hero{position:relative;overflow:hidden;isolation:isolate;padding:24px 20px 25px;background:linear-gradient(125deg,#1b303a,#13212e 72%);border:1px solid #354b57;border-radius:18px;display:grid;gap:12px}
+.welcome-hero .eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em}
+.welcome-hero h1{font-size:clamp(29px,6.5vw,44px);line-height:1.05;letter-spacing:-.055em;max-width:14em}
+.welcome-hero h1 span{color:var(--accent)}
+.welcome-hero .welcome-lead{max-width:39ch;font-size:14px;line-height:1.5;color:#c5d3dd}
+.hero-pitch{position:absolute;z-index:-1;right:-28px;top:-18px;width:190px;height:180px;opacity:.14;color:#8ddac8;transform:rotate(-13deg);pointer-events:none}
+.welcome-modes{gap:10px}
+.welcome-modes button{position:relative;min-height:112px;border-radius:13px;padding:13px 12px;gap:6px;font-size:16px;justify-content:center;overflow:hidden}
+.welcome-modes #daily{background:var(--accent);border-color:transparent;color:#18252e}
+.welcome-modes #practice{background:#1b2b38;border-color:#344957}
+.welcome-modes .mode-kicker{font-size:9px;font-weight:850;letter-spacing:.09em;opacity:.75}
+.welcome-modes small{font-size:11px;line-height:1.35;font-weight:550;max-width:95%}
+.welcome-modes .mode-arrow{position:absolute;right:10px;top:8px;font-size:17px;opacity:.65}
+.welcome .training-entry{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;color:var(--ink);background:#13212d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
+.training-desc{color:var(--muted);font-weight:550;font-size:11px;white-space:nowrap}
+.quick-controls,.preplay-controls{background:#14222e;border-color:#293c49;border-radius:13px}
+.quick-controls{padding:16px;gap:13px}.quick-controls h2{font-size:16px}
+.guide-step .control-key{background:#203744;color:#a1dfd4}
+.guide-step p{font-size:13px}.guide-step strong{font-size:14px}
+.help-sections{border:1px solid var(--line);border-radius:13px;background:#13212d;padding:0 13px}
+.help-sections .welcome-rules:last-child{border-bottom:0}
+.help-sections .welcome-rules>summary{min-height:52px;font-weight:650}
+.guide-content .guide-note{background:#1b2e3b}
+button{border-radius:10px;background:#1d303f;transition:background-color .14s,border-color .14s}
+button.primary{background:var(--accent);color:#18252e}
+button:not(.primary):hover:not(:disabled){background:#253c4b}
+button:active:not(:disabled){filter:brightness(.93)}
+.game-shell{border-radius:16px;background:#131f2b;border-color:#2b3b49}
+.match-head{gap:10px}.match-head h2{font-size:clamp(21px,4vw,28px);letter-spacing:-.04em}
+.match-head .eyebrow{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.match-head .chip{color:var(--muted);font-size:11px;text-align:right}
+.match-head #goalTitle{color:var(--ink);font-size:16px;border-left:3px solid var(--accent);padding-left:10px}
+.match-head .tactic{font-size:13px;line-height:1.5}
+#matchDetails{background:#172734;border:1px solid #2c404e;border-radius:12px;padding:12px}
+#matchDetails summary{font-size:14px;padding:3px 0;line-height:1.4}
+#matchDetails p{line-height:1.5;margin-top:10px;font-size:13px}
+#matchDetails #scenarioContext{font-size:14px;color:var(--accent)}
+.field-side{border-radius:13px;border-color:#385d55;box-shadow:0 6px 18px #08171c25}
+.playing .field-side{box-shadow:none}
+.playing .play-heading #clock{font-variant-numeric:tabular-nums;color:#f3f5f6}
+.playing .play-heading .mission-live{color:#e9dba9;letter-spacing:-.01em}
+.playing .play-utilities button{color:#b9d3cb}
+.playing .action-deck button{background:#1b2d3a;border-color:#36505d;border-radius:9px}
+.playing .action-deck button.primary{background:var(--accent);border-color:var(--accent);color:#18252e}
+.playing .action-deck #back,.playing .action-deck #shotBack{background:#14212d;color:#b4c5d1}
+.playing .action-deck small{color:#b4c5d1}
+.playing .action-deck .primary small{color:#344353}
+.playing #hint{color:#9fdfd2;font-weight:650}
+.feedback{background:#131f2b}.feedback h3{letter-spacing:-.03em}
+.feedback #points,.score{font-variant-numeric:tabular-nums;color:var(--accent)}
+.feedback #objectiveResult{font-size:15px}
+.feedback #attemptIQ{font-size:14px;color:var(--ink)}
+.feedback #missionProgress{color:#a1dfd4}
+.feedback #explain,.feedback #learningFeedback{font-size:14px;line-height:1.5}
+.feedback .review-details{background:#192b38;border-radius:10px;padding:0 12px 4px}
+.feedback .types button{font-size:13px}
+.results>div{background:#1b2c39;border-radius:10px}
+#playerPanel{border-radius:16px}
+@media(max-width:760px){main:not(:has(#game.playing)){padding:12px 12px 24px}.mast{margin-bottom:14px}.welcome{gap:12px;padding:0}.welcome-hero{padding:21px 16px}.welcome-modes button{padding:12px 10px;font-size:15px;min-height:106px}.welcome-modes small{font-size:10px}.hero-pitch{width:155px;right:-25px;opacity:.12}}
+@media(max-width:360px){.welcome-hero h1{font-size:29px}.welcome-modes button{font-size:14px}.welcome-modes .mode-kicker{font-size:8px}.welcome .training-entry{font-size:12px}.training-desc{font-size:10px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
