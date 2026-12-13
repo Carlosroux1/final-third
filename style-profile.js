@@ -29,7 +29,7 @@
     const inward=(Math.abs(origin.y-185)-Math.abs(option.arrival.y-185))/scale;
     if(option.type==='cross'||dy>=20||wideStart&&inward>=9&&dx<=8)return 'wide';
     if(dx>=8)return 'vertical';
-    if(option.type==='ground'&&Math.hypot(dx,dy)<=20)return 'combination';
+    if(['ground','soft','strong'].includes(option.type)&&Math.hypot(dx,dy)<=20)return 'combination';
     return null;
   }
   function collect(events){

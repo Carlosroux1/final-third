@@ -40,3 +40,17 @@ main:has(#game.playing)>.session-nav{display:none}
 
 /* v0.29.13 — stable, single-line match state; no additional gameplay controls. */
 .playing .read-strip{min-height:26px;background:#172e2e}.playing .countdown{font-size:11px;line-height:1.25;padding:4px 6px}.playing.choosing .countdown,.playing.in-flight .countdown{color:#d4e6e0}.playing #hint{min-height:30px;display:flex;align-items:center;justify-content:center}.playing .play-heading #clock{min-width:48px;text-align:right}.playing .action-deck button:focus-visible{outline-offset:-3px}
+
+/* v0.29.14: single contextual action tray; no nested delivery menu. */
+.playing .action-deck{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,44px);gap:5px;min-height:142px}
+.playing .action-deck #actions{grid-row:1/3;grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr));align-self:stretch;gap:5px}
+.playing .action-deck #actions>button{height:44px;min-height:44px;font-size:14px}
+.playing .action-deck #passTypes{display:grid;grid-column:1;grid-row:1/3;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,44px);gap:5px}
+.playing .action-deck #passTypes>button,.playing .action-deck #shotTypes>button{height:44px;min-height:44px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;padding:2px}
+.playing .action-deck #passTypes small,.playing .action-deck #shotTypes small{display:block;font-size:10px}
+.playing .action-deck #aerial{grid-column:1;grid-row:3;grid-template-columns:1fr}.playing .action-deck #aerial>button{height:44px;min-height:44px}
+.playing .action-deck #shotTypes{grid-column:1;grid-row:1/4;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:44px 44px 44px;gap:5px}
+.playing .action-deck #shotTypes #shotBack{grid-row:3;grid-column:1/-1}
+.playing.targeting .action-deck #aerial{grid-row:1}
+.playing.training .action-deck #actions{grid-template-columns:repeat(2,minmax(0,1fr))}.playing.training #dribble{display:none!important}
+@media(max-width:760px) and (orientation:portrait){.playing .field-side{width:min(100%,max(195px,calc((100svh - 268px)*1.165)))}}

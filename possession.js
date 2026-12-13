@@ -420,6 +420,11 @@
     if (t>=1) s.touch=null;
   }
 
+  function dribble(s){
+    if(s.terminal||s.touch||!dribbleTarget(s))return false;
+    s.carryBoostUntil=s.clock-.8;return true;
+  }
+
   function carry(s, dt) {
     if (s.touch) return cut(s,holder(s),dt);
     const h = holder(s),
@@ -433,7 +438,8 @@
       s.dribbling = false;
       return
     }
-    const speed = Math.min(36, Math.max(11, (target.clearance - 14) * 1.8));
+    const boost=s.clock>(s.carryBoostUntil??Infinity)?1.12:1;
+    const speed = Math.min(39, Math.min(36, Math.max(11, (target.clearance - 14) * 1.8))*boost);
     move(h, target.x, target.y, speed, dt);
     s.dribbling = dist(before, h) > .001;
     s.dribbleDistance += dist(before, h);
@@ -791,7 +797,7 @@
       y: target.y
     };
     const lob = type === 'lobThrough';
-    const speed = shot ? 1 : type === 'cross' ? 104*A.factor(h,'crossing',.0015) : (88+power*.96)*A.factor(h,'passing');
+    const speed = shot ? 1 : type === 'cross' ? 104*A.factor(h,'crossing',.0015) : (88+power*.96)*A.factor(h,'passing')*(type==='strong'?1.18:1);
     const leadRun = lob || type === 'through' ? throughRun(s,target,origin,lob,speed) : null;
     if (leadRun) dest = leadRun.dest;
     else if (target) {
@@ -868,7 +874,7 @@
           outcome = 'Shot wide';
           s.terminal = outcome
         }
-      } else if (Math.abs(error) > 30 || dist(target, s.ball) > 9 || dest.x > P.right || dest.x < P.left ||
+      } else if (Math.abs(error) > 30 || dist(target, s.ball) > (type==='strong'?7.5:9) || dest.x > P.right || dest.x < P.left ||
         dest.y < P.top || dest.y > P.bottom) {
         outcome = 'Pass misplaced';
         s.terminal = outcome
@@ -877,7 +883,7 @@
         s.receivedAt=s.clock;
         // Cushion a pressured reception; carry more momentum in available space.
         const room=Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,target)));
-        const momentum = leadRun ? .88 : .52+clamp((room-12)/38,0,1)*.12;
+        const momentum = leadRun ? .88 : (.52+clamp((room-12)/38,0,1)*.12)*(type==='strong'?.88:1);
         target.vx *= momentum;
         target.vy *= momentum;
         s.lastPass = {
@@ -1028,6 +1034,7 @@
     offside,
     tick,
     skill,
+    dribble,
     kick,
     powerFor,
     canCross,
