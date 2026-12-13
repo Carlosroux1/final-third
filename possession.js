@@ -856,7 +856,9 @@
       if(shot){s.ball=S.position(strike,time);s.ball.y+=error*.7*(time/duration);s.shotFlight.time=time;}
       shape(s, dt, true, target?.id);
       if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,48,dt,72);
-      else if (target) move(target,dest.x,dest.y,38,dt);
+      // A runner adjusts to a cross with the same acceleration used for a through-ball run.
+      // Top speed and reception tolerance remain unchanged.
+      else if (target) move(target,dest.x,dest.y,38,dt,type==='cross'?72:56);
       if(target)s.movementTargets.push({id:target.id,x:leadRun?.goal.x??dest.x,y:leadRun?.goal.y??dest.y,kind:'Receive pass',primary:true});
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
       // Crosses rise earlier than a lobbed through ball and descend into the receiver's path.
