@@ -34,7 +34,8 @@ assert.equal(S.independentReport(direct).coach,'Jürgen Klopp');
 const counter=styleRows({combination:3,vertical:3,wide:0},{combination:0,vertical:3,wide:0},{transitionOffered:2,transitionChosen:2});
 assert.equal(S.independentReport(counter).coach,'José Mourinho');
 const wide=styleRows({combination:0,vertical:3,wide:3},{combination:0,vertical:0,wide:3});
-assert.equal(S.independentReport(wide).coach,'Antonio Conte');
+assert.equal(S.independentReport(wide).name,'Wide combinations');
+assert.equal(S.independentReport(wide).coach,undefined);
 // Direct play is available twice as frequently as each other route but
 // the choices exactly match the equal-per-available-style baseline.
 const balanced=styleRows({combination:2,vertical:4,wide:2},{combination:1,vertical:2,wide:1});
@@ -48,4 +49,29 @@ assert.equal(S.independentReport([{style:{offered:{combination:9,vertical:0,wide
 const contextual=S.collectIndependent([{...pass,goalSide:4,pattern:'counter'},{...pass,goalSide:9,pattern:'counter'},{...pass,goalSide:4,pattern:'overload'}]);
 assert.equal(contextual.transitionOffered,2);
 assert.equal(contextual.transitionChosen,2);
-console.log('Opportunity-adjusted preferences, four coaching parallels, mixed styles, insufficient evidence and context independence passed.');
+console.log('Opportunity-adjusted preferences, three broad coaching parallels, mixed styles, insufficient evidence and context independence passed.');
+
+/* Manager-specific selections require repeat evidence and available alternatives. */
+const refinements=[
+ ['ancelotti',direct,'Carlo Ancelotti'],
+ ['flick',direct,'Hansi Flick'],
+ ['simeone',direct,'Diego Simeone'],
+ ['zidane',wide,'Zinedine Zidane'],
+ ['arteta',wide,'Mikel Arteta']
+];
+for(const [key,rows,coach] of refinements){
+ const repeated=rows.map(r=>({style:{...r.style,signature:{[key]:{offered:2,chosen:2}}}}));
+ assert.equal(S.independentReport(repeated).coach,coach);
+ const single=rows.map((r,i)=>({style:{...r.style,signature:{[key]:{offered:3,chosen:i===0?3:0}}}}));
+ assert.notEqual(S.independentReport(single).coach,coach);
+}
+const choice=(id,type,x,y)=>({id,type,arrival:{x,y}});
+assert.ok(S.signatureMatches({origin:{x:400,y:185},goalSide:4,from:8},choice(7,'through',470,85)).includes('ancelotti'));
+assert.ok(S.signatureMatches({origin:{x:465,y:55},goalSide:9,from:2},choice(9,'cross',535,185)).includes('zidane'));
+assert.ok(S.signatureMatches({origin:{x:400,y:185},goalSide:9,from:8},choice(9,'through',480,185)).includes('flick'));
+assert.ok(S.signatureMatches({origin:{x:400,y:185},goalSide:4,danger:.6,from:8},choice(9,'strong',480,185)).includes('simeone'));
+assert.ok(S.signatureMatches({origin:{x:420,y:70},goalSide:9,from:7},choice(11,'loft',435,290)).includes('arteta'));
+assert.ok(!S.signatureMatches({origin:{x:400,y:185},goalSide:4,danger:.1,from:8},choice(9,'strong',480,185)).includes('simeone'));
+const tie=direct.map(r=>({style:{...r.style,signature:{flick:{offered:2,chosen:2},simeone:{offered:2,chosen:2}}}}));
+assert.equal(S.independentReport(tie).coach,'Jürgen Klopp');
+console.log('Five new manager parallels, minimum repeated evidence, tactical signatures and ambiguous comparisons passed.');
