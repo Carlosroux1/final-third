@@ -311,3 +311,38 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .welcome .welcome-modes button>svg{width:17px;height:17px;flex-basis:17px}
 }
 @media(min-width:761px){.welcome{margin-top:8px}.welcome .welcome-hero{padding:22px;gap:16px}}
+
+/* Final Third identity — stage 1. Semantic colour and type, no geometry changes.
+   Mint = interaction, champagne = achievement, coral = opposition or danger. */
+:root{
+  --bg:#080e12;--surface:#142027;--line:#31454a;--ink:#e9eeec;
+  --muted:#a4b7bb;--accent:#48e5c2;--control:#48e5c2;--field:#163d35;
+  --achievement:#d5b77a;--danger:#e39994;--button-secondary:#18272d;
+  --button-border:#3a5156;--radius-control:8px;--radius-panel:10px;
+  --font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-data:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+body{font-family:var(--font-ui)}
+.brand-name{font-weight:850;letter-spacing:-.045em;color:var(--ink)}
+.brand-name span{color:var(--ink)}
+.brand-subtitle{font-size:9px;letter-spacing:.14em;color:var(--control)}
+.edition{font-family:var(--font-data);font-variant-numeric:tabular-nums;color:var(--muted)}
+button{font-weight:650}
+button.primary,.welcome-modes #daily,.playing .action-deck button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:not(.primary):hover:not(:disabled){background:#22363d}
+button.primary .action-icon,.action-deck .primary small,.playing .action-deck .primary small{color:#173b35}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--control)}
+.action-icon{color:#a7d9cf}
+:is(.score,.iq-hero .score,.feedback #points,.feedback #attemptIQ,.score-reference dd,.guide-total){color:var(--achievement)}
+.review-score #points,.iq-hero .score,#clock,.grade-row strong,.score-reference dd{font-variant-numeric:tabular-nums}
+.wrong{color:var(--danger)}
+.grade-track{background:#2b4146}.grade-track>div{background:var(--control)}
+.feedback{background:#101b20}
+.results>div{background:#17262d}
+.welcome .welcome-hero{background:var(--surface);border-color:var(--line)}
+.welcome .welcome-lead{color:var(--muted)}
+.home-kicker{color:#a7c5bc}
+.welcome .welcome-modes #practice,.welcome .welcome-modes #training{background:var(--button-secondary);border-color:var(--button-border)}
+.home-control-icon{background:#18292e}
+.playing .action-deck button{border-radius:8px}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .12s ease,border-color .12s ease}}
