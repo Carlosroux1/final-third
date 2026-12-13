@@ -38,9 +38,12 @@ with sync_playwright() as pw:
         page.tap("#driven")
         page.wait_for_selector("#feedback")
         assert page.is_disabled("#next"), "A shot without the required pattern cannot advance"
-        assert "Mission failed" in page.text_content("#verdict")
-        page.tap("#replay")
+        assert page.is_visible("#quickRetry")
+        first=page.text_content("#attemptIQ")
+        page.tap("#quickRetry")
         assert page.text_content("#round")=="Play 1 / 6"
+        assert page.is_visible("#clock")
+        assert "Players start moving" in page.text_content("#countdown")
         assert page.evaluate('window.fieldNode===document.querySelector("#pitch rect")')
         assert not errors,errors
         print(w,h,"direct play and review passed")
