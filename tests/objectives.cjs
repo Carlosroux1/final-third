@@ -11,10 +11,13 @@ const samples={
  overload:[pass(8,7,410,70,470,40),pass(7,9,470,40,520,180)]
 };
 for(const [pattern,gradeEvents] of Object.entries(samples)){
- assert.equal(G.objective({pattern,gradeEvents}).points,40);
+ assert.equal(G.objective({pattern,gradeEvents,terminal:'Goal!'}).points,40);
+ assert.equal(G.objective({pattern,gradeEvents,terminal:'Saved'}).done,false);
+ assert.equal(G.objective({pattern,gradeEvents,terminal:'Saved'}).points,22);
+ assert.equal(G.objective({pattern,gradeEvents:[],terminal:'Goal!'}).done,false);
  assert.equal(G.objective({pattern,gradeEvents:[]}).points,0);
  const mirror=gradeEvents.map(a=>({...a,origin:{...a.origin,y:370-a.origin.y},end:{...a.end,y:370-a.end.y}}));
- assert.equal(G.objective({pattern,gradeEvents:mirror}).points,40);
+ assert.equal(G.objective({pattern,gradeEvents:mirror,terminal:'Goal!'}).points,40);
 }
 assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(0,1)}).points,22);
 assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(1)}).points,0);
