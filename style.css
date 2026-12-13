@@ -224,3 +224,56 @@ button:active:not(:disabled){filter:brightness(.93)}
 .result-detail .results>div>span{font-size:13px}
 .result-detail .results details p{line-height:1.6}
 @media(max-width:380px){.results-head{padding-inline:12px}.result-bars .grade-row{font-size:12px}}
+
+/* v0.29.27 — common visual language. The live pitch and tray geometry stay fixed. */
+:root{--button-secondary:#1b2d3a;--button-border:#344957;--radius-control:10px;--radius-panel:14px;--text-body:14px;--text-small:12px}
+main:not(:has(#game.playing)) .mast{max-width:720px}
+.game-shell{border-radius:var(--radius-panel)}
+button:not(.primary){background:var(--button-secondary);border-color:var(--button-border)}
+button{border-radius:var(--radius-control)}
+button.primary{border-color:var(--accent)}
+.session-nav button,#playerPanel button,.result-actions button,.feedback .types button{min-height:44px;font-size:13px}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.welcome-modes #practice,.welcome-modes #training{background:var(--button-secondary);border-color:var(--button-border)}
+/* Shared disclosure treatment: one line, one chevron, generous tap target. */
+:is(.welcome-rules,#matchDetails,.review-details,.results details)>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;padding:8px 0;list-style:none;font-size:14px;line-height:1.35;font-weight:650;
+}
+:is(.welcome-rules,#matchDetails,.review-details,.results details)>summary::-webkit-details-marker{display:none}
+:is(.welcome-rules,#matchDetails,.review-details,.results details)>summary::after{
+  content:"›";flex-shrink:0;font-size:22px;line-height:1;color:var(--muted);font-weight:500;
+}
+:is(.welcome-rules,#matchDetails,.review-details,.results details)[open]>summary::after{transform:rotate(90deg)}
+.help-sections .welcome-rules>summary{min-height:48px}
+#matchDetails>summary{padding-inline:0}
+.feedback .review-details{margin:12px 0 0}
+.feedback .review-details>summary{min-height:44px}
+.feedback .review-details>p{line-height:1.55}
+.result-detail .results details>summary{font-size:13px;color:var(--muted)}
+.feedback .line{align-items:flex-start}
+.feedback .line>div:first-child{min-width:0}
+.review-score{display:grid;gap:3px;justify-items:end;flex-shrink:0;text-align:right}
+.review-score>span{color:var(--muted);font-size:var(--text-small);font-weight:600}
+.feedback .review-score #points{font-size:25px;font-weight:800;line-height:1.1;letter-spacing:-.035em}
+.feedback #verdict{font-size:23px;line-height:1.18;font-weight:750}
+.feedback #objectiveResult{font-weight:650;line-height:1.4}
+.feedback #attemptIQ{font-size:14px;font-weight:700}
+.feedback #explain,.feedback #learningFeedback{color:var(--ink);font-size:var(--text-body);line-height:1.5;margin-top:10px}
+.feedback #learningFeedback{color:var(--muted)}
+.feedback #missionProgress{font-size:var(--text-small)}
+.feedback .types{gap:8px}
+.style-summary #styleDetail{font-size:var(--text-body);line-height:1.5}
+#playerPanel{border-radius:var(--radius-panel)}
+#playerPanel .player-row{padding:10px 0}
+#playerPanel .player-row p{line-height:1.45}
+.playing .action-deck button{border-radius:9px}
+.playing .play-utilities button{background:transparent;border:0}
+.playing .read-strip{background:#172e2e}
+.playing .countdown{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.playing .action-deck button:focus-visible{outline-offset:-3px}
+@media(max-width:360px){
+  .feedback{padding:12px}
+  .feedback #verdict{font-size:20px}
+  .feedback .review-score #points{font-size:22px}
+}
