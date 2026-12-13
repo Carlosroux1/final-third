@@ -14,3 +14,13 @@ assert.match(G.decisionFeedback({gradeEvents:[{...pass,to:3,outcome:'Intercepted
 assert.equal(S.independentReport([{style:S.collectIndependent([pass])}]).name,'Not enough independent choices');
 assert.equal(S.collectIndependent([{...pass,alternatives:alternatives.slice(0,1)}]).decisions,0);
 console.log('Independent assessment, goal invariance, alternatives and coaching evidence passed');
+
+assert.equal(Object.values(G.IQ_METRICS).reduce((a,b)=>a+b,0),100);
+assert.equal(Object.values(G.METRICS).reduce((a,b)=>a+b,0),100);
+for(const metrics of [G.IQ_METRICS,G.METRICS]){
+ const rows=Array.from({length:6},(_,i)=>Object.fromEntries(Object.entries(metrics).map(([k,max],j)=>[k,(i+j)%2?max:Math.floor(max/3)])));
+ const a=G.averageParts(rows,metrics);
+ assert.equal(a.total,Object.values(a.parts).reduce((n,v)=>n+v,0));
+ for(const [k,max] of Object.entries(metrics))assert.ok(a.parts[k]>=0&&a.parts[k]<=max);
+ assert.equal(G.averageParts([metrics],metrics).total,100);
+}
