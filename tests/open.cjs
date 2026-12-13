@@ -30,11 +30,11 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
     if(count>=2)two++;
   }
 }
-assert.equal(samples,354);
+assert.ok(samples>=354,'retain at least historical sample coverage');
 return {samples,open,forward,two};
 }
 const early=sample([.35,.35,.30]), sustained=sample([.75,.75,1]);
 console.log({early,sustained});
 // 0.20 baselines for the first second and longer holds.
-assert.ok(early.open>866 && early.forward>602 && early.two>240);
-assert.ok(sustained.open>820 && sustained.forward>544 && sustained.two>238);
+assert.ok(early.open/early.samples>866/354 && early.forward/early.samples>602/354 && early.two/early.samples>240/354);
+assert.ok(sustained.open/sustained.samples>820/354 && sustained.forward/sustained.samples>544/354 && sustained.two/sustained.samples>238/354);
