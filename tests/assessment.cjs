@@ -76,3 +76,9 @@ assert.ok(!S.signatureMatches({origin:{x:400,y:185},goalSide:4,danger:.1,from:8}
 const tie=direct.map(r=>({style:{...r.style,signature:{flick:{offered:2,chosen:2},simeone:{offered:2,chosen:2}}}}));
 assert.equal(S.independentReport(tie).coach,'Jürgen Klopp');
 console.log('Five new manager parallels, minimum repeated evidence, tactical signatures and ambiguous comparisons passed.');
+
+const measuredPass={...pass,outcome:'Pass completed',q:.26,after:.56,gain:.30,room:4,progress:12};
+assert.match(G.passEffect(measuredPass),/advanced 12 m/);
+assert.match(G.passEffect(measuredPass),/26 to 56/);
+assert.match(G.passEffect({...measuredPass,q:.32,after:.26}),/fell from 32 to 26/);
+assert.match(G.assessmentExplanation({parts:{reading:10,selection:30,risk:18,creation:9}}),/10\/35/);
