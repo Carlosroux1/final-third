@@ -714,6 +714,8 @@
     $('objectiveResult').textContent=mode==='training'?'':objective.done?'Objective complete':objective.patternDone?'Tactical objective met · goal needed':'Tactical objective not met';
     $('objectiveResult').classList.toggle('hide',mode==='training');
     $('attemptIQ').classList.toggle('hide',mode==='training');
+    $('iqExplanation').textContent=mode==='training'?'':FTGrading.assessmentExplanation(baseline);
+    $('iqExplanation').classList.toggle('hide',!$('iqExplanation').textContent);
     document.querySelector('.review-score').classList.toggle('hide',mode==='training');
     $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
