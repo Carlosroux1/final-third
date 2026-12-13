@@ -22,5 +22,12 @@ for(const [pattern,gradeEvents] of Object.entries(samples)){
 assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(0,1)}).points,22);
 assert.equal(G.objective({pattern:'rotate',gradeEvents:samples.rotate.slice(1)}).points,0);
 assert.equal(G.objective({pattern:'cutback',gradeEvents:samples.cross}).points,22);
+// A defender merely stepping forward is not proof of a false-nine rotation.
+const unrelated=pass(8,7,400,185,520,100,{stepped:true,bypassed:3});
+assert.equal(G.objective({pattern:'false9',terminal:'Goal!',gradeEvents:[unrelated]}).done,false);
+assert.equal(G.objective({pattern:'false9',terminal:'Goal!',gradeEvents:[{...unrelated,nineDrawsMarker:true}]}).done,true);
+assert.equal(G.objective({pattern:'cutback',terminal:'Goal!',gradeEvents:[pass(3,8,467,311,465,113)]}).done,false);
+assert.equal(G.objective({pattern:'cutback',terminal:'Goal!',gradeEvents:[pass(3,9,530,320,505,185,{type:'loft'})]}).done,true);
+assert.equal(G.objective({pattern:'rotate',terminal:'Goal!',gradeEvents:[pass(2,3,460,40,480,45),pass(3,9,480,45,520,180)]}).done,false);
 for(let k=0;k<6;k++){const s=E.init(k);assert.ok(s.goalTitle&&s.goalDetail)}
 console.log('Six objectives, both flanks, partial completion and unrelated goal paths passed.');
