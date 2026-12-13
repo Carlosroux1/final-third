@@ -13,9 +13,10 @@
   if(!g.FTPlayers&&typeof require==='function')require('./player-profiles');
   const A=g.FTPlayers;
 
-  function make(k, mirror = false) {
-    const f = formations[k % formations.length],
-      model = f.defense;
+  function make(k, mirror = false, variation = false) {
+    const original=formations[k % formations.length];
+    const f=variation?{...original,...original.alternate,a:original.a.map(t=>original.alternate.positions?.[t[0]]?[t[0],...original.alternate.positions[t[0]]]:t)}:original;
+    const model = f.defense;
     const player = ([id, x, v]) => {
       const y = mirror ? 370 - v : v;
       return {
@@ -42,7 +43,8 @@
     } = f;
     return {
       ...info,
-      name: f.name + (mirror ? ' · reverse flank' : ''),
+      name: f.name + (variation?' · alternate start':'') + (mirror ? ' · reverse flank' : ''),
+      variation,
       mirror,
       a: a.map(tuple=>{const p=player(tuple);p.role=A.role(p);return p}),
       d,
@@ -66,8 +68,8 @@
     };
   }
 
-  function init(k, mirror) {
-    let s = make(k, mirror);
+  function init(k, mirror, variation=false) {
+    let s = make(k, mirror,variation);
     s.initialX = holder(s).x;
     s.ball = {
       x: holder(s).x,
@@ -479,7 +481,8 @@
 
   function defend(s, b, nearest, dt) {
     const m = s.defense;
-    const shift = clamp((b.x - 411) * .46, -46, 551 - m.line);
+    const recovery=m.behavior==='recover', low=m.behavior==='low', regain=m.behavior==='regain';
+    const shift = recovery?clamp((35-s.clock)*12,0,42):low?clamp((b.x-440)*.20,-12,551-m.line):clamp((b.x - 411) * .46, -46, 551 - m.line);
     const slide = (b.y - 185) * m.slide;
     const press = nearest[0];
     // Keep the next defender goal-side of the press. Reserve both before matching runners.
@@ -506,8 +509,8 @@
         const gaze = (b.y-p.y)/Math.max(1,dist(b,p));
         p.facingY = (p.facingY ?? gaze) + (gaze-(p.facingY ?? gaze))*Math.min(1,dt*4);
       }
-      if (p === press) {
-        move(p, b.x, b.y, 38 * s.press, dt);
+      if (p === press && (!low || dist(p,b)<72)) {
+        move(p, b.x, b.y, (regain&&s.clock>33?43:38) * s.press, dt);
         continue
       }
       const x = p.homeX + shift,
@@ -517,10 +520,10 @@
         x: b.x + 34,
         y: b.y + (185 - b.y) * .23
       } : mark;
-      const weight = p === cover ? .72 : m.track;
+      const weight = p === cover ? (low?.3:.72) : m.track;
       const dx = target ? clamp((target.x - x) * weight, -32, 32) : 0;
       const dy = target ? clamp((target.y - y) * weight, -39, 39) : 0;
-      move(p, Math.min(560, x + dx), clamp(y + dy, 22, 348), 31 * s.press, dt);
+      move(p, Math.min(560, x + dx), clamp(y + dy, 22, 348), (recovery?35:31) * s.press, dt);
     }
   }
   // Steer around teammates, giving the receiver and the carrier priority.
