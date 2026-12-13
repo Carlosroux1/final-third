@@ -1,5 +1,5 @@
 # Final Third — living game design standard
-Revision 1 · 2026-12-12 · Applies to all subsequent gameplay, content, UX and scoring work.
+Revision 2 · 2026-12-13 · Applies to all subsequent gameplay, content, UX and scoring work.
 Owner: Carlos. This is a decision framework, not a claim that the current game meets every criterion.
 
 ## 1. Product identity
@@ -35,6 +35,7 @@ Every scenario must have: match phase and trigger (settled possession, turnover,
 - Do not force every scenario to have the same pass count or time-to-goal. The relevant constraint is tactical opportunity, not arbitrary speed.
 
 ## 4. Timing, movement, and controls
+- Copy standard: plain football language, short sentences, no slogan-style imperatives, technical jargon or repeated instructions. Home presents daily challenge, free play, training and one optional help section. Before play, show the specific task and one tactical cue; match history and detailed controls belong in optional reference sections. After play, lead with the outcome, first-try IQ and one actionable observation; detailed scores remain available. Preserve all underlying assessment and mastery rules.
 - The play is continuous after a brief read window; retain responsive ball/runner physics and coordinated support. Each reception must expose a new decision. Menus pause selection for accessibility; time before selection and timing of release matter. Do not penalize UI navigation time as tactical hesitation.
 - The current three-second opening and continuous one-second first-touch ramp are provisional settings; do not change them without evidence. Preserve the ability to act immediately, pause contextual selection, retarget and cancel without accidental actions. A decision window is an opportunity created by space, direction, pressure and recovery, not an identical countdown per touch.
 - Run targets are intentions, not guaranteed outcomes. Pass at feet vs lead into space must differ visibly. Soft and strong passes, through, lob through, loft and contextual cross must have understandable tradeoffs; driven/finesse/chip likewise. Do not add actions unless a distinct football decision requires them.
