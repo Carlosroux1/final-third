@@ -481,3 +481,31 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
 .reviewing .feedback .types{margin:0;gap:10px}
 .reviewing .feedback .types button{min-height:48px;font-weight:650}
 @media(max-width:360px){.reviewing .feedback{gap:12px}.reviewing .feedback .review-score #points{font-size:19px}}
+
+/* Identity stage 6 — results: one primary reading, supporting data, no card grid. */
+#finish.game-shell{background:transparent;border:0;border-radius:0}
+#finish .results-head{max-width:600px;gap:22px;padding:18px 4px}
+#finish .iq-hero{text-align:left;padding:0;display:grid;gap:6px}
+#finish .iq-hero .eyebrow,.style-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:650}
+#finish .iq-hero .score{font-family:var(--font-data);font-size:clamp(38px,10vw,64px);letter-spacing:-.065em;line-height:1.15;margin:0;color:var(--achievement);overflow-wrap:anywhere}
+#finish #iqCoverage{font-size:13px;line-height:1.55}
+#finish .result-bars{gap:14px}
+#finish .grade-row{font-size:13px;gap:7px}
+#finish .grade-row strong{font-family:var(--font-data);font-size:12px}
+#finish .grade-track{height:4px;border-radius:1px}
+#finish .grade-track>div{border-radius:1px}
+#finish .mastery-summary,#finish .style-summary{padding-top:18px;gap:10px}
+#finish .mastery-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px}
+#finish .mastery-heading #masteryTotal{font-size:13px;line-height:1.5;color:var(--achievement);font-variant-numeric:tabular-nums}
+#finish .style-summary h3{font-size:23px;line-height:1.2;letter-spacing:-.035em}
+#finish #styleCoach{color:var(--ink);font-weight:650;font-size:14px;line-height:1.5}
+#finish #styleDetail,#finish #styleEvidence{font-size:14px;line-height:1.65}
+#finish #styleConfidence{font-size:12px;line-height:1.5}
+#finish .result-actions{gap:10px;margin:0}
+#finish .result-actions button{min-height:48px}
+#finish #shareStatus:empty{display:none}
+#finish .result-detail{padding-top:0}
+#finish .result-detail>summary{min-height:44px}
+#finish .result-detail .results>div{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+#finish .result-detail .results details p{line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:360px){#finish .results-head{gap:18px}#finish .mastery-heading{display:grid}}
