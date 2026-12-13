@@ -37,7 +37,10 @@ with sync_playwright() as pw:
     page.tap("#shot")
     page.tap("#finesse")
     page.wait_for_selector("#feedback")
-    assert page.text_content("#verdict")=="Training result"
+    assert page.text_content("#verdict") in {"Goal scored","Saved","Shot wide","Intercepted","Tackled","Keeper claimed","Time expired","Offside","Pass misplaced","Out of play"}
+    assert page.is_hidden(".review-score")
+    assert page.is_hidden("#attemptIQ")
+    assert page.text_content("#missionProgress")=="Unscored practice"
     assert page.evaluate("JSON.stringify(localStorage)")==before
     page.tap("#next")
     assert page.text_content("#round")=="Play 1 / 6"
