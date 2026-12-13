@@ -351,10 +351,10 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
    No decorative dashboard tiles or simulated live data. */
 .welcome{max-width:560px;gap:16px}
 .welcome .welcome-hero{padding:6px 0 0;gap:12px;border:0;border-radius:0;background:none}
-.welcome .hero-copy{gap:10px}
-.welcome .welcome-hero h1{font-size:clamp(44px,10vw,64px);line-height:.95;font-weight:820;letter-spacing:-.075em}
+.welcome .hero-copy{gap:18px}
+.welcome .welcome-hero h1{font-size:clamp(44px,10vw,64px);line-height:1.06;font-weight:820;letter-spacing:-.055em}
 .welcome .welcome-hero h1 span{color:var(--control)}
-.welcome .welcome-lead{font-size:14px;max-width:40ch;line-height:1.5}
+.welcome .welcome-lead{font-size:15px;max-width:36ch;line-height:1.65;letter-spacing:0}
 .welcome .hero-pitch{max-height:164px;width:100%;height:auto;border-radius:0}
 .welcome .welcome-modes{gap:0;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .welcome .welcome-modes #daily{border-radius:5px;min-height:72px;margin-bottom:9px;padding:13px 16px}
@@ -376,7 +376,9 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .welcome .welcome-hero{gap:8px;padding:0}
   .welcome .welcome-hero h1{font-size:43px}
   .welcome .welcome-lead{font-size:13px}
-  .welcome .hero-pitch{max-height:112px}
+  .welcome .hero-copy{gap:13px}
+  .welcome .welcome-lead{line-height:1.6}
+  .welcome .hero-pitch{max-height:96px}
   .welcome .welcome-modes #daily{min-height:64px}
   .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:56px;padding:8px 6px;gap:6px}
   .welcome .welcome-modes button:not(#daily) .secondary-arrow{font-size:16px}
@@ -391,7 +393,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .welcome{max-width:650px;gap:8px}
   .welcome .welcome-hero{grid-template-columns:1fr 1fr;align-items:center;padding:0;gap:10px}
   .welcome .welcome-hero h1{font-size:42px}
-  .welcome .welcome-lead{font-size:12px}
+  .welcome .hero-copy{gap:10px}
+  .welcome .welcome-lead{font-size:12px;line-height:1.55}
   .welcome .hero-pitch{max-height:108px}
   .welcome .welcome-modes #daily{min-height:58px;margin-bottom:4px}
   .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:48px;padding-block:5px}
