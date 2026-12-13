@@ -704,7 +704,7 @@
     $('feedback').scrollIntoView({block:'start'});
     $('quickRetry').classList.toggle('hide',mode==='training'||passed);
     $('replay').textContent=mode==='training'||passed?'Retry scenario':'Review tactic';
-    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 missions completed · '+(passed?'Mission cleared':'Your progress is saved as you clear missions');
+    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 missions completed · '+(passed?'Mission cleared':mode==='daily'?'Your completed missions are saved':'Your completed missions count toward this round');
     $('next').classList.toggle('hide',mode!=='training'&&!passed);
     $('next').disabled = mode!=='training'&&!passed;
     $('next').textContent = mode==='training'?'Daily challenge':!passed?'Score with the tactic to continue':i === order.length - 1 ? 'Results' : 'Next';
