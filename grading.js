@@ -150,5 +150,38 @@
       lineBreaks:passes.filter(a=>a.bypassed>=2).length,cutbacks:passes.filter(a=>a.cutback).length,
       switches:passes.filter(a=>a.switched).length,assist,preAssist:assist!==null&&prior&&prior.to===assist?prior.from:null};
   }
-  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,encouragement,passValue,shotValue};
+  // First-attempt assessment: release-time choices, not whether the shot went in.
+  // Simulation-derived proxy; not a validated cognitive test.
+  function assessment(s){
+    const events=s.gradeEvents||[];
+    const choices=events.map(e=>{
+      const selected=(e.alternatives||[]).find(a=>a.id===e.to&&a.type===e.type);
+      const value=e.to==='goal'?unit(e.shot??e.value??0):unit(selected?.value??0);
+      const best=Math.max(value,e.best||0);
+      return {value,best,room:selected?.room??0,danger:e.danger||0,shot:e.to==='goal'};
+    });
+    const reading=mean(choices.map(a=>a.best>0?unit(a.value/a.best):0));
+    const selection=mean(choices.map(a=>unit(a.value/.75)));
+    const risk=mean(choices.map(a=>a.shot?a.value:a.value>0?unit(.55+.45*unit(a.room/5)-.25*a.danger):0));
+    const creation=events.length?unit(Math.max(0,...events.filter(completed).map(e=>e.gain||0))/.30):0;
+    const parts={reading:Math.round(35*reading),selection:Math.round(35*selection),risk:Math.round(20*risk),creation:Math.round(10*creation)};
+    return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length};
+  }
+  const deliveryName=t=>({ground:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lob through',loft:'loft',cross:'cross'}[t]||t);
+  function decisionFeedback(s){
+    const events=s.gradeEvents||[];
+    if(!events.length)return 'No delivery or shot was recorded. Scan the nearest defenders and release the ball before they close you down.';
+    const worst=events.map(e=>{
+      const chosen=(e.alternatives||[]).find(a=>a.id===e.to&&a.type===e.type);
+      const value=e.to==='goal'?(e.shot??e.value??0):(chosen?.value??0);
+      return {e,value,miss:Math.max(0,(e.best||0)-value)};
+    }).sort((a,b)=>b.miss-a.miss)[0];
+    const {e,value,miss}=worst;
+    const alt=(e.alternatives||[]).filter(a=>a.id!==e.to||a.type!==e.type).sort((a,b)=>b.value-a.value)[0];
+    const prefix=e.to==='goal'?'No. '+e.from+' shot': 'No. '+e.from+' → No. '+e.to+' ('+deliveryName(e.type)+')';
+    const reason=e.outcome==='Offside'?'The receiver was offside at release. Wait for an onside run.':e.outcome==='Intercepted'?'The defender reached the ball first.':e.outcome==='Pass misplaced'?'The delivery did not reach a controllable reception.':e.to==='goal'?'The model rated this shooting position '+Math.round(value*100)+'/100.':miss>=.12?'A better option was available at release.':'This was a reasonable option given the available routes.';
+    const suggestion=alt&&alt.value>=value+.12?' The simulation favored a '+deliveryName(alt.type)+' to No. '+alt.id+' (about '+Math.round(alt.room)+' m of room at reception).':e.to==='goal'&&value<.35?' Build closer to goal or open the shooting angle before finishing.':'';
+    return prefix+': '+reason+suggestion;
+  }
+  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,shotValue};
 })(globalThis);
