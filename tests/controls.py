@@ -13,7 +13,8 @@ with sync_playwright() as pw:
         page.goto(URL)
         assert page.is_visible(".quick-controls")
         assert page.is_visible(".hero-pitch")
-        assert "read the game?" in page.text_content("#welcomeTitle")
+        assert page.locator("#welcomeTitle").inner_text().replace("\n"," ") == "Read the game."
+        assert "required tactic" in page.text_content(".welcome-lead")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         for mode in ["#daily", "#practice", "#training"]:
             box=page.locator(mode).bounding_box()
