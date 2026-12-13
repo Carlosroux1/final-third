@@ -16,7 +16,7 @@ for(let k=0;k<6;k++)for(const mirror of [false,true]){
 const event={outcome:'Pass completed',from:6,to:9,origin:{x:400,y:185},end:{x:420,y:185},progress:3.7,room:5,productive:true,bypassed:0,q:.2,after:.35,gain:.15,value:.6,best:.7,danger:.2};
 const s={pattern:'counter',gradeEvents:[event],gradeInitial:.2,gradePeak:.35};
 assert.equal(G.objective(s).points,8);
-assert.ok(G.encouragement(s).good.includes('useful'));
+assert.equal(G.encouragement(s).good,'Your build-up opened space.');
 const shot={...event,to:'goal',outcome:'Saved',q:.65,after:.65,value:.7};
 assert.equal(G.breakdown({...s,terminal:'Saved',gradeEvents:[event,shot]}).finishing,6);
 assert.equal(G.breakdown({...s,terminal:'Goal!',gradeEvents:[event,shot]}).finishing,10);
