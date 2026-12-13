@@ -1,5 +1,5 @@
 # Final Third — living game design standard
-Revision 2 · 2026-12-13 · Applies to all subsequent gameplay, content, UX and scoring work.
+Revision 3 · 2026-12-13 · Applies to all subsequent gameplay, content, UX and scoring work.
 Owner: Carlos. This is a decision framework, not a claim that the current game meets every criterion.
 
 ## 1. Product identity
@@ -35,7 +35,7 @@ Every scenario must have: match phase and trigger (settled possession, turnover,
 - Do not force every scenario to have the same pass count or time-to-goal. The relevant constraint is tactical opportunity, not arbitrary speed.
 
 ## 4. Timing, movement, and controls
-- Copy standard: plain football language, short sentences, no slogan-style imperatives, technical jargon or repeated instructions. Home presents daily challenge, free play, training and one optional help section. Before play, show the specific task and one tactical cue; match history and detailed controls belong in optional reference sections. After play, lead with the outcome, first-try IQ and one actionable observation; detailed scores remain available. Preserve all underlying assessment and mastery rules.
+- Copy standard: British football English (defence, centre-back, full-back, build-up, counter-attack, switch play, cutback); plain football language, short sentences, no slogan-style imperatives, technical jargon or repeated instructions. Home presents daily challenge, free play, training and one optional help section. Before play, show the specific task and one tactical cue; match history and detailed controls belong in optional reference sections. After play, lead with the outcome, first-try IQ and one actionable observation; detailed scores remain available. Preserve all underlying assessment and mastery rules.
 - The play is continuous after a brief read window; retain responsive ball/runner physics and coordinated support. Each reception must expose a new decision. Menus pause selection for accessibility; time before selection and timing of release matter. Do not penalize UI navigation time as tactical hesitation.
 - The current three-second opening and continuous one-second first-touch ramp are provisional settings; do not change them without evidence. Preserve the ability to act immediately, pause contextual selection, retarget and cancel without accidental actions. A decision window is an opportunity created by space, direction, pressure and recovery, not an identical countdown per touch.
 - Run targets are intentions, not guaranteed outcomes. Pass at feet vs lead into space must differ visibly. Soft and strong passes, through, lob through, loft and contextual cross must have understandable tradeoffs; driven/finesse/chip likewise. Do not add actions unless a distinct football decision requires them.
@@ -69,3 +69,6 @@ Release: never promote to v0.30 until RELEASE_CHECKLIST.md gates pass and Carlos
 3. Check scoring context, decision timing/pressure and counterfactual fairness, including dribble/skill limitations and first-attempt preservation.
 4. Run native browser controls and physical iOS/Android playtests. Record the five first-time testers and feedback; determine whether six daily possessions are too long.
 5. Only then decide whether to add mid-block, high press or local numerical advantage, short daily option, difficulty modes or other content. No commitment to new features without evidence.
+
+### Briefing accuracy standard
+Each playable attack needs a short objective matching the actual grading condition, a concrete opposition cue appropriate to its defensive model, and an optional match note with date, competition, result, relevant football action and why it worked. Source historical claims from a credible match report or tactical analysis. Distinguish an inspired scenario from an exact recreation; do not imply a verified real-match trigger or formation if the engine uses an adaptation. Reflect the actual carrier and flank in variant-specific notes. Keep tactical terms specific, but explain unfamiliar concepts briefly. No prescribed pass sequence. In particular, the counter-attack requires a line-breaking reception near goal; false nine requires a forward release by No. 9 or exploitation of his displaced marker; Arsenal requires wide-to-inside delivery; City needs a square/backward central cutback; PSG requires a winger/full-back link followed by an inside delivery; Bayern requires a wide combination followed by a switch or inward pass. A goal remains mandatory in every mission.
