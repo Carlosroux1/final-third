@@ -10,6 +10,16 @@
     return round(unit(.28+.52*(after-before)+.22*unit(progress/18)+
       .19*unit(room/6)+.14*unit(breaks/3)-.14*unit(-progress/16)));
   }
+  // Context matters only where the actual space and chance justify the choice.
+  // No penalty merely for waiting, and no reward for accumulating passes.
+  function contextualPassValue(pattern,goalSide,before,after,progress,room,breaks,lateral=0){
+    let value=passValue(before,after,progress,room,breaks);
+    if(pattern==='counter'&&goalSide<=6&&progress>=5&&room>=2)
+      value+=.08*unit(progress/15);
+    if(pattern==='overload'&&goalSide>=8&&room>=3&&after>before+.03&&(progress<0||lateral>=15))
+      value+=.08*unit((after-before)/.15);
+    return round(unit(value));
+  }
   function shotValue(q){return round(unit((q-.08)/.78));}
   function lineBreaks(origin,arrival,defenders){
     // Count outfield opponents bypassed along the attacking axis, not a literal line count.
@@ -19,6 +29,7 @@
     const p=api.holder(s),P=api.pitch,scale=P.scale;
     const origin={x:p.x,y:p.y},q=round(api.quality(s));
     const defenders=s.d.map(d=>({id:d.id,x:d.x,y:d.y}));
+    const goalSide=defenders.filter(d=>d.id!==1&&d.x>p.x).length;
     const gap=round(Math.min(...defenders.filter(d=>d.id!==1).map(d=>Math.hypot(p.x-d.x,p.y-d.y)))/scale);
     const danger=round(api.pressureInfo(s)?.danger||0);
     const alternatives=[];
@@ -31,14 +42,14 @@
         const option=api.passChoice(s,receiver.id,mode);
         if(!option)continue;
         const bypassed=lineBreaks(origin,option.arrival,defenders);
-        const value=passValue(q,option.chance,option.progress/scale,option.room/scale,bypassed);
+        const value=contextualPassValue(s.pattern,goalSide,q,option.chance,option.progress/scale,option.room/scale,bypassed,Math.abs(option.arrival.y-origin.y)/scale);
         alternatives.push({id:option.id,type:option.type,value,arrival:{x:round(option.arrival.x),y:round(option.arrival.y)},chance:round(option.chance),room:round(option.room/scale)});
       }
     }
     const shot=shotValue(q);
     const plan=s.plans.find(r=>r.id===id)?.kind||null;
     return {from:p.id,to:id,type,clock:round(s.clock),elapsed:round(Math.max(0,(s.receivedAt??35)-s.clock)),
-      origin,defenders,q,gap,danger,plan,pattern:s.pattern,alternatives,
+      origin,defenders,q,gap,danger,goalSide,plan,pattern:s.pattern,alternatives,
       intended:s.a.find(p=>p.id===id)?{x:s.a.find(p=>p.id===id).x,y:s.a.find(p=>p.id===id).y}:null,
       stepped:s.d.some(d=>[4,5].includes(d.id)&&d.homeX-d.x>13),
       nineDrawsMarker:s.marks?.some(m=>m.runner===9&&[4,5].includes(m.id)&&s.d.some(d=>d.id===m.id&&d.homeX-d.x>10))||false,
@@ -54,7 +65,7 @@
     const lateral=round(Math.abs(end.y-snapshot.origin.y)/scale);
     const room=success?round(Math.min(...s.d.map(d=>Math.hypot(d.x-end.x,d.y-end.y)))/scale):0;
     const bypassed=success?lineBreaks(snapshot.origin,end,snapshot.defenders):0;
-    const value=isShot?snapshot.shot:success?passValue(snapshot.q,after,progress,room,bypassed):0;
+    const value=isShot?snapshot.shot:success?contextualPassValue(snapshot.pattern,snapshot.goalSide,snapshot.q,after,progress,room,bypassed,lateral):0;
     const gain=round(after-snapshot.q);
     const keyPass=success&&after>=.48&&gain>=.10;
     const cutback=success&&Math.abs(snapshot.origin.y-P.cy)>=15*scale&&
@@ -203,5 +214,5 @@
     const suggestion=alt&&alt.value>=value+.12?' The simulation favored a '+deliveryName(alt.type)+' to No. '+alt.id+' (about '+Math.round(alt.room)+' m of room at reception).':e.to==='goal'&&value<.35?' Build closer to goal or open the shooting angle before finishing.':'';
     return prefix+': '+reason+suggestion;
   }
-  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,shotValue};
+  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,contextualPassValue,shotValue};
 })(globalThis);
