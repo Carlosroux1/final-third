@@ -123,6 +123,7 @@
     if (phase !== 'live' || shotMenu || inspecting || id === s.carrier) return;
     if (selected === id) return resumePlay();
     if(selected===null)pausedRead=Math.max(0,holdUntil-performance.now());
+    trainingUntil=0;
     cancelAnimationFrame(raf);
     passMenu(id);
     $('status').textContent = 'Paused · choose delivery';
@@ -576,7 +577,7 @@
     openingRead=true;
     holdUntil=last+readTime(true);
     if(mode==='training'){openingRead=false;holdUntil=0;trainingUntil=last+750;}
-    hud();
+    hud();draw(s);
     raf = requestAnimationFrame(tick)
   }
 
@@ -818,7 +819,7 @@
   function inspectPlayers(){
     if(inspecting||!['ready','live'].includes(phase))return;
     if(phase==='live'&&selected===null&&!shotMenu)pausedRead=Math.max(0,holdUntil-performance.now());
-    inspecting=true;settlingUntil=0;cancelAnimationFrame(raf);hud();controls();
+    inspecting=true;settlingUntil=0;trainingUntil=0;cancelAnimationFrame(raf);hud();controls();
     const rows=[];
     for(const [players,opponent] of [[s.a,false],[s.d,true]]){
       const heading=document.createElement('h3');heading.textContent=opponent?'Opposition':'Your team';rows.push(heading);
