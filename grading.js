@@ -150,6 +150,21 @@
       lineBreaks:passes.filter(a=>a.bypassed>=2).length,cutbacks:passes.filter(a=>a.cutback).length,
       switches:passes.filter(a=>a.switched).length,assist,preAssist:assist!==null&&prior&&prior.to===assist?prior.from:null};
   }
+  const IQ_METRICS={reading:35,selection:35,risk:20,creation:10};
+  // Largest-remainder rounding: displayed category averages add exactly to displayed total.
+  function averageParts(rows,metrics){
+    if(!rows.length)return {total:null,parts:{}};
+    const entries=Object.keys(metrics).map(key=>{
+      const value=mean(rows.map(row=>Math.max(0,Math.min(metrics[key],Number(row[key])||0))));
+      return {key,value,floor:Math.floor(value)};
+    });
+    const total=Math.round(entries.reduce((n,e)=>n+e.value,0));
+    const parts=Object.fromEntries(entries.map(e=>[e.key,e.floor]));
+    const remainder=total-entries.reduce((n,e)=>n+e.floor,0);
+    entries.sort((a,b)=>(b.value-b.floor)-(a.value-a.floor));
+    for(let i=0;i<remainder;i++)parts[entries[i].key]++;
+    return {total,parts};
+  }
   // First-attempt assessment: release-time choices, not whether the shot went in.
   // Simulation-derived proxy; not a validated cognitive test.
   function assessment(s){
@@ -183,5 +198,5 @@
     const suggestion=alt&&alt.value>=value+.12?' The simulation favored a '+deliveryName(alt.type)+' to No. '+alt.id+' (about '+Math.round(alt.room)+' m of room at reception).':e.to==='goal'&&value<.35?' Build closer to goal or open the shooting angle before finishing.':'';
     return prefix+': '+reason+suggestion;
   }
-  g.FTGrading={METRICS,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,shotValue};
+  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,passValue,shotValue};
 })(globalThis);
