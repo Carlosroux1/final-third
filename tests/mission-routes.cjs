@@ -30,3 +30,15 @@ for(let k=0;k<routes.length;k++){
 }
 assert.equal(count,24);
 console.log('24 actual engine routes: goal and objective verified, six scenarios on both flanks');
+
+// Opening opportunity windows: don't require the same pass to remain viable.
+let windows=0;
+for(let k=0;k<6;k++)for(const mirror of [false,true])for(const delay of [.35,.65,1]){
+  const s=E.init(k,mirror);E.tick(s,delay);
+  assert.equal(s.terminal,null,JSON.stringify({k,mirror,delay}));
+  const viable=E.options(s).filter(o=>o.room>=2*E.pitch.scale);
+  assert.ok(new Set(viable.map(o=>o.id)).size>=2,JSON.stringify({k,mirror,delay,viable}));
+  windows++;
+}
+assert.equal(windows,36);
+console.log('36 opening windows retain at least two viable receivers');
