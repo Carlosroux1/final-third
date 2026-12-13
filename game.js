@@ -3,11 +3,12 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-goal-required-daily-' + utc;
+    key = 'ft-assessment-daily-' + utc,
+    assessmentKey = 'ft-first-attempt-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
-    scores = [],
+    scores = [], firstAttempts=[], firstInProgress=false,
     s, phase = 'ready',
     raf = 0,
     last = 0,
@@ -35,7 +36,8 @@
     $('game').classList.remove('playing');
     mode = m;
     i = 0;
-    scores = [];
+    scores = [];firstAttempts=[];firstInProgress=false;
+    if(m==='daily')try{const saved=JSON.parse(localStorage.getItem(assessmentKey)||'[]');if(Array.isArray(saved))firstAttempts=saved.slice(0,6)}catch{}
     const rand = m === 'daily' ? rng(Number(utc.replaceAll('-', ''))) : Math.random;
     order = E.formations.map((_, k) => ({
       k,
@@ -229,7 +231,9 @@
     controls();
   }
 
+  function saveAssessment(){if(mode==='daily')try{localStorage.setItem(assessmentKey,JSON.stringify(firstAttempts))}catch{}}
   function load() {
+    firstInProgress=false;
     cancelAnimationFrame(raf);
     holdUntil=0;
     openingRead=false;pausedRead=0;trainingUntil=0;
@@ -250,7 +254,7 @@
     $('tactic').textContent = s.goalDetail || s.instruction || '';
     $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
     $('briefing').textContent='Why it works: '+(s.lesson||s.context);
-    $('examplePlay').textContent='How to play this situation: '+s.instruction;
+    $('examplePlay').textContent=mode==='training'||firstAttempts[i]?'Coaching example: '+s.instruction:'First attempt: use the tactical principle above and choose your own route. Detailed coaching follows your attempt.';
     $('defenseShape').textContent='Opposition: '+s.defense.rows.join('–')+' outfield lines · '+(s.pattern==='counter'?'recovering':s.pattern==='false9'?'tracking central runners':'compact final-third block')+'. Inspired drill, not a full match recreation.';
     $('matchDetails').open=mode!=='training';
     $('missionLive').textContent=s.goalTitle;
@@ -550,6 +554,7 @@
   function start() {
     if (phase !== 'ready') return;
     phase = 'live';
+    if(mode!=='training'&&!firstAttempts[i]){firstInProgress=true;firstAttempts[i]={status:'interrupted',score:null};saveAssessment()}
     record(s);
     $('game').classList.remove('briefing','reviewing');
     $('game').classList.add('playing');
@@ -667,6 +672,11 @@
       win = s.terminal === 'Goal!';
     const objective=FTGrading.objective(s);
     const passed=mode==='training'?win:objective.done;
+    const iq=FTGrading.assessment(s);
+    if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;saveAssessment()}
+    const baseline=firstAttempts[i];
+    $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'First-attempt decision score: '+baseline.score+'/100 · '+(passed?'Tactic mastered':'Keep practicing'): 'First attempt interrupted · no baseline score';
+    $('learningFeedback').textContent=FTGrading.decisionFeedback(s);
     if(passed) scores[i]={
       n: s.name,
       points,
@@ -740,12 +750,16 @@
       localStorage.setItem(key, JSON.stringify(scores))
     } catch {}
     const total = Math.round(scores.reduce((a, b) => a + b.points, 0) / scores.length);
+    const measured=firstAttempts.filter(a=>a?.status==='complete'&&Number.isFinite(a.score));
+    const iqTotal=measured.length?Math.round(measured.reduce((n,a)=>n+a.score,0)/measured.length):null;
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
-    $('total').textContent = total + '/100';
+    $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
+    $('iqCoverage').textContent=measured.length+'/6 first attempts assessed. '+(measured.length<6?'Incomplete sample; not comparable to a full score.':'Simulation-based decision score, not a validated IQ test.');
+    $('masteryTotal').textContent='Tactical mastery: '+scores.length+'/6 missions passed · execution grade '+total+'/100';
     $('rank').textContent = scores.filter(x=>x.grade.execution===40).length+'/'+scores.length+' missions achieved · '+scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('sessionGrade').textContent=Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+(scores.reduce((a,b)=>a+b.grade[k],0)/scores.length).toFixed(1)+'/'+max).join(' · ');
-    const style=FTStyle.report(scores);
+    const style=FTStyle.independentReport(measured);
     $('styleName').textContent=style.name;
     $('styleDetail').textContent=(style.coach?'Historical parallels: '+style.coach+'. ':'')+style.detail+(style.evidence?' '+style.evidence:'')+' '+(style.confidence||'');
     const source=$('styleSource');
