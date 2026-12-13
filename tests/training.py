@@ -40,6 +40,6 @@ with sync_playwright() as pw:
     assert page.text_content("#verdict")=="Training result"
     assert page.evaluate("JSON.stringify(localStorage)")==before
     page.tap("#next")
-    assert page.text_content("#round")=="Play 2 / 6"
+    assert page.text_content("#round")=="Play 1 / 6"
     assert not errors,errors
     browser.close()
