@@ -215,6 +215,38 @@
       e.outcome==='Pass misplaced'?player+"'s "+delivery+' to '+receiver+(e.missReason==='out'?' went out of play':e.missReason==='uncontrolled'?' failed to reach the receiver in a controllable position':' went astray')+'.':
       completed(e)?player+' found '+receiver+' with a '+delivery+'.':player+"'s "+delivery+' to '+receiver+': '+e.outcome+'.';
   }
+  // Explain measured effects, not invented defender reactions or real-world xG.
+  function passEffect(e){
+    if(!completed(e))return '';
+    const facts=[];
+    if(Number.isFinite(e.progress)&&e.progress>=5)facts.push('advanced '+Math.round(e.progress)+' m towards goal');
+    if(Number.isFinite(e.room)&&e.room>=2)facts.push('gave No. '+e.to+' '+Math.round(e.room)+' m of room at reception');
+    if(e.switched)facts.push('shifted play across the pitch');
+    else if(e.cutback)facts.push('returned the ball from wide into a central scoring area');
+    const delta=Number.isFinite(e.q)&&Number.isFinite(e.after)?Math.round(100*(e.after-e.q)):0;
+    const effect=delta>=5?'The chance-quality index rose from '+Math.round(e.q*100)+' to '+Math.round(e.after*100)+'.':delta<=-5?'The chance-quality index fell from '+Math.round(e.q*100)+' to '+Math.round(e.after*100)+'; retaining possession did not immediately improve the scoring position.':'The immediate scoring position changed little.';
+    return (facts.length?'This '+facts.join(' and ')+'. ':'')+effect;
+  }
+  function improvement(s){
+    const passes=(s.gradeEvents||[]).filter(completed);
+    const candidates=passes.map(e=>{
+      const selected=(e.alternatives||[]).find(a=>a.id===e.to&&a.type===e.type);
+      const alt=(e.alternatives||[]).filter(a=>(a.id!==e.to||a.type!==e.type)&&Number.isFinite(a.value)&&Number.isFinite(a.chance)).sort((a,b)=>b.value-a.value)[0];
+      return {e,selected,alt,edge:selected&&alt?alt.value-selected.value:0};
+    }).sort((a,b)=>b.edge-a.edge);
+    const item=candidates.find(a=>a.edge>=.15&&a.alt.chance>=(a.selected.chance??a.e.q)+.06&&a.alt.room>=2);
+    if(item){const {e,alt}=item;return 'An alternative for No. '+e.from+' was a '+deliveryName(alt.type)+' to No. '+alt.id+'. The model rated that option higher, with about '+Math.round(alt.room)+' m of receiving space. It was an option, not a guaranteed completion.';}
+    const loss=passes.filter(e=>Number.isFinite(e.gain)&&e.gain<=-.055).sort((a,b)=>a.gain-b.gain)[0];
+    if(loss)return 'The '+deliveryName(loss.type)+' from No. '+loss.from+' to No. '+loss.to+' reduced immediate chance quality. It may have helped the later build-up, but check whether a forward option is open before making that delivery.';
+    return '';
+  }
+  function assessmentExplanation(a){
+    if(!a||!a.parts)return '';
+    const labels={reading:'recognising stronger available options',selection:'choosing higher-value passes or shots',risk:'managing pressure and receiving space',creation:'improving the scoring position'};
+    const keys=Object.keys(IQ_METRICS),weak=keys.sort((x,y)=>a.parts[x]/IQ_METRICS[x]-a.parts[y]/IQ_METRICS[y])[0];
+    if(a.parts[weak]===IQ_METRICS[weak])return 'First attempt: full marks in all four decision categories.';
+    return 'First-attempt priority: '+labels[weak]+' ('+a.parts[weak]+'/'+IQ_METRICS[weak]+'). Mastery also rewards completing the required tactic and scoring, including on retries.';
+  }
   // Describe what happened, then suggest only a simulated, available alternative.
   function decisionFeedback(s){
     const events=s.gradeEvents||[];
@@ -264,9 +296,12 @@
     }
     if(obj.patternDone&&defining&&Number.isFinite(defining.room)&&defining.room>=2&&s.pattern!=='counter')good+=' '+Math.round(defining.room)+' m of room at reception.';
     const missing={counter:'Find a runner beyond the defensive line near goal.',false9:setup?'Use No. 9 to release a runner near goal.':'Use No. 9 or the gap left by his marker.',cross:'Play from wide to a teammate near goal.',cutback:'Cut the ball back or square to a central teammate near goal.',rotate:setup?'Play inside to a teammate near goal.':'Link the winger and full-back on the same flank.',overload:setup?'Switch play or find a teammate inside near goal.':'Combine with a teammate on the same flank.'};
+    if(best&&Number.isFinite(best.q)&&Number.isFinite(best.after))good+=' '+passEffect(best);
+    const decisive=passes.filter(e=>e!==best&&Number.isFinite(e.gain)&&e.gain>=.10).sort((a,b)=>b.gain-a.gain)[0];
+    if(decisive)good+=' '+actionDescription(decisive)+' '+passEffect(decisive);
     const decision=decisionFeedback(s);
-    const next=(!obj.patternDone&&s.pattern?missing[s.pattern]:'')||'';
+    const next=(!obj.patternDone&&s.pattern?missing[s.pattern]:'')||improvement(s);
     return {good,decision,next};
   }
-  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,coachingSummary,actionDescription,passValue,contextualPassValue,shotValue};
+  g.FTGrading={METRICS,IQ_METRICS,averageParts,capture,resolve,breakdown,summary,objective,encouragement,assessment,decisionFeedback,coachingSummary,actionDescription,passEffect,improvement,assessmentExplanation,passValue,contextualPassValue,shotValue};
 })(globalThis);
