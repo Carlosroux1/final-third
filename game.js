@@ -270,13 +270,13 @@
     $('examplePlay').textContent=mode==='training'||firstAttempts[i]?s.instruction:'';
     const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,flank=lateral<0?'left':'right',zone=Math.abs(lateral)<6?'centrally':Math.abs(lateral)<19?'in the '+flank+' half-space':'on the '+flank+' flank';
     $('defenseShape').textContent='No. '+h.id+' starts '+zone+'. '+s.defenseCue;
-    $('scenarioContext').textContent=mode==='training'?'Practise at your own pace.':s.decisionCue;
+    $('scenarioContext').textContent=mode==='training'?'No time limit.':s.decisionCue;
     $('matchDetails').open=false;
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
     $('missionInstruction').textContent=s.goalDetail||s.instruction||'';
-    $('openingInstruction').textContent=mode==='training'?'No timer. Try a pass, then shoot.':'3 seconds to look around before players move.';
-    if(mode==='training'){$('name').textContent='Learn the controls';$('goalTitle').textContent='Complete a pass, then shoot';$('tactic').textContent='The turquoise player has the ball. Gold arrows show main runs.';$('missionLive').textContent='Pass, then shoot';}
+    $('openingInstruction').textContent=mode==='training'?'Choose any action when ready.':'Players begin moving after 3 seconds.';
+    if(mode==='training'){$('name').textContent='Learn the controls';$('goalTitle').textContent='Complete a pass, then shoot';$('tactic').textContent='Complete a pass, then shoot.';$('missionLive').textContent='Pass, then shoot';}
     const src = $('matchSource');
     src.replaceChildren();
     if (s.source) {
