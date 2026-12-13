@@ -400,3 +400,36 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:48px;padding-block:5px}
   .welcome .help-sections .welcome-rules>summary{min-height:44px}
 }
+
+/* Identity stage 3 — match briefing. Keep the task and opposition cue distinct.
+   All existing scenario text and interaction IDs remain intact. */
+.briefing.game-shell{background:transparent;border:0;border-radius:0}
+.briefing .match-head{padding:12px 4px 4px;gap:16px}
+.briefing .brief-meta{align-items:baseline;gap:12px}
+.briefing .brief-meta #round{font-family:var(--font-data);font-weight:650;letter-spacing:.04em}
+.briefing .brief-meta #match{font-size:12px;line-height:1.4}
+.briefing .match-head h2{font-size:clamp(28px,6vw,36px);font-weight:780;line-height:1.12;letter-spacing:-.04em}
+.brief-readout{display:grid;gap:17px}
+.brief-objective,.brief-situation{min-width:0;display:grid;align-content:start;gap:7px}
+.brief-objective{border-left:2px solid var(--control);padding-left:12px}
+.brief-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:var(--muted)}
+.briefing .match-head #goalTitle{font-size:18px;font-weight:700;line-height:1.3;color:var(--ink)}
+.briefing .match-head .tactic,.briefing #scenarioContext{font-size:14px;line-height:1.65;letter-spacing:0;color:var(--muted)}
+.briefing #matchDetails{padding:0;margin:0}
+.briefing #matchDetails summary{font-size:13px}
+.briefing #matchDetails p{font-size:13px;line-height:1.65;margin-top:12px}
+.briefing .play-layout{padding:8px 4px 12px;gap:16px}
+.briefing .control-side{gap:14px}
+.briefing .preplay-controls p,.briefing .opening-instruction{font-size:13px;line-height:1.6}
+.briefing .opening-instruction{padding-top:10px;border-top:1px solid var(--line)}
+.briefing .start{min-height:48px;font-size:16px}
+@media(min-width:761px){
+ .briefing .brief-readout{grid-template-columns:1.2fr 1fr;gap:28px}
+ .briefing .brief-situation{border-left:1px solid var(--line);padding-left:18px}
+}
+@media(max-width:360px){
+ .briefing .match-head{gap:12px}
+ .briefing .brief-readout{gap:13px}
+ .briefing .match-head h2{font-size:26px}
+ .briefing .match-head .tactic,.briefing #scenarioContext{font-size:13px;line-height:1.6}
+}
