@@ -346,3 +346,54 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
 .home-control-icon{background:#18292e}
 .playing .action-deck button{border-radius:8px}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .12s ease,border-color .12s ease}}
+
+/* Identity stage 2 — homepage: an editorial headline and one tactical schematic.
+   No decorative dashboard tiles or simulated live data. */
+.welcome{max-width:560px;gap:16px}
+.welcome .welcome-hero{padding:6px 0 0;gap:12px;border:0;border-radius:0;background:none}
+.welcome .hero-copy{gap:10px}
+.welcome .welcome-hero h1{font-size:clamp(44px,10vw,64px);line-height:.95;font-weight:820;letter-spacing:-.075em}
+.welcome .welcome-hero h1 span{color:var(--control)}
+.welcome .welcome-lead{font-size:14px;max-width:40ch;line-height:1.5}
+.welcome .hero-pitch{max-height:164px;width:100%;height:auto;border-radius:0}
+.welcome .welcome-modes{gap:0;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.welcome .welcome-modes #daily{border-radius:5px;min-height:72px;margin-bottom:9px;padding:13px 16px}
+.welcome .welcome-modes #daily .mode-arrow{font-family:var(--font-ui);font-size:25px}
+.welcome .welcome-modes #daily small{color:#183b34;opacity:1}
+.welcome .welcome-modes #practice,.welcome .welcome-modes #training{
+  border:0;border-radius:0;background:transparent;min-height:64px;padding:8px 10px;gap:8px
+}
+.welcome .welcome-modes #training{border-left:1px solid var(--line)}
+.welcome .welcome-modes #practice:hover,.welcome .welcome-modes #training:hover{background:var(--surface)}
+.welcome .welcome-modes button>svg{stroke:var(--control)}
+.welcome .welcome-modes button:not(#daily) .secondary-arrow{margin-left:auto;color:var(--muted);font-size:18px;line-height:1}
+.welcome .quick-controls{padding:0;display:block}
+.welcome .quick-controls p{font-size:12px;max-width:54ch}
+.welcome .help-sections{margin-top:-4px}
+.welcome .help-sections .welcome-rules>summary{font-size:13px;font-weight:600}
+@media(max-width:360px){
+  .welcome{gap:11px}
+  .welcome .welcome-hero{gap:8px;padding:0}
+  .welcome .welcome-hero h1{font-size:43px}
+  .welcome .welcome-lead{font-size:13px}
+  .welcome .hero-pitch{max-height:112px}
+  .welcome .welcome-modes #daily{min-height:64px}
+  .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:56px;padding:8px 6px;gap:6px}
+  .welcome .welcome-modes button:not(#daily) .secondary-arrow{font-size:16px}
+}
+@media(min-width:761px){
+  .welcome{max-width:680px;gap:20px}
+  .welcome .welcome-hero{grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding:18px 0 8px}
+  .welcome .welcome-hero h1{font-size:64px}
+  .welcome .hero-pitch{max-height:190px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .welcome{max-width:650px;gap:8px}
+  .welcome .welcome-hero{grid-template-columns:1fr 1fr;align-items:center;padding:0;gap:10px}
+  .welcome .welcome-hero h1{font-size:42px}
+  .welcome .welcome-lead{font-size:12px}
+  .welcome .hero-pitch{max-height:108px}
+  .welcome .welcome-modes #daily{min-height:58px;margin-bottom:4px}
+  .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:48px;padding-block:5px}
+  .welcome .help-sections .welcome-rules>summary{min-height:44px}
+}
