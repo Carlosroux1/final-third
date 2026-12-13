@@ -707,23 +707,29 @@
     };
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Goal!':objective.patternDone?'Good build-up':objective.goal?'Goal scored':'Try again';
-    $('outcomeText').textContent=s.terminal;
-    $('objectiveResult').textContent=mode==='training'?'Training':objective.done?'Objective complete':objective.patternDone?'Finish the chance':coaching.next||s.goalDetail;
+    // One factual result, one tactical status; keep advice separate.
+    const result=s.terminal==='Goal!'?'Goal scored':s.terminal;
+    $('verdict').textContent=result;
+    $('outcomeText').textContent='';
+    $('objectiveResult').textContent=mode==='training'?'':objective.done?'Objective complete':objective.patternDone?'Tactical objective met · goal needed':'Tactical objective not met';
+    $('objectiveResult').classList.toggle('hide',mode==='training');
+    $('attemptIQ').classList.toggle('hide',mode==='training');
+    document.querySelector('.review-score').classList.toggle('hide',mode==='training');
     $('verdict').className = passed ? 'right' : 'neutral';
     $('points').textContent = points + '/100';
     $('gradeBars').replaceChildren(...Object.entries(FTGrading.METRICS).map(([key,max])=>{const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong'),bar=document.createElement('div'),fill=document.createElement('div');row.className='grade-row';label.textContent=key==='execution'?'Mission':key[0].toUpperCase()+key.slice(1);value.textContent=parts[key]+'/'+max;bar.className='grade-track';fill.style.width=(100*parts[key]/max)+'%';bar.append(fill);row.append(label,value,bar);return row}));
     $('explain').textContent=coaching.good;
     $('explain').classList.toggle('hide',!coaching.good);
-    $('coachTip').textContent=coaching.next||E.advice(s);
+    $('coachTip').textContent=coaching.next||'';
+    $('coachTip').classList.toggle('hide',!coaching.next);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>FTGrading.actionDescription(a)+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = passed?'Play again or continue':'Try again';
     $('feedback').scrollIntoView({block:'start'});
     $('quickRetry').classList.toggle('hide',mode==='training'||passed);
-    $('replay').textContent=mode==='training'||passed?'Play again':'Review';
-    $('missionProgress').textContent=mode==='training'?'Training · no score recorded':scores.filter(Boolean).length+'/6 completed';
+    $('replay').textContent=mode==='training'||passed?'Play again':'Review tactic';
+    $('missionProgress').textContent=mode==='training'?'Unscored practice':scores.filter(Boolean).length+'/6 completed';
     $('next').classList.toggle('hide',mode!=='training'&&!passed);
     $('next').disabled = mode!=='training'&&!passed;
     $('next').textContent = mode==='training'?'Daily challenge':!passed?'Try again':i === order.length - 1 ? 'Results' : 'Next';
