@@ -19,7 +19,11 @@ with sync_playwright() as pw:
         p=page.locator(f'circle[data-target="{num}"]').bounding_box()
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
         assert "Choose delivery" in page.text_content("#hint")
-        page.tap("#loft" if page.text_content("#passLabel")=="Tight lane" else "#pass")
+        if page.text_content("#passLabel")=="Tight lane":
+            page.tap("#morePasses")
+            page.tap("#loft")
+        else:
+            page.tap("#pass")
         page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1') || !document.querySelector('#feedback').classList.contains('hide')")
         if page.is_hidden("#feedback"):
             page.tap("#shot")

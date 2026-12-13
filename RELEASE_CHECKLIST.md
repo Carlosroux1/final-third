@@ -27,3 +27,8 @@ Include scenario, starting flank, device/browser, steps, expected vs actual, scr
 
 ## Evidence rules
 Use the exact candidate SHA. Record scenario/flank, device and browser, observed results, and reviewer. Distinguish mock UI and simulated engine results from native browser and physical-device testing. Regression evidence for older commits is provisional until rerun on the milestone candidate. All critical or major gameplay/usability blockers must be resolved and retested. Explicit Carlos approval is required after every checkbox is verified.
+
+## Usability targets (v0.29.11)
+- [ ] Five new testers explain the objective within 10 seconds and complete a first pass within 15 seconds of starting, without external coaching.
+- [ ] Training demonstrates movement, passing and shooting without altering daily results.
+- [ ] Primary controls have at least 44×44 CSS-pixel touch targets; no overlap, accidental actions or scrolling in normal tested mobile gameplay.

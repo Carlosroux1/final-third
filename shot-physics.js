@@ -20,12 +20,16 @@
     const endHeight=type==='driven'?.32:type==='finesse'?1.12:range>28?2.8:1.05;
     const z0=.11,gravity=9.81,vz=(endHeight-z0+.5*gravity*flight*flight)/flight;
     const bend=type==='finesse'?-direction*Math.min(3.2,range*.12)*scale:0;
-    return {type,q:quality,origin,end,duration:flight,drag,z0,vz,gravity,bend,scale,endHeight};
+    // Driven and finesse deliveries use a bounded low-flight approximation;
+    // chips keep the ballistic arc. Preserve the arrival height and duration.
+    return {type,q:quality,origin,end,duration:flight,drag,z0,vz,gravity,bend,scale,endHeight,arc:type==='chip'?null:Math.min(gravity*flight*flight/8,type==='driven'?.42:1.05)};
   }
   function position(p,t){
     t=clamp(t,0,p.duration);
     const f=(1-Math.exp(-p.drag*t))/(1-Math.exp(-p.drag*p.duration));
-    return {x:p.origin.x+(p.end.x-p.origin.x)*f,y:p.origin.y+(p.end.y-p.origin.y)*f-p.bend*4*f*(1-f),height:Math.max(0,p.z0+p.vz*t-.5*p.gravity*t*t)*p.scale};
+    const u=t/p.duration;
+    const z=p.arc==null?p.z0+p.vz*t-.5*p.gravity*t*t:p.z0+(p.endHeight-p.z0)*u+4*u*(1-u)*p.arc;
+    return {x:p.origin.x+(p.end.x-p.origin.x)*f,y:p.origin.y+(p.end.y-p.origin.y)*f-p.bend*4*f*(1-f),height:Math.max(0,z)*p.scale};
   }
   g.FTShotPhysics={types,plan,position};
 })(globalThis);
