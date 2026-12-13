@@ -257,9 +257,9 @@
     $('goalTitle').textContent=s.goalTitle||'Create a chance';
     $('briefing').textContent=s.lesson||s.context;
     $('examplePlay').textContent=mode==='training'||firstAttempts[i]?s.instruction:'';
-    const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,zone=Math.abs(lateral)<6?'central':Math.abs(lateral)<19?'half-space':'wide flank';
-    $('defenseShape').textContent=s.defenseCue+' No. '+h.id+' starts '+(zone==='central'?'in the middle':zone==='half-space'?'in the half-space':'out wide')+'.';
-    $('scenarioContext').textContent=mode==='training'?'Practice at your own pace.':s.decisionCue;
+    const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,flank=lateral<0?'left':'right',zone=Math.abs(lateral)<6?'centrally':Math.abs(lateral)<19?'in the '+flank+' half-space':'on the '+flank+' flank';
+    $('defenseShape').textContent='No. '+h.id+' starts '+zone+'. '+s.defenseCue;
+    $('scenarioContext').textContent=mode==='training'?'Practise at your own pace.':s.decisionCue;
     $('matchDetails').open=false;
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
@@ -273,10 +273,10 @@
       link.href = s.source;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = 'Match reference · '+s.date;
+      link.textContent = 'Original match analysis';
       src.append(link)
     }
-    $('status').textContent = 'Tap Start.';
+    $('status').textContent = 'Tap Play.';
     $('objective').textContent = s.goalTitle || 'Create a clear chance';
     $('feedback').classList.add('hide');
     $('start').classList.remove('hide');
@@ -693,7 +693,7 @@
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
     const feedback=FTGrading.encouragement(s);
-    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'Good buildup, try again':objective.goal?'Goal! Now try the tactic':'Try again';
+    $('verdict').textContent = mode==='training'?'Training result':objective.done?'Mission passed':objective.patternDone?'Good build-up, try again':objective.goal?'Goal! Try the tactic':'Try again';
     $('outcomeText').textContent=s.terminal;
     $('objectiveResult').textContent=objective.label+' · '+objective.points+'/40';
     $('verdict').className = passed ? 'right' : 'neutral';
