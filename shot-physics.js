@@ -10,7 +10,8 @@
     const chosen=aim==null?goal.y+side*(goalWidth/2-4):clamp(aim,goal.y-goalWidth/2+.6,goal.y+goalWidth/2-.6);
     const direction=Math.sign(chosen-goal.y)||side;
     const error=Math.max(0,.44-quality)*11+Math.max(0,range-24)*.51+pressure*(1.4+range*.245);
-    const drift=error*(type==='finesse'?.72:type==='chip'?1.15:1);
+    // Finesse needs time to shape the body; pressure reduces its placement advantage.
+    const drift=error*(type==='finesse'?.72+pressure*.30:type==='chip'?1.15:1);
     const end={x:goal.x,y:chosen+direction*drift};
     const length=Math.hypot(end.x-origin.x,end.y-origin.y)/scale;
     const speed=type==='driven'?30+quality*6:type==='finesse'?23+quality*5:15+quality*3;

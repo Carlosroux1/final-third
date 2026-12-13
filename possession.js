@@ -856,10 +856,14 @@
       if(shot){s.ball=S.position(strike,time);s.ball.y+=error*.7*(time/duration);s.shotFlight.time=time;}
       shape(s, dt, true, target?.id);
       if (leadRun) move(target,leadRun.goal.x,leadRun.goal.y,48,dt,72);
-      else if (target) move(target,dest.x,dest.y,38,dt);
+      // A runner adjusts to a cross with the same acceleration used for a through-ball run.
+      // Top speed and reception tolerance remain unchanged.
+      else if (target) move(target,dest.x,dest.y,38,dt,type==='cross'?72:56);
       if(target)s.movementTargets.push({id:target.id,x:leadRun?.goal.x??dest.x,y:leadRun?.goal.y??dest.y,kind:'Receive pass',primary:true});
       // At 5.4 units/m, the peak of a ballistic arc is g * duration² / 8.
-      const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*clamp(duration*duration*6.62,12,32) :
+      // Crosses rise earlier than a lobbed through ball and descend into the receiver's path.
+      // Keep a continuous arc and the existing interception reach; close blocks remain possible.
+      const height = shot?s.ball.height:lob ? 4*f*(1-f)*duration*duration*6.62 : type === 'cross' ? 4*f*(1-f)*(1+.55*(1-2*f))*clamp(duration*duration*6.62,14,36) :
         type === 'loft' ? Math.sin(Math.PI * f) * 58 : 0;
       if (lob || type === 'cross') s.ball.height = height;
       if (type === 'loft') s.ball.height = height; // render the same altitude used for interception
