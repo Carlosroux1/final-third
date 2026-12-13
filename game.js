@@ -3,8 +3,8 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-assessment-daily-' + utc,
-    assessmentKey = 'ft-first-attempt-daily-' + utc;
+    key = 'ft-context-daily-' + utc,
+    assessmentKey = 'ft-context-first-attempt-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -41,7 +41,8 @@
     const rand = m === 'daily' ? rng(Number(utc.replaceAll('-', ''))) : Math.random;
     order = E.formations.map((_, k) => ({
       k,
-      mirror: rand() < .5
+      mirror: rand() < .5,
+      variation: rand() < .5
     }));
     for (let j = order.length - 1; j > 0; j--) {
       let k = Math.floor(rand() * (j + 1));
@@ -51,9 +52,10 @@
     // Alternate actual opening flank after shuffling. Central starts stay central.
     const firstRight=rand()<.5;
     order.forEach((entry,j)=>{
-      const f=E.formations[entry.k],p=f.a.find(a=>a[0]===f.carrier);
+      const f=E.formations[entry.k],carrier=entry.variation?f.alternate.carrier:f.carrier;
+      const y=entry.variation&&f.alternate.positions?.[carrier]?f.alternate.positions[carrier][1]:f.a.find(a=>a[0]===carrier)[2];
       const right=(j%2===0)===firstRight;
-      entry.mirror=(p[2]>185)!==right;
+      entry.mirror=(y>185)!==right;
     });
     $('welcome').classList.add('hide');
     $('sessionNav').classList.remove('hide');
@@ -68,7 +70,7 @@
       try {
         let saved = JSON.parse(localStorage.getItem(key) || 'null');
         const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=order.length&&saved.every((row,j)=>
-          row?.n===E.init(order[j].k,order[j].mirror).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
+          row?.n===E.init(order[j].k,order[j].mirror,order[j].variation).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
           row.outcome==='Goal!'&&row.grade?.execution===40&&Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
         if(valid){
           scores=saved;
@@ -246,7 +248,7 @@
     carrySample = Infinity;
     $('next').disabled = false;
     $('replay').disabled = false;
-    s = E.init(order[i].k, order[i].mirror);
+    s = E.init(order[i].k, order[i].mirror,order[i].variation);
     $('round').textContent = 'Play ' + (i + 1) + ' / ' + order.length;
     $('match').textContent = s.club && s.opponent ? s.club + ' vs ' + s.opponent : s.score;
     $('name').textContent = s.name.split(' · ').slice(1).join(' · ') || s.name;
@@ -255,7 +257,9 @@
     $('goalTitle').textContent='Mission: '+(s.goalTitle||'Create a clear chance');
     $('briefing').textContent='Why it works: '+(s.lesson||s.context);
     $('examplePlay').textContent=mode==='training'||firstAttempts[i]?'Coaching example: '+s.instruction:'First attempt: use the tactical principle above and choose your own route. Detailed coaching follows your attempt.';
-    $('defenseShape').textContent='Opposition: '+s.defense.rows.join('–')+' outfield lines · '+(s.pattern==='counter'?'recovering':s.pattern==='false9'?'tracking central runners':'compact final-third block')+'. Inspired drill, not a full match recreation.';
+    const h=E.holder(s),lateral=(h.y-E.pitch.cy)/E.pitch.scale,zone=Math.abs(lateral)<6?'central':Math.abs(lateral)<19?'half-space':'wide flank';
+    $('defenseShape').textContent=s.situation+' · '+s.defenseCue+' Start: No. '+h.id+', '+zone+', '+Math.round((E.pitch.right-h.x)/E.pitch.scale)+' m from the goal line. '+s.decisionCue+' Inspired drill, not a full match recreation.';
+    $('scenarioContext').textContent=s.situation;
     $('matchDetails').open=mode!=='training';
     $('missionLive').textContent=s.goalTitle;
     $('playNumber').textContent=(i+1)+' / '+order.length;
