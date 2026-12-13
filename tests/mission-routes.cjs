@@ -3,7 +3,7 @@ require('../pitch');require('../club-tactics');require('../possession');
 const E=FTPossession,G=FTGrading;
 // Actual engine actions. Each step: [simulated seconds, receiver or goal, delivery].
 const routes=[
-[[[0,7,"lobThrough"],[0,"goal","driven"]],[[0,9,"through"],[0,"goal","driven"]]],
+[[[0,7,"lobThrough"],[0,"goal","driven"]],[[0,9,"lobThrough"],[0,"goal","driven"]]],
 [[[0,9,"ground"],[0,7,"through"],[0,"goal","driven"]],[[0,9,"strong"],[0,11,"lobThrough"],[0,"goal","driven"]]],
 [[[0,9,"loft"],[0,"goal","driven"]],[[0.65,9,"cross"],[0.35,8,"through"],[0,"goal","driven"]]],
 [[[0,10,"cross"],[0,9,"ground"],[0,"goal","driven"]],[[0.35,9,"through"],[0,7,"lobThrough"],[0,"goal","driven"]]],
@@ -70,3 +70,10 @@ assert.equal(counter.d.filter(d=>d.id!==1&&d.x>E.holder(counter).x).length,4);
 assert.equal(low.d.filter(d=>d.id!==1&&d.x>E.holder(low).x).length,10);
 assert.ok(low.defense.line>counter.defense.line&&low.defense.gap<counter.defense.gap);
 console.log('24 alternate routes verified; 48 total across six scenarios, two starts and both flanks');
+
+// All starts, including alternates, must be readable and give a fair opening.
+for(let k=0;k<6;k++)for(const mirror of [false,true])for(const variant of [false,true]){
+ const s=E.init(k,mirror,variant),h=E.holder(s);
+ assert.ok(s.a.every(p=>s.d.every(d=>Math.hypot(p.x-d.x,p.y-d.y)>2*E.pitch.markerRadius)),JSON.stringify({k,mirror,variant}));
+ assert.ok(s.d.every(d=>Math.hypot(h.x-d.x,h.y-d.y)>4*E.pitch.scale),JSON.stringify({k,mirror,variant}));
+}
