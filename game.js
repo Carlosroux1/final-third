@@ -782,7 +782,7 @@
     }));
     $('share').onclick = async () => {
       const text = 'FINAL THIRD · ' + (mode === 'daily' ? utc : 'Practice') + '\nFootball IQ: ' +
-        total + '/100\n' + $('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
+        (iqTotal===null?'Not scored':iqTotal+'/100')+' ('+measured.length+'/6 first attempts)\n'+$('masteryTotal').textContent+'\n'+$('rank').textContent+'\n'+$('sessionGrade').textContent+'\nAttacking style: '+style.name+(style.coach?' · '+style.coach:'');
       try {
         await navigator.clipboard.writeText(text);
         $('shareStatus').textContent = 'Score copied.'
