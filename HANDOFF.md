@@ -106,3 +106,6 @@ Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEA
 
 ## v0.29.10 candidate — shot menu and opening instructions
 - Explicit pre-play and countdown guidance: players begin moving after the five-second opening hold; actions are available immediately. Shot menu gets an explicit two-row layout in the shared action deck; hidden delivery/shot controls disabled outside their own mode, shot selection guarded against repeat activation, cancel restores controls and read time. Updated browser checks for paused shot menu, hit testing and stable deck. No engine/score changes. Native/physical browser review pending; no milestone promotion.
+
+## v0.29.11 candidate — focused UX
+- Research-led progressive disclosure: simple pass/through actions, aerial passes behind More passes, cross when relevant, full position labels optional, less prominent support arrows, one compact mission/clock header, no active legend duplication, detailed grading collapsed by default. All physics and scoring retained. New optional one-possession training mode uses real simulation, briefly demonstrates motion then holds for untimed decisions. Training not included in daily saves; successful pass unlocks shooting. Native device verification pending.
