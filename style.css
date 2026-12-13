@@ -54,3 +54,9 @@ main:has(#game.playing)>.session-nav{display:none}
 .playing.targeting .action-deck #aerial{grid-row:1}
 .playing.training .action-deck #actions{grid-template-columns:repeat(2,minmax(0,1fr))}.playing.training #dribble{display:none!important}
 @media(max-width:760px) and (orientation:portrait){.playing .field-side{width:min(100%,max(195px,calc((100svh - 268px)*1.165)))}}
+
+/* Keep the control tray fixed when selecting a receiver; strength labels are always visible. */
+.playing #hint{height:30px;min-height:30px;max-height:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;line-height:30px}
+.playing .action-deck{height:142px;min-height:142px;max-height:142px;flex:none}
+.playing .action-deck #passTypes #pass small,.playing .action-deck #passTypes #strong small{font-size:9px;white-space:nowrap}
+.briefing #examplePlay{margin:8px 0;line-height:1.45;color:var(--ink)}
