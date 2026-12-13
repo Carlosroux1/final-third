@@ -692,7 +692,7 @@
       passes: s.passes,
       grade:parts,
       stats,
-      style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after}))
+      style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after,description:FTGrading.actionDescription(a)}))
     };
     if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
     $('feedback').classList.remove('hide');
@@ -706,7 +706,7 @@
     $('explain').classList.toggle('hide',!coaching.good);
     $('coachTip').textContent=coaching.next||E.advice(s);
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
-    $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>'No. '+a.from+' → '+(a.to==='goal'?a.type+' shot':'No. '+a.to+' ('+a.type+')')+': '+a.outcome+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
+    $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>FTGrading.actionDescription(a)+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
     $('hint').textContent = passed?'Play again or continue':'Try again';
     $('feedback').scrollIntoView({block:'start'});
@@ -791,7 +791,7 @@
       if(x.actions?.length){
         const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('p');
         summary.textContent='See decisions';
-        list.textContent=x.actions.map(z=>'No. '+z.from+' → '+(z.to==='goal'?z.type+' shot':'No. '+z.to+' ('+z.type+')')+': '+z.outcome).join('\n');
+        list.textContent=x.actions.map(z=>z.description||FTGrading.actionDescription(z)).join('\n');
         details.append(summary,list);row.append(details);
       }
       return row
