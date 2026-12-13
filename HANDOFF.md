@@ -1,4 +1,8 @@
-# Final Third — 0.23 candidate
+# Final Third — living handoff
+
+**Read [GAME_DESIGN_GUIDELINES.md](GAME_DESIGN_GUIDELINES.md) before any gameplay, UI, scenario or scoring change.** It records research-backed design intent, owner-approved constraints and evidence requirements. Read RELEASE_CHECKLIST.md for milestone acceptance; verify current branch and workflow instead of treating older notes below as current status.
+
+## Historical baseline — 0.23 candidate
 
 Version 0.22 uses throughRun in possession.js to predict a moving interception point, carry momentum into reception and match the preview in game.js. Gameplay commit da916f6 is live at https://final-third-football-iq.vercel.app. Confirmed READY and all three changed application files matched production.
 
@@ -145,3 +149,8 @@ Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEA
 - False-nine credit now requires No. 9 receiving and releasing a runner, or a forward delivery exploiting a center-back actually assigned to No. 9 and stepping out. Generic center-back movement is insufficient. Cutback reception must be within 12 m of the center axis (previous 20 m allowed a switch to masquerade as a cutback). No delivery type is mandatory; geometry matters. Rotation requires the relevant same-side winger/fullback pairing, not two unrelated wide players.
 - All 24 recorded mission routes passed actual engine simulation in the JS adapter after these changes; cutback fixtures replaced with central receptions. Two direct false-nine bypass examples found before the change were rejected correctly; genuine marker-based bypass has a synthetic positive test but not yet a verified engine goal route. Do not claim all alternate tactical solutions validated.
 - Stress audit: add the same simulated delay of 0.15, 0.35 or 0.65 seconds before EVERY action on each fixed route and flank. Results (successes out of 4 per delay): Madrid 0/2/2, Barça 2/0/0, Arsenal 2/2/2, City 2/2/0, PSG 2/0/0, Bayern 4/4/4. Total 30/72. These are fixed-sequence sensitivity checks, not human completion rates: a player can adapt to the changing pitch. Interceptions, shot outcomes, route geometry and changing cross eligibility contribute. No physics or blanket difficulty changes made. Next test alternate viable deliveries at later decision windows and review first-touch/pressure with human playtest data. Native workflow and physical-device checks outstanding; no deployment.
+
+## v0.29.20–0.29.21 candidate
+- One-tap retry and optional tactic review; completed mission progress; no timing/physics easing. 36 sampled standard opening windows retained two viable receivers.
+- Added alternate carriers/geometry for each of six scenarios and mirrored flanks, 24 starting configurations. Madrid recovering defense begins with four goal-side defenders; Bayern low block begins with ten on standard start; City has stronger early pressure. Context labels and context-aware pass evaluation. 48 fixture routes passed JS adapter before final contextual grading edit, which did not change physics or objective criteria. Native tests of exact candidate, historical sources and adaptive timing for alternate starts still need confirmation. Daily save namespace versioned.
+- Design standard added at GAME_DESIGN_GUIDELINES.md, revision 1. Future changes must reference this standard and log evidence, not simply expand features. No production deployment or v0.30 approval in this work.
