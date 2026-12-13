@@ -12,7 +12,7 @@ globalThis.FTClubTactics = [
     date: "2014-04-23",
     source: "https://totalfootballanalysis.com/match-analysis/uefa-champions-league-201314-real-madrid-vs-bayern-munich-tactical-analysis-tactics",
     lesson: "Bayern had committed players forward, so a quick forward pass and a runner attacking the space behind them were more dangerous than slow circulation. The midfielder in possession can release No. 7, 9 or 11 beyond the recovering defenders.",
-    a: [[4, 306, 135], [5, 312, 239], [2, 350, 37], [3, 355, 311], [6, 395, 203], [8, 414, 106], [10, 441, 162], [7, 460, 54], [9, 471, 199], [11, 441, 305]],
+    a: [[4, 306, 135], [5, 312, 239], [2, 350, 37], [3, 355, 311], [6, 405, 205], [8, 414, 106], [10, 441, 162], [7, 460, 54], [9, 471, 199], [11, 441, 305]],
     instruction: "Watch the forward runs. Use a through ball or another clear forward delivery before the defenders recover; finish from close range.",
     defense: {"line": 482, "gap": 89, "behavior": "recover", "interval": 68, "slide": 0.23, "track": 0.36, "rows": [4, 3, 3]}
   },
@@ -97,7 +97,7 @@ globalThis.FTClubTactics = [
     date: "2025-04-08",
     source: "https://www.uefa.com/uefachampionsleague/news/0298-1d7f721fd5f0-045ad88f651d-1000--champions-league-performance-insights-how-bayern-looked-t/",
     lesson: "A wide overload means bringing extra teammates to one side to force defenders to shift. When they commit, an inside gap or the opposite flank can open. The midfielder in possession has a fullback and winger available; the objective is to exploit the space created, not simply accumulate passes.",
-    a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 376, 209], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 490, 169], [11, 474, 301]],
+    a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 376, 209], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 480, 169], [11, 474, 301]],
     instruction: "Use the nearby fullback, winger or midfielder. If defenders crowd that side, switch to a free teammate on the opposite flank; otherwise pass inside and finish.",
     defense: {"line": 530, "gap": 32, "interval": 48, "slide": 0.27, "track": 0.22, "rows": [5, 4, 1], "behavior": "low"}
   }
@@ -109,8 +109,8 @@ for(const f of FTClubTactics){[f.goalTitle,f.goalDetail]=FTGoals[f.pattern]}
 
 // Authored starting alternatives, not just mirrored coordinates. Same lesson, different entry route.
 const FTContexts=[
- {situation:'Open counterattack',defenseCue:'Only four outfield defenders begin goal-side. The others retreat and close the space.',decisionCue:'Exploit the space before the defense recovers.',alternate:{carrier:8,positions:{8:[405,116],6:[370,200]}}},
- {situation:'False nine against tracking defenders',defenseCue:'Central defenders can follow the dropping striker; wide runners exploit the channel.',decisionCue:'Read whether the striker can turn or a marker leaves his line.',alternate:{carrier:6,positions:{6:[398,184],8:[420,95]}}},
+ {situation:'Open counterattack',defenseCue:'Only four outfield defenders begin goal-side. The others retreat and close the space.',decisionCue:'Exploit the space before the defense recovers.',alternate:{carrier:8,positions:{8:[416,106],6:[370,200]}}},
+ {situation:'False nine against tracking defenders',defenseCue:'Central defenders can follow the dropping striker; wide runners exploit the channel.',decisionCue:'Read whether the striker can turn or a marker leaves his line.',alternate:{carrier:6,positions:{6:[389,201],8:[420,95]}}},
  {situation:'Settled wide defense',defenseCue:'A deep five-player back line watches the ball and tracks runners.',decisionCue:'Find the blind-side run as the defender turns toward the delivery.',alternate:{carrier:11,positions:{11:[448,330],10:[424,252]}}},
  {situation:'High regain',defenseCue:'The nearest defender closes aggressively in the first two simulated seconds; the block then settles.',decisionCue:'Attack the wide space before the defense resets and find a central cutback.',alternate:{carrier:11,positions:{11:[477,324],3:[436,311]}}},
  {situation:'Organized tracking block',defenseCue:'The defense tracks runners and shifts with the ball, leaving opportunities for positional exchanges.',decisionCue:'Use winger and fullback movement; switch when the near flank closes.',alternate:{carrier:8,positions:{8:[409,87],6:[379,170]}}},
