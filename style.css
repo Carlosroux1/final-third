@@ -277,3 +277,37 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .feedback #verdict{font-size:20px}
   .feedback .review-score #points{font-size:22px}
 }
+
+/* v0.29.28 — homepage only. One strong visual, one main action, two distinct alternatives. */
+.welcome{max-width:560px;margin:0 auto;gap:14px}
+.welcome .welcome-hero{padding:18px 17px 15px;gap:14px;background:#14242c;border:1px solid #2e4649;border-radius:16px;isolation:isolate}
+.hero-copy{display:grid;gap:9px}
+.home-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;color:#a8c7bc;line-height:1.2}
+.welcome .welcome-hero h1{font-size:clamp(32px,7.8vw,43px);font-weight:780;line-height:1.02;letter-spacing:-.055em}
+.welcome .welcome-lead{font-size:13px;line-height:1.45;color:#bacdd0;max-width:38ch}
+.welcome .hero-pitch{display:block;position:static;z-index:auto;width:100%;height:auto;max-height:150px;opacity:1;transform:none;pointer-events:none;border-radius:9px}
+.welcome .welcome-modes{gap:9px}
+.welcome .welcome-modes #daily{min-height:72px;padding:14px 17px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;text-align:left}
+.welcome .mode-main{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.welcome #dailyLabel{font-size:18px;line-height:1.2}
+.welcome .welcome-modes #daily small{font-size:11px;font-weight:600;line-height:1.35;max-width:none}
+.welcome .welcome-modes #daily .mode-arrow{position:static;transform:none;opacity:1;font-size:25px;font-weight:500;line-height:1}
+.welcome .welcome-modes #practice,.welcome .welcome-modes #training{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;min-height:67px;padding:10px;gap:9px;text-align:left;font-size:14px;line-height:1.25;border-radius:12px}
+.welcome .welcome-modes button>svg{flex:0 0 20px;width:20px;height:20px;stroke:#a8c7bc;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.welcome .welcome-modes button:not(#daily) span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.welcome .welcome-modes button:not(#daily) small{font-size:10px;font-weight:500;line-height:1.25;color:var(--muted);opacity:1;max-width:none}
+.welcome .quick-controls{display:flex;align-items:center;gap:9px;padding:0 2px}
+.home-control-icon{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;background:#172b34;border-radius:8px}
+.home-control-icon svg{width:17px;height:17px;stroke:#a9ccbf;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.welcome .quick-controls p{font-size:12px;line-height:1.4;color:var(--muted)}
+.welcome .help-sections .welcome-rules>summary{min-height:44px}
+@media(max-width:360px){
+  .welcome{gap:10px}
+  .welcome .welcome-hero{padding:12px;gap:10px}
+  .welcome .welcome-hero h1{font-size:31px}
+  .welcome .welcome-hero .hero-pitch{max-height:104px}
+  .welcome .welcome-modes #daily{min-height:65px}
+  .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:60px;gap:6px;padding:8px;font-size:13px}
+  .welcome .welcome-modes button>svg{width:17px;height:17px;flex-basis:17px}
+}
+@media(min-width:761px){.welcome{margin-top:8px}.welcome .welcome-hero{padding:22px;gap:16px}}
