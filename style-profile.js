@@ -63,7 +63,7 @@
     const counter=top.key==='vertical'&&transitionOffered>=3&&transitionChosen>=3&&transitionChosen/transitionOffered>=2/3;
     return {...base,status:'match',key:top.key,...profile,
       ...(counter?{name:'Counter-attacking tendency',coach:'José Mourinho',team:'Real Madrid (2010–2013)',detail:'You favour direct passes when the opposition leave space behind.',source:'https://learning.coachesvoice.com/cv/jose-mourinho-roma/'}:{}),
-      evidence:top.count+' of '+offered[top.key]+' available '+({combination:'combination',vertical:'direct',wide:'wide'}[top.key])+' options chosen.',
+      evidence:'Chose '+({combination:'short combinations',vertical:'direct play',wide:'wide play'}[top.key])+' on '+top.count+' of '+offered[top.key]+' occasions when available.',
       confidence:'A passing-style comparison, not a full managerial assessment.'};
   }
   function collectIndependent(events){
@@ -75,7 +75,7 @@
   }
   function independentReport(rows){
     const r=report(rows);
-    if(r.decisions<8||r.plays<3)return {...r,status:'insufficient',name:'Not enough independent choices',coach:undefined,team:undefined,source:undefined,evidence:undefined,detail:r.decisions+'/8 comparable passes · '+r.plays+'/3 attacks needed for a comparison.',confidence:''};
+    if(r.decisions<8||r.plays<3)return {...r,status:'insufficient',name:'Not enough independent choices',coach:undefined,team:undefined,source:undefined,evidence:undefined,detail:r.decisions+' comparable passes in '+r.plays+' attacks. Need at least 8 across 3.',confidence:''};
     return r;
   }
   g.FTStyle={classify,collect,report,collectIndependent,independentReport,profiles};
