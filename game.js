@@ -803,13 +803,13 @@
     $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
     $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
-    const style=FTStyle.independentReport(measured);
+    const style=FTStyle.independentReport(measured,scores);
     $('styleName').textContent=style.name;
     $('styleDetail').textContent=style.detail||'';
     for(const [id,value] of [
-      ['styleCoach',style.coach?'Comparable to '+style.coach+' · '+style.team:''],
+      ['styleCoach',style.coach?(style.status==='tentative'?'Early comparison: ':'Comparable to ')+style.coach+' · '+style.team:''],
       ['styleEvidence',style.evidence||''],
-      ['styleConfidence',style.coach?'Based on passing choices, not a full managerial assessment.':'']
+      ['styleConfidence',style.status==='tentative'||style.status==='observed'?style.confidence||'':style.coach?'Based on passing choices, not a full managerial assessment.':'']
     ]){
       $(id).textContent=value;$(id).classList.toggle('hide',!value);
     }
