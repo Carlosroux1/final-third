@@ -38,7 +38,6 @@ with sync_playwright() as pw:
                 r=page.locator('circle[data-target="9"]').bounding_box()
                 page.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)
                 assert 'No. 9' in page.text_content('#hint')
-                page.tap('#morePasses')
                 page.tap('#'+selector)
                 page.wait_for_function("document.querySelector('#chain').textContent.startsWith('1') || !document.querySelector('#feedback').classList.contains('hide')")
                 assert page.evaluate('executed')[:2]==[9,kind]

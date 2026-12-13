@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         page.click("#daily")
         page.tap("#start")
         assert page.is_hidden("#choices")
-        assert "Players start moving in 5s" in page.text_content("#countdown")
+        assert "Players start moving in 3s" in page.text_content("#countdown")
         clock=page.text_content("#clock")
         def bounds(sel):
             r=page.locator(sel).bounding_box()
@@ -23,24 +23,21 @@ with sync_playwright() as pw:
             assert r["y"]>=-1 and r["y"]+r["height"]<=h+1,(sel,r)
             return r
         bounds("#pitch")
-        bounds("#skill")
-        bounds("#shot")
+        for sel in ["#dribble","#skill","#passAction","#shot"]:
+            assert bounds(sel)["height"]>=44
         deck=bounds(".action-deck")
         page.wait_for_timeout(350)
         assert page.text_content("#clock")==clock
+        page.tap("#passAction")
+        assert page.is_hidden("#actions") and page.is_hidden("#passTypes")
+        assert page.is_visible("#back")
         num=page.evaluate("document.querySelector('#choices button:enabled').receiver")
         p=bounds(f'circle[data-target="{num}"]')
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
         assert "Choose delivery" in page.text_content("#hint")
-        assert page.is_hidden("#lob") and page.is_hidden("#loft")
-        for sel in ["#pass","#through","#morePasses","#back"]:
+        for sel in ["#pass","#strong","#through","#lob","#loft","#back"]:
             assert bounds(sel)["height"]>=44
-        page.tap("#morePasses")
-        assert page.is_hidden("#pass") and page.is_hidden("#through")
-        for sel in ["#lob","#loft","#morePasses","#back"]:
-            assert bounds(sel)["height"]>=44
-        page.tap("#morePasses")
-        assert page.is_visible("#pass") and page.is_hidden("#lob")
+            assert page.locator(sel).evaluate("(e)=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
         assert bounds(".action-deck")==deck
         page.wait_for_timeout(700)
         assert page.text_content("#clock")==clock

@@ -20,7 +20,6 @@ with sync_playwright() as pw:
         page.touchscreen.tap(p["x"]+p["width"]/2,p["y"]+p["height"]/2)
         assert "Choose delivery" in page.text_content("#hint")
         if page.text_content("#passLabel")=="Tight lane":
-            page.tap("#morePasses")
             page.tap("#loft")
         else:
             page.tap("#pass")

@@ -479,7 +479,7 @@
     }
     for(let i=0;i<2;i++){
       const guide=runPreview[i],p=q.a.find(a=>a.id===guide?.id);
-      const show=visible&&selected!==null&&!!p&&!!guide&&true;
+      const show=visible&&selected!==null&&!!p&&!!guide&&guide.type==='through';
       marker('preview'+i,'line',{x1:p?.x||0,y1:p?.y||0,x2:guide?.x||0,y2:guide?.y||0,stroke:guide?.color||'#83e9ff','stroke-width':2.3,'stroke-dasharray':'5 2',visibility:show?'visible':'hidden','pointer-events':'none'});
       marker('previewEnd'+i,'circle',{cx:guide?.x||0,cy:guide?.y||0,r:3.2,fill:guide?.color||'#83e9ff',visibility:show?'visible':'hidden','pointer-events':'none'});
     }
