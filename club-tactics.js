@@ -11,7 +11,7 @@ globalThis.FTClubTactics = [
     pattern: "counter",
     date: "2014-04-23",
     source: "https://totalfootballanalysis.com/match-analysis/uefa-champions-league-201314-real-madrid-vs-bayern-munich-tactical-analysis-tactics",
-    lesson: "Bayern had committed players forward, so a quick forward pass and a runner attacking the space behind them were more dangerous than slow circulation. In this drill No. 6 starts the attack; No. 7, 9 or 11 can run beyond the recovering defenders.",
+    lesson: "Bayern had committed players forward, so a quick forward pass and a runner attacking the space behind them were more dangerous than slow circulation. The midfielder in possession can release No. 7, 9 or 11 beyond the recovering defenders.",
     a: [[4, 306, 135], [5, 312, 239], [2, 350, 37], [3, 355, 311], [6, 395, 203], [8, 414, 106], [10, 441, 162], [7, 460, 54], [9, 471, 199], [11, 441, 305]],
     instruction: "Watch the forward runs. Use a through ball or another clear forward delivery before the defenders recover; finish from close range.",
     defense: {"line": 482, "gap": 89, "behavior": "recover", "interval": 68, "slide": 0.23, "track": 0.36, "rows": [4, 3, 3]}
@@ -28,7 +28,7 @@ globalThis.FTClubTactics = [
     pattern: "false9",
     date: "2009-05-02",
     source: "https://blogarchive.statsbomb.com/articles/soccer/messi-moments-with-alex-delmas-real-madrid-2-6-barcelona-may-2009/",
-    lesson: "A false nine is a striker who moves toward midfield to receive. A center-back must decide whether to follow him and expose a gap or stay deep and give him room to turn. No. 8 starts with the ball; No. 9 plays Messi's tactical role, not his actual shirt number.",
+    lesson: "A false nine is a striker who moves toward midfield to receive. A center-back must decide whether to follow him and expose a gap or stay deep and give him room to turn. The midfielder in possession reads No. 9, who plays Messi's tactical role, not his actual shirt number.",
     a: [[4, 306, 135], [5, 312, 239], [2, 369, 37], [3, 355, 311], [6, 371, 207], [8, 396, 91], [10, 432, 252], [7, 481, 48], [9, 474, 189], [11, 474, 317]],
     instruction: "If No. 9 is free, pass to his feet and then find a forward runner. If a defender steps out, play directly into the space behind him. Shoot once the runner has a clear angle.",
     defense: {"line": 501, "gap": 48, "interval": 62, "slide": 0.29, "track": 0.7, "rows": [4, 2, 3, 1]}
@@ -45,7 +45,7 @@ globalThis.FTClubTactics = [
     pattern: "cross",
     date: "2024-10-01",
     source: "https://www.arsenal.com/news/highlights-arsenal-2-0-psg-asp1R6F7XmKa",
-    lesson: "Arteta's attack uses width to make defenders look toward the ball while a central runner attacks the gap they cannot easily see. In this drill No. 10 can feed a winger; the delivery should find a teammate centrally near goal. The simulator adapts the finish to its existing shot controls.",
+    lesson: "Arteta's attack uses width to make defenders look toward the ball while a central runner attacks the gap they cannot easily see. The wide player can combine with another winger or deliver directly; the delivery should find a teammate centrally near goal. The simulator adapts the finish to its existing shot controls.",
     a: [[4, 306, 135], [5, 312, 239], [2, 374, 37], [3, 355, 311], [6, 381, 179], [8, 438, 115], [10, 438, 278], [7, 485, 64], [9, 505, 181], [11, 483, 337]],
     instruction: "Move to a wide teammate if needed. Look for a striker or midfielder arriving between markers. Cross, loft or pass inside when the lane opens.",
     defense: {"line": 527, "gap": 46, "interval": 53, "slide": 0.27, "track": 0.59, "rows": [5, 4, 1]}
@@ -62,7 +62,7 @@ globalThis.FTClubTactics = [
     pattern: "cutback",
     date: "2019-12-15",
     source: "https://www.premierleague.com/en/news/1530784",
-    lesson: "A cutback is a pass from a wide advanced position back toward a teammate in the middle. Defenders tend to retreat toward their goal and the keeper covers the near post; a runner arriving behind that retreat can finish with more room. No. 3 starts wide in this drill.",
+    lesson: "A cutback is a pass from a wide advanced position back toward a teammate in the middle. Defenders tend to retreat toward their goal and the keeper covers the near post; a runner arriving behind that retreat can finish with more room. The starting player is already in a wide channel.",
     a: [[4, 306, 135], [5, 312, 239], [2, 376, 37], [3, 463, 311], [6, 390, 187], [8, 452, 101], [10, 455, 248], [7, 497, 58], [9, 503, 177], [11, 513, 341]],
     instruction: "Carry or pass down the flank. When defenders move toward goal, find a teammate level with or behind the ball in the middle. Use a ground pass rather than forcing a cross at the keeper.",
     defense: {"line": 523, "gap": 42, "behavior": "regain", "interval": 59, "slide": 0.36, "track": 0.48, "rows": [4, 4, 2]}
@@ -79,7 +79,7 @@ globalThis.FTClubTactics = [
     pattern: "rotate",
     date: "2025-10-01",
     source: "https://www.uefa.com/uefachampionsleague/news/029e-1edd1db351e1-a79875daf816-1000--in-the-zone-how-paris-forward-runs-exposed-barcelona/",
-    lesson: "Luis Enrique's players exchange positions to make man-marking harder: when the winger comes short, the fullback can run beyond him. No. 6 starts the drill. Look at the same-side winger and fullback rather than following the ball alone.",
+    lesson: "Luis Enrique's players exchange positions to make man-marking harder: when the winger comes short, the fullback can run beyond him. Look at the same-side winger and fullback rather than following the ball alone.",
     a: [[4, 306, 135], [5, 312, 239], [2, 435, 37], [3, 355, 311], [6, 403, 135], [8, 444, 95], [10, 433, 245], [7, 483, 47], [9, 492, 184], [11, 463, 312]],
     instruction: "Use No. 2 with No. 7, or No. 3 with No. 11, depending on the open flank. As one draws a marker, use the other and deliver inside to a finisher.",
     defense: {"line": 508, "gap": 50, "interval": 49, "slide": 0.32, "track": 0.65, "rows": [5, 3, 2]}
@@ -96,7 +96,7 @@ globalThis.FTClubTactics = [
     pattern: "overload",
     date: "2025-04-08",
     source: "https://www.uefa.com/uefachampionsleague/news/0298-1d7f721fd5f0-045ad88f651d-1000--champions-league-performance-insights-how-bayern-looked-t/",
-    lesson: "A wide overload means bringing extra teammates to one side to force defenders to shift. When they commit, an inside gap or the opposite flank can open. No. 8 starts with a fullback and winger available; the objective is to exploit the space created, not simply accumulate passes.",
+    lesson: "A wide overload means bringing extra teammates to one side to force defenders to shift. When they commit, an inside gap or the opposite flank can open. The midfielder in possession has a fullback and winger available; the objective is to exploit the space created, not simply accumulate passes.",
     a: [[4, 306, 135], [5, 312, 239], [2, 365, 34], [3, 355, 311], [6, 376, 209], [8, 405, 63], [10, 448, 232], [7, 485, 38], [9, 490, 169], [11, 474, 301]],
     instruction: "Use the nearby fullback, winger or midfielder. If defenders crowd that side, switch to a free teammate on the opposite flank; otherwise pass inside and finish.",
     defense: {"line": 530, "gap": 32, "interval": 48, "slide": 0.27, "track": 0.22, "rows": [5, 4, 1], "behavior": "low"}
