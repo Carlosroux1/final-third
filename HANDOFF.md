@@ -162,3 +162,6 @@ Release approved v0.29.9 patch. Remain on v0.29.x until every criterion in RELEA
 
 ## Single-attempt daily candidate
 Owner approved no daily retries. Daily scores now reserve a zero/abandoned row before starting, replace it with the actual outcome when the attack ends, and include all six outcomes in results. Free play/training keep retries. New browser-local save namespace deliberately separates legacy retry-based daily results. Tests cover reload after starting, locked daily result, and free-play reset; native regression pending. No production release.
+
+## Three-action / pace candidate
+Owner accepted playtest feedback: Dribble, Pass, Shoot only. Contextual dribble uses the existing carry or a feint against a committed presser if space exists. No added skill rating. Live non-training simulation advances 5% faster per wall-clock second; ball flight and shot physics, opening read period, menu pause and training unchanged. Fixed wall-time benchmark: 48/48 at 1.05, 46/48 at 1.08, 1.10 and 1.15. This is timing sensitivity, not a human success-rate estimate. Previous single-attempt candidate 68e7322d passed native engine and browser CI (49339959032). New tests pending. No deployment.
