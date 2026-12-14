@@ -427,6 +427,20 @@
     s.carryBoostUntil=s.clock-.8;return true;
   }
 
+  // One user action: prefer a safe carry, then a feint only against a
+  // committed presser with a usable exit. No new player attributes.
+  function contextualDribble(s){
+    if(s.terminal||s.touch||s.objective==='retain'||holder(s).x>=P.right-18)return null;
+    if(dribble(s))return 'carry';
+    const pressure=pressureInfo(s);
+    if(!pressure||pressure.gap<=9||pressure.gap>=29||pressure.closing<=4||pressure.danger<.25)return null;
+    const h=holder(s),marker=s.d.find(d=>d.id===pressure.id);
+    if(!marker||((marker.vx||0)*(h.x-marker.x)+(marker.vy||0)*(h.y-marker.y))<=pressure.gap*4)return null;
+    const exits=[-1,1].map(side=>({x:Math.min(h.x+14,P.right-9),y:h.y+side*17})).filter(e=>e.y>P.top+14&&e.y<P.bottom-14);
+    if(!exits.some(e=>s.d.every(d=>d.id===pressure.id||dist(e,{x:d.x+(d.vx||0)*.35,y:d.y+(d.vy||0)*.35})>=14)))return null;
+    return skill(s)?'feint':null;
+  }
+
   function carry(s, dt) {
     if (s.touch) return cut(s,holder(s),dt);
     const h = holder(s),
@@ -1053,6 +1067,8 @@
     tick,
     skill,
     dribble,
+    contextualDribble,
+    livePace:1.05,
     kick,
     powerFor,
     canCross,
