@@ -22,7 +22,7 @@ with sync_playwright() as pw:
               E.breakdown=s=>{const b=breakdown(s);if(s.terminal==='Goal!'){b.total+=40-b.execution;b.execution=40}return b};
             }""")
         assert page.text_content("#dailyLabel")=="Daily challenge"
-        assert page.text_content("#dailySubtitle")=="Six attacks · First attempts count"
+        assert page.text_content("#dailySubtitle")=="Six attacks · One attempt each"
         passed_fixture()
         page.click("#daily")
         hit = page.tap if width<600 else page.click
@@ -36,6 +36,8 @@ with sync_playwright() as pw:
                 hit("#driven")
                 page.wait_for_selector("#feedback")
                 assert page.text_content("#next")==("Results" if i==6 else "Next")
+                if mode=="daily":
+                    assert page.is_hidden("#replay") and page.is_hidden("#quickRetry")
                 hit("#next")
             assert len(set(names))==6
             assert page.locator("#results > div").count()==6
@@ -57,11 +59,10 @@ with sync_playwright() as pw:
             assert page.text_content("#styleDetail")
             if mode=="daily":
                 daily.append(names)
-                key="ft-context-daily-"+page.text_content("#day")
+                key="ft-single-attempt-daily-"+page.text_content("#day")
                 rows=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert len(rows)==6
-                baseline_key="ft-context-first-attempt-"+page.text_content("#day")
-                baseline=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",baseline_key)
+                baseline=[row["assessment"] for row in rows]
                 assert len(baseline)==6 and all(r["status"]=="complete" for r in baseline)
                 assert page.text_content("#total")==str((sum(r["score"] for r in baseline)+3)//6)+"/100"
                 assert "6/6 missions passed" in page.text_content("#masteryTotal")
@@ -78,8 +79,17 @@ with sync_playwright() as pw:
                 hit("#daily")
                 assert page.text_content("#round")=="Play 6 / 6"
                 assert page.text_content("#match")==names[-1]
+                assert page.is_hidden("#restartPlay")
+                hit("#start")
+                page.reload()
+                assert page.text_content("#dailyLabel")=="Daily results"
+                hit("#daily")
+                assert "5/6 missions passed" in page.text_content("#masteryTotal")
+                locked=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
+                assert locked[-1]["outcome"]=="Abandoned" and locked[-1]["assessment"]["score"]==0
+                assert page.text_content("#again")=="Free play"
                 hit("#home")
-                assert page.text_content("#dailySubtitle")=="5 of 6 attacks completed"
+                assert page.text_content("#dailyLabel")=="Daily results"
                 passed_fixture()
                 hit("#practice")
             print(width,mode,"passed")
