@@ -169,16 +169,7 @@
     raf = requestAnimationFrame(tick);
   }
 
-  function skillControl() {
-    const button=$('skill');
-    const busy=s.touch || s.clock>s.recoverUntil;
-    button.disabled=phase!=='live'||!!busy||mode==='training'||shotMenu||targetMenu||selected!==null||inspecting;
-    const label=s.touch?'Feinting':busy?'Recovering':'Skill move';
-    if($('skillLabel').textContent!==label) $('skillLabel').textContent=label;
-  }
-
   function controls() {
-    skillControl();
     const live = phase === 'live';
     $('dribble').disabled=!live||mode==='training'||shotMenu||targetMenu||selected!==null||inspecting;
     $('passAction').disabled=!live||shotMenu||targetMenu||selected!==null||inspecting;
@@ -300,7 +291,7 @@
   function hud() {
     const settling=phase==='live'&&settlingUntil>0&&selected===null&&!shotMenu&&!targetMenu;
     const count=phase==='live'&&selected===null&&!shotMenu&&!targetMenu&&!inspecting?Math.max(0,Math.ceil((holdUntil-performance.now())/1000)):0;
-    const message=phase==='flight'?flightMessage:phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':s.touch?'Skill move':s.dribbling?'Driving forward':settling?'First touch':(s.pressure?.danger||0)>.25?'Under pressure':'In possession';
+    const message=phase==='flight'?flightMessage:phase!=='live'?'':inspecting||selected!==null||shotMenu||targetMenu?'Paused':mode==='training'?(trainingUntil>0?'Watch the runs':'Your turn'):count?(openingRead?'Players start moving in '+count+'s':'Play resumes in '+count+'s'):s.keeperRush?'Keeper coming out':(s.pressure?.danger||0)>.65?'Man on!':s.touch?'Feint and cut':s.dribbling?'Driving forward':settling?'First touch':(s.pressure?.danger||0)>.25?'Under pressure':'In possession';
     $('countdown').classList.toggle('hide',!message);
     if($('countdown').textContent!==message)$('countdown').textContent=message;
     const active = phase === 'live' && !count && !settling && selected===null && !shotMenu && !inspecting && s.pressure !== null;
@@ -608,12 +599,11 @@
     const dt=Math.min(.15,Math.max(0,now-Math.max(last,holdUntil))/1000);
     // Continuous first-touch window: slow motion ramps back to full speed.
     const factor=settlingUntil>now?.45+.55*(1-(settlingUntil-now)/1000):1;
-    E.tick(s,dt*Math.max(.45,factor));
+    E.tick(s,dt*Math.max(.45,factor)*E.livePace);
     if(now>=settlingUntil)settlingUntil=0;
     last = now;
-    $('status').textContent = s.touch ? 'Skill move' : s.pressure ? (s.speed < .4 ? 'Man on!' : 'Under pressure') : s.keeperRush?'Keeper coming out': (s
+    $('status').textContent = s.touch ? 'Feint and cut' : s.pressure ? (s.speed < .4 ? 'Man on!' : 'Under pressure') : s.keeperRush?'Keeper coming out': (s
       .dribbling ? 'Dribbling' : 'Space available');
-    skillControl();
     if (carrySample-s.clock>=.035) {
       record(s);
       carrySample=s.clock;
@@ -944,15 +934,8 @@
     // Empty pitch dismisses a deliberate selection without executing an action.
     resumePlay();
   });
-  $('skill').onclick=()=>{
-    if(phase==='live' && mode!=='training' && selected===null && !shotMenu && !targetMenu && !inspecting && E.skill(s)) {
-      holdUntil=0;openingRead=false;pausedRead=0;
-      skillControl();
-      $('status').textContent='Feint and cut';
-    }
-  };
   $('back').onclick = resumePlay;
-  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){if(E.dribble(s)){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='';}else $('hint').textContent='No space. Try a pass.';}};
+  $('dribble').onclick=()=>{if(phase==='live'&&!targetMenu&&!shotMenu&&!inspecting&&selected===null){const action=E.contextualDribble(s);if(action){holdUntil=0;openingRead=false;settlingUntil=0;pausedRead=0;$('hint').textContent='';$('status').textContent=action==='feint'?'Feint and cut':'Driving forward';}else $('hint').textContent='No space. Try a pass.';}};
   $('pass').onclick = () => kick(selected,null,'ground');
   $('strong').onclick = () => kick(selected,null,'strong');
   $('through').onclick = () => kick(selected,null,'through');
