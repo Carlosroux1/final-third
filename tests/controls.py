@@ -13,7 +13,8 @@ with sync_playwright() as pw:
         page.goto(URL)
         assert page.is_visible(".quick-controls")
         assert page.is_visible(".hero-pitch")
-        assert "read the game?" in page.text_content("#welcomeTitle")
+        assert page.locator("#welcomeTitle").inner_text().replace("\n"," ") == "Read the game."
+        assert "required tactic" in page.text_content(".welcome-lead")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         for mode in ["#daily", "#practice", "#training"]:
             box=page.locator(mode).bounding_box()
@@ -28,9 +29,9 @@ with sync_playwright() as pw:
             assert section.locator("summary").bounding_box()["height"]>=44
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             section.locator("summary").click()
-        assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Skill","Driven","Finesse","Chip"]
+        assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Driven","Finesse","Chip"]
         assert sum(map(int,page.locator(".score-reference dd").all_text_contents()))==100
-        page.click("#daily")
+        page.click("#practice")
         assert page.is_visible(".preplay-controls")
         assert "Tap a teammate" in page.text_content(".preplay-controls")
         page.tap("#start")
@@ -45,7 +46,8 @@ with sync_playwright() as pw:
             assert r["y"]>=-1 and r["y"]+r["height"]<=h+1,(sel,r)
             return r
         bounds("#pitch")
-        for sel in ["#dribble","#skill","#passAction","#shot"]:
+        assert page.locator("#actions > button").count()==3
+        for sel in ["#dribble","#passAction","#shot"]:
             assert bounds(sel)["height"]>=44
         deck=bounds(".action-deck")
         page.wait_for_timeout(350)

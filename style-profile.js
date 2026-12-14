@@ -112,10 +112,36 @@
     });
     return collect(eligible);
   }
-  function independentReport(rows){
+  // Short sessions still yield a descriptive report. A tentative comparison
+  // is not the same as a repeated, opportunity-adjusted preference.
+  function independentReport(rows,completedRows=[]){
     const r=report(rows);
-    if(r.decisions<8||r.plays<3)return {...r,status:'insufficient',name:'Not enough independent choices',coach:undefined,team:undefined,source:undefined,evidence:undefined,detail:r.decisions+' comparable passes in '+r.plays+' attacks. Need at least 8 across 3.',confidence:''};
-    return r;
+    const valid=r.decisions>0&&Math.abs(keys.reduce((n,k)=>n+r.expected[k],0)-r.decisions)<1e-6;
+    if(valid&&r.decisions>=8&&r.plays>=3)return r;
+    if(valid){
+      const ranked=keys.map(key=>({key,count:r.chosen[key],edge:r.chosen[key]-r.expected[key]})).sort((a,b)=>b.edge-a.edge||b.count-a.count);
+      const top=ranked[0],second=ranked[1];
+      if(top.count>0&&top.edge>0&&top.edge>second.edge){
+        const profile=r.status==='match'?r:profiles[top.key];
+        return {...r,...profile,status:'tentative',key:top.key,
+          detail:'Your early choices lean towards '+({combination:'short combinations',vertical:'forward passes into space',wide:'wide play'}[top.key])+'.',
+          evidence:'Chose this route on '+top.count+' of '+r.offered[top.key]+' available occasions.',
+          confidence:'Early comparison from '+r.decisions+' comparable passes.'};
+      }
+      return {...r,status:'mixed',name:'Mixed attacking style',coach:undefined,team:undefined,source:undefined,evidence:undefined,detail:'You used different passing routes in '+r.decisions+' comparable decisions.',confidence:''};
+    }
+    // If first attempts offered no comparable alternatives, describe what was
+    // actually played in the completed attacks without inferring a preference.
+    const observed=report(completedRows);
+    if(observed.decisions>0){
+      const ranked=keys.slice().sort((a,b)=>observed.chosen[b]-observed.chosen[a]);
+      const k=ranked[0],n=observed.chosen[k],clear=n>observed.chosen[ranked[1]];
+      return {...r,status:'observed',name:clear?profiles[k].name:'Mixed attacking style',coach:undefined,team:undefined,source:undefined,
+        detail:clear?'Your completed attacks most often used '+({combination:'short combinations',vertical:'forward passes into space',wide:'wide play'}[k])+'.':'Your completed attacks used a mix of passing routes.',
+        evidence:clear?n+' of '+observed.decisions+' classified passes in completed attacks.':observed.decisions+' classified passes in completed attacks.',
+        confidence:'Observed routes, not an independent preference.'};
+    }
+    return {...r,status:'observed',name:'No passing pattern recorded',coach:undefined,team:undefined,source:undefined,evidence:undefined,detail:'No classified passing route was recorded in these attacks.',confidence:''};
   }
   g.FTStyle={classify,collect,report,collectIndependent,independentReport,profiles,signatures,signatureMatches};
 })(globalThis);

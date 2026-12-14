@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(e))
         page.set_default_timeout(8000)
         page.goto(URL)
-        page.click("#daily")
+        page.click("#practice")
         page.evaluate('window.fieldNode=document.querySelector("#pitch rect")')
         original=page.text_content("#match")
         page.tap("#start")
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         page.tap("#shot")
         page.tap("#driven")
         page.wait_for_selector("#feedback")
-        assert page.is_disabled("#next"), "A shot without the required pattern cannot advance"
+        assert page.is_disabled("#next"), "Free play requires the tactical objective before advancing"
         assert page.is_visible("#quickRetry")
         first=page.text_content("#attemptIQ")
         page.tap("#quickRetry")

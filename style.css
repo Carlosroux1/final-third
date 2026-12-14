@@ -311,3 +311,206 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
   .welcome .welcome-modes button>svg{width:17px;height:17px;flex-basis:17px}
 }
 @media(min-width:761px){.welcome{margin-top:8px}.welcome .welcome-hero{padding:22px;gap:16px}}
+
+/* Final Third identity — stage 1. Semantic colour and type, no geometry changes.
+   Mint = interaction, champagne = achievement, coral = opposition or danger. */
+:root{
+  --bg:#080e12;--surface:#142027;--line:#31454a;--ink:#e9eeec;
+  --muted:#a4b7bb;--accent:#48e5c2;--control:#48e5c2;--field:#163d35;
+  --achievement:#d5b77a;--danger:#e39994;--button-secondary:#18272d;
+  --button-border:#3a5156;--radius-control:8px;--radius-panel:10px;
+  --font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-data:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+body{font-family:var(--font-ui)}
+.brand-name{font-weight:850;letter-spacing:-.045em;color:var(--ink)}
+.brand-name span{color:var(--ink)}
+.brand-subtitle{font-size:9px;letter-spacing:.14em;color:var(--control)}
+.edition{font-family:var(--font-data);font-variant-numeric:tabular-nums;color:var(--muted)}
+button{font-weight:650}
+button.primary,.welcome-modes #daily,.playing .action-deck button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:not(.primary):hover:not(:disabled){background:#22363d}
+button.primary .action-icon,.action-deck .primary small,.playing .action-deck .primary small{color:#173b35}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--control)}
+.action-icon{color:#a7d9cf}
+:is(.score,.iq-hero .score,.feedback #points,.feedback #attemptIQ,.score-reference dd,.guide-total){color:var(--achievement)}
+.review-score #points,.iq-hero .score,#clock,.grade-row strong,.score-reference dd{font-variant-numeric:tabular-nums}
+.wrong{color:var(--danger)}
+.grade-track{background:#2b4146}.grade-track>div{background:var(--control)}
+.feedback{background:#101b20}
+.results>div{background:#17262d}
+.welcome .welcome-hero{background:var(--surface);border-color:var(--line)}
+.welcome .welcome-lead{color:var(--muted)}
+.home-kicker{color:#a7c5bc}
+.welcome .welcome-modes #practice,.welcome .welcome-modes #training{background:var(--button-secondary);border-color:var(--button-border)}
+.home-control-icon{background:#18292e}
+.playing .action-deck button{border-radius:8px}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .12s ease,border-color .12s ease}}
+
+/* Identity stage 2 — homepage: an editorial headline and one tactical schematic.
+   No decorative dashboard tiles or simulated live data. */
+.welcome{max-width:560px;gap:16px}
+.welcome .welcome-hero{padding:6px 0 0;gap:12px;border:0;border-radius:0;background:none}
+.welcome .hero-copy{gap:18px}
+.welcome .welcome-hero h1{font-size:clamp(44px,10vw,64px);line-height:1.06;font-weight:820;letter-spacing:-.055em}
+.welcome .welcome-hero h1 span{color:var(--control)}
+.welcome .welcome-lead{font-size:15px;max-width:36ch;line-height:1.65;letter-spacing:0}
+.welcome .hero-pitch{max-height:164px;width:100%;height:auto;border-radius:0}
+.welcome .welcome-modes{gap:0;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.welcome .welcome-modes #daily{border-radius:5px;min-height:72px;margin-bottom:9px;padding:13px 16px}
+.welcome .welcome-modes #daily .mode-arrow{font-family:var(--font-ui);font-size:25px}
+.welcome .welcome-modes #daily small{color:#183b34;opacity:1}
+.welcome .welcome-modes #practice,.welcome .welcome-modes #training{
+  border:0;border-radius:0;background:transparent;min-height:64px;padding:8px 10px;gap:8px
+}
+.welcome .welcome-modes #training{border-left:1px solid var(--line)}
+.welcome .welcome-modes #practice:hover,.welcome .welcome-modes #training:hover{background:var(--surface)}
+.welcome .welcome-modes button>svg{stroke:var(--control)}
+.welcome .welcome-modes button:not(#daily) .secondary-arrow{margin-left:auto;color:var(--muted);font-size:18px;line-height:1}
+.welcome .quick-controls{padding:0;display:block}
+.welcome .quick-controls p{font-size:12px;max-width:54ch}
+.welcome .help-sections{margin-top:-4px}
+.welcome .help-sections .welcome-rules>summary{font-size:13px;font-weight:600}
+@media(max-width:360px){
+  .welcome{gap:11px}
+  .welcome .welcome-hero{gap:8px;padding:0}
+  .welcome .welcome-hero h1{font-size:43px}
+  .welcome .welcome-lead{font-size:13px}
+  .welcome .hero-copy{gap:13px}
+  .welcome .welcome-lead{line-height:1.6}
+  .welcome .hero-pitch{max-height:96px}
+  .welcome .welcome-modes #daily{min-height:64px}
+  .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:56px;padding:8px 6px;gap:6px}
+  .welcome .welcome-modes button:not(#daily) .secondary-arrow{font-size:16px}
+}
+@media(min-width:761px){
+  .welcome{max-width:680px;gap:20px}
+  .welcome .welcome-hero{grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding:18px 0 8px}
+  .welcome .welcome-hero h1{font-size:64px}
+  .welcome .hero-pitch{max-height:190px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .welcome{max-width:650px;gap:8px}
+  .welcome .welcome-hero{grid-template-columns:1fr 1fr;align-items:center;padding:0;gap:10px}
+  .welcome .welcome-hero h1{font-size:42px}
+  .welcome .hero-copy{gap:10px}
+  .welcome .welcome-lead{font-size:12px;line-height:1.55}
+  .welcome .hero-pitch{max-height:108px}
+  .welcome .welcome-modes #daily{min-height:58px;margin-bottom:4px}
+  .welcome .welcome-modes #practice,.welcome .welcome-modes #training{min-height:48px;padding-block:5px}
+  .welcome .help-sections .welcome-rules>summary{min-height:44px}
+}
+
+/* Identity stage 3 — match briefing. Keep the task and opposition cue distinct.
+   All existing scenario text and interaction IDs remain intact. */
+.briefing.game-shell{background:transparent;border:0;border-radius:0}
+.briefing .match-head{padding:12px 4px 4px;gap:16px}
+.briefing .brief-meta{align-items:baseline;gap:12px}
+.briefing .brief-meta #round{font-family:var(--font-data);font-weight:650;letter-spacing:.04em}
+.briefing .brief-meta #match{font-size:12px;line-height:1.4}
+.briefing .match-head h2{font-size:clamp(28px,6vw,36px);font-weight:780;line-height:1.12;letter-spacing:-.04em}
+.brief-readout{display:grid;gap:17px}
+.brief-objective,.brief-situation{min-width:0;display:grid;align-content:start;gap:7px}
+.brief-objective{border-left:2px solid var(--control);padding-left:12px}
+.brief-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:var(--muted)}
+.briefing .match-head #goalTitle{font-size:18px;font-weight:700;line-height:1.3;color:var(--ink)}
+.briefing .match-head .tactic,.briefing #scenarioContext{font-size:14px;line-height:1.65;letter-spacing:0;color:var(--muted)}
+.briefing #matchDetails{padding:0;margin:0}
+.briefing #matchDetails summary{font-size:13px}
+.briefing #matchDetails p{font-size:13px;line-height:1.65;margin-top:12px}
+.briefing .play-layout{padding:8px 4px 12px;gap:16px}
+.briefing .control-side{gap:14px}
+.briefing .preplay-controls p,.briefing .opening-instruction{font-size:13px;line-height:1.6}
+.briefing .opening-instruction{padding-top:10px;border-top:1px solid var(--line)}
+.briefing .start{min-height:48px;font-size:16px}
+@media(min-width:761px){
+ .briefing .brief-readout{grid-template-columns:1.2fr 1fr;gap:28px}
+ .briefing .brief-situation{border-left:1px solid var(--line);padding-left:18px}
+}
+@media(max-width:360px){
+ .briefing .match-head{gap:12px}
+ .briefing .brief-readout{gap:13px}
+ .briefing .match-head h2{font-size:26px}
+ .briefing .match-head .tactic,.briefing #scenarioContext{font-size:13px;line-height:1.6}
+}
+
+/* Identity stage 4 — tactical pitch and controls. Existing geometry and hit areas
+   deliberately preserved; colour is reinforced by solid/dashed paths and rings. */
+.field-side{background:#102b27;border-color:#31534a;border-radius:8px}
+#pitch .position-tag{fill:var(--ink);stroke:#163d35}
+.dot.team{background:var(--ink)}
+.dot.opponent{background:var(--danger)}
+.run-main{border-color:var(--control)}
+.run-side{border-color:#b7cfca}
+.run-key,.legend{color:#c3d8d1}
+.playing.game-shell{background:var(--bg);border-color:var(--line);border-radius:8px}
+.playing .play-heading .mission-live{color:var(--ink);font-weight:650}
+.playing .play-heading #clock{font-family:var(--font-data);color:var(--ink);font-weight:650}
+.playing .play-heading .eyebrow{font-family:var(--font-data);color:var(--muted)}
+.playing .play-utilities button{color:#bdd1ce}
+.playing .read-strip,.clock-panel{background:#102720}
+.playing .countdown{color:var(--control)}
+.playing.choosing .countdown,.playing.in-flight .countdown{color:var(--ink)}
+.playing .action-deck button{background:#18272d;border-color:#3a5156;border-radius:5px;font-weight:650}
+.playing .action-deck button.primary{background:var(--control);border-color:var(--control);color:var(--bg)}
+.playing .action-deck button:not(.primary):hover:not(:disabled){background:#22363d}
+.playing .action-deck #back,.playing .action-deck #shotBack{background:transparent;color:var(--muted);border-color:var(--line)}
+.playing .action-deck small{color:#b7c9cc;font-weight:500}
+.playing .action-deck .primary small{color:#173b35}
+.playing #hint{color:var(--ink);font-weight:600}
+.playing .action-icon{color:var(--control)}
+.playing .primary .action-icon{color:var(--bg)}
+
+/* Identity stage 5 — review: one result, distinct scores, specific feedback.
+   Details are opt-in, and the retry buttons retain their existing behaviour. */
+.reviewing.game-shell{background:transparent;border:0;border-radius:0}
+.reviewing .feedback{max-width:680px;margin:0 auto;padding:16px 4px;background:none;border:0;display:grid;gap:14px}
+.reviewing .feedback.hide{display:none!important}
+.reviewing .feedback>.line{align-items:baseline;gap:16px}
+.reviewing .feedback #verdict{font-size:clamp(25px,5.5vw,34px);line-height:1.15;letter-spacing:-.035em}
+.reviewing .feedback .review-score #points{color:var(--achievement);font-family:var(--font-data);font-size:21px;font-weight:650}
+.reviewing .feedback #objectiveResult{color:var(--muted);font-size:13px;line-height:1.5;margin:0;font-weight:550}
+.reviewing .feedback #attemptIQ{color:var(--achievement);font-size:14px;line-height:1.5;margin:0;font-weight:650}
+.reviewing .feedback #missionProgress{margin:0}
+.reviewing .review-insight{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.reviewing .feedback .review-insight p{font-size:14px;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.reviewing .feedback #learningFeedback{color:var(--ink)}
+.reviewing .feedback #coachTip{color:var(--muted)}
+.reviewing .feedback .review-details{margin:0;border-bottom:1px solid var(--line)}
+.reviewing .feedback .review-details #playBreakdown{font-size:12px;line-height:1.7;margin:8px 0 14px;overflow-wrap:anywhere}
+.reviewing .feedback .types{margin:0;gap:10px}
+.reviewing .feedback .types button{min-height:48px;font-weight:650}
+@media(max-width:360px){.reviewing .feedback{gap:12px}.reviewing .feedback .review-score #points{font-size:19px}}
+
+/* Identity stage 6 — results: one primary reading, supporting data, no card grid. */
+#finish.game-shell{background:transparent;border:0;border-radius:0}
+#finish .results-head{max-width:600px;gap:22px;padding:18px 4px}
+#finish .iq-hero{text-align:left;padding:0;display:grid;gap:6px}
+#finish .iq-hero .eyebrow,.style-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:650}
+#finish .iq-hero .score{font-family:var(--font-data);font-size:clamp(38px,10vw,64px);letter-spacing:-.065em;line-height:1.15;margin:0;color:var(--achievement);overflow-wrap:anywhere}
+#finish #iqCoverage{font-size:13px;line-height:1.55}
+#finish .result-bars{gap:14px}
+#finish .grade-row{font-size:13px;gap:7px}
+#finish .grade-row strong{font-family:var(--font-data);font-size:12px}
+#finish .grade-track{height:4px;border-radius:1px}
+#finish .grade-track>div{border-radius:1px}
+#finish .mastery-summary,#finish .style-summary{padding-top:18px;gap:10px}
+#finish .mastery-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px}
+#finish .mastery-heading #masteryTotal{font-size:13px;line-height:1.5;color:var(--achievement);font-variant-numeric:tabular-nums}
+#finish .style-summary h3{font-size:23px;line-height:1.2;letter-spacing:-.035em}
+#finish #styleCoach{color:var(--ink);font-weight:650;font-size:14px;line-height:1.5}
+#finish #styleDetail,#finish #styleEvidence{font-size:14px;line-height:1.65}
+#finish #styleConfidence{font-size:12px;line-height:1.5}
+#finish .result-actions{gap:10px;margin:0}
+#finish .result-actions button{min-height:48px}
+#finish #shareStatus:empty{display:none}
+#finish .result-detail{padding-top:0}
+#finish .result-detail>summary{min-height:44px}
+#finish .result-detail .results>div{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+#finish .result-detail .results details p{line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:360px){#finish .results-head{gap:18px}#finish .mastery-heading{display:grid}}
+
+/* Three primary actions. Keep delivery and shooting menu footprints unchanged. */
+.playing .action-deck #actions{grid-template-columns:repeat(3,minmax(0,1fr));grid-row:1/3;align-content:center;align-self:stretch}
+.playing .action-deck #actions>button{min-height:48px;height:48px}
+.playing.training .action-deck #actions{grid-template-columns:repeat(2,minmax(0,1fr))}

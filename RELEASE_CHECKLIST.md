@@ -5,14 +5,14 @@ Every checkbox below requires recorded evidence. v0.29.x patch releases may be a
 ## Before milestone merge
 - [ ] Review GAME_DESIGN_GUIDELINES.md against current candidate; document exceptions, evidence and owner decisions. Verify actual match contexts, diverse routes, adaptive decision windows and separate assessment/mastery.
 - [ ] Full engine suite passes in native Node (tests/*.cjs).
-- [ ] Browser smoke and regression tests pass on actual Chromium, including all six scenarios, shot menu, retry and daily save.
+- [ ] Browser smoke and regression tests pass on actual Chromium, including all six scenarios, shot menu, free-play retry and daily save, failed daily attacks, abandoned attacks, and no daily retry/reset.
 - [ ] Verify UI at 320×568, 390×844 and landscape; no clipped controls, no accidental taps through menus.
 - [ ] Each of the six scenarios has at least two distinct objective-completing tactical routes on each flank (24 documented routes minimum); objective scorer recognizes both. No unavoidable opening turnovers.
 - [ ] All attacking players reposition naturally during delivery and after reception, with coherent directional changes, first touches and coordinated supporting runs; verify across all scenarios and both flanks.
 - [ ] Home screen, match briefing, pitch controls, label readability, position/attribute inspection and review have a consistent, intuitive flow. Movement and role indicators remain legible on small screens.
 - [ ] Demonstrate that role attributes produce tactically meaningful, balanced effects on running, delivery, finishing and interceptions without invalidating viable routes.
 - [ ] Verify transparent, fair grading and decision breakdowns; coach comparisons reflect observed choices and disclose insufficient or tentative evidence.
-- [ ] Countdown freezes play and does not consume possession time; pass/shot selection pauses; retry replaces attempt.
+- [ ] Countdown freezes play and does not consume possession time; pass/shot selection pauses; free-play retry replaces practice attempt; daily failures advance and reload cannot retry.
 - [ ] Driven, finesse and lob have distinct trajectories; chip can exploit advanced keeper; keeper does not leave goal recklessly; no shot type dominates across every situation.
 - [ ] Review shot balance and grading with actual playtest data, not synthetic success counts alone.
 - [ ] Test physical iOS and Android. Record device/browser and issues.

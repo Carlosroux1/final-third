@@ -1,5 +1,5 @@
 # Final Third — living game design standard
-Revision 3 · 2026-12-13 · Applies to all subsequent gameplay, content, UX and scoring work.
+Revision 4 · 2026-12-13 · Applies to all subsequent gameplay, content, UX and scoring work.
 Owner: Carlos. This is a decision framework, not a claim that the current game meets every criterion.
 
 ## 1. Product identity
@@ -72,3 +72,16 @@ Release: never promote to v0.30 until RELEASE_CHECKLIST.md gates pass and Carlos
 
 ### Briefing accuracy standard
 Each playable attack needs a short objective matching the actual grading condition, a concrete opposition cue appropriate to its defensive model, and an optional match note with date, competition, result, relevant football action and why it worked. Source historical claims from a credible match report or tactical analysis. Distinguish an inspired scenario from an exact recreation; do not imply a verified real-match trigger or formation if the engine uses an adaptation. Reflect the actual carrier and flank in variant-specific notes. Keep tactical terms specific, but explain unfamiliar concepts briefly. No prescribed pass sequence. In particular, the counter-attack requires a line-breaking reception near goal; false nine requires a forward release by No. 9 or exploitation of his displaced marker; Arsenal requires wide-to-inside delivery; City needs a square/backward central cutback; PSG requires a winger/full-back link followed by an inside delivery; Bayern requires a wide combination followed by a switch or inward pass. A goal remains mandatory in every mission.
+
+
+## 9. Final Third visual identity — owner approved direction
+Premium football intelligence software, not an arcade game or generic sports dashboard. The pitch is the centrepiece; avoid decorative clutter, excessive cards, badges, gradients, artificial terminal jargon and unnecessary animations.
+- Palette: obsidian #080E12, graphite #142027, pitch green #163D35, electric mint #48E5C2, champagne #D5B77A, platinum #E9EEEC. Mint denotes interaction and movement; champagne is for results and achievement; coral denotes opposition or genuine danger. Text must remain readable; colour is not the sole indicator of state.
+- Mark: geometric FT glyph in platinum with a mint terminal square. Use consistent wordmark and favicon. Strong restrained headings, natural football copy, tabular data; system typography avoids font loading overhead.
+- Thin precision lines, restrained radii, consistent iconography, distinct primary action. Use subtle motion only where it communicates a state change; respect reduced-motion settings. No generic dashboard or imitation of another game's interface.
+- Preserve existing match geometry, marker hit areas, control placement and all gameplay, grading, persistence and accessibility semantics. No new UI complexity to achieve the aesthetic.
+- Sequence: (1) brand and global tokens; (2) home; (3) briefing; (4) pitch and controls; (5) match review/replay; (6) IQ and style report; (7) responsive and motion polish. Apply and verify each stage in the visual candidate branch before requesting release approval.
+- Stage 1 is palette, shared styling, brand mark and asset cache refresh only; full visual inspection and device verification remain outstanding. Subsequent screen-specific work will remove legacy surfaces and reconcile pitch colours. No milestone status changes from design changes alone.
+
+## 10. One-attempt daily challenge (owner decision)
+Daily attacks are final, successful or not. Record all six results, not just goals or completed objectives. No retry, restart, or daily reset controls. Starting reserves an attempt; abandoning/reloading an active attack consumes it as zero, so players cannot reroll failures. Free play and training retain retry controls. Football IQ and mastery remain distinct. Daily storage is local to the browser; this is not a server-enforced competition. Use a new daily namespace rather than mixing old retry-based results with single-attempt results.

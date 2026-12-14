@@ -5,8 +5,8 @@ const event=(choice,others=[ground,forward,wide])=>({origin,to:choice.id,type:ch
 const row=choice=>({style:S.collect([event(choice),event(choice),event(choice)])});
 assert.equal(S.report([]).status,'insufficient');
 assert.equal(S.report([row(ground)]).key,'combination');
-assert.equal(S.independentReport([row(ground)]).status,'insufficient');
-assert.equal(S.independentReport([row(ground)]).coach,undefined);
+assert.equal(S.independentReport([row(ground)]).status,'tentative');
+assert.equal(S.independentReport([row(ground)]).coach,'Pep Guardiola');
 for(const [option,key] of [[ground,'combination'],[forward,'vertical'],[wide,'wide']]){
  const rows=[row(option),row(option),row(option)];
  assert.equal(S.report(rows).key,key);
@@ -25,3 +25,10 @@ assert.equal(S.collect([event({id:'goal',type:'shot'})]).decisions,0);
 assert.equal(S.collect([event({id:99,type:'ground'})]).decisions,0);
 assert.equal(S.report([{style:{decisions:500,offered:{},chosen:{}}}]).decisions,0);
 console.log('All three style profiles, mixed/insufficient samples, mirror symmetry and persistence passed.');
+
+const short=S.independentReport([{style:S.collectIndependent([event(forward)])}]);
+assert.equal(short.status,'tentative');assert.equal(short.coach,'Jürgen Klopp');
+const observed=S.independentReport([],[{style:S.collect([event(wide,[wide])])}]);
+assert.equal(observed.status,'observed');assert.equal(observed.name,'Wide combinations');assert.equal(observed.coach,undefined);
+assert.equal(S.independentReport([]).name,'No passing pattern recorded');
+assert.equal(S.independentReport([{style:S.collectIndependent([event(forward),event(ground)])}]).status,'mixed');

@@ -77,3 +77,13 @@ for(let k=0;k<6;k++)for(const mirror of [false,true])for(const variant of [false
  assert.ok(s.a.every(p=>s.d.every(d=>Math.hypot(p.x-d.x,p.y-d.y)>2*E.pitch.markerRadius)),JSON.stringify({k,mirror,variant}));
  assert.ok(s.d.every(d=>Math.hypot(h.x-d.x,h.y-d.y)>4*E.pitch.scale),JSON.stringify({k,mirror,variant}));
 }
+
+// Faster live playback: same real-world waiting times as benchmark routes.
+let paced=0;
+for(const [variant,table] of [[false,routes],[true,alternateRoutes]])for(let k=0;k<6;k++)for(const mirror of [false,true])for(const route of table[k]){
+ let s=E.init(k,mirror,variant);
+ for(const [wait,id,type] of route){E.tick(s,wait*E.livePace);assert.equal(s.terminal,null);const r=E.kick(s,id,type);s=r.state;assert.equal(r.outcome,id==='goal'?'Goal!':'Pass completed');}
+ assert.ok(G.objective(s).done);paced++;
+}
+assert.equal(paced,48);
+console.log('48 timed routes pass at the candidate live pace');

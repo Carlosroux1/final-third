@@ -11,7 +11,7 @@ assert.ok(G.assessment({gradeEvents:[pass]}).score>G.assessment({gradeEvents:[{.
 assert.ok(G.assessment(scored).score<=100);
 assert.equal(G.assessment({gradeEvents:[]}).score,0);
 assert.match(G.decisionFeedback({gradeEvents:[{...pass,to:3,outcome:'Intercepted'}]}),/No\. 9/);
-assert.equal(S.independentReport([{style:S.collectIndependent([pass])}]).name,'Not enough independent choices');
+assert.equal(S.independentReport([{style:S.collectIndependent([pass])}]).status,'tentative');
 assert.equal(S.collectIndependent([{...pass,alternatives:alternatives.slice(0,1)}]).decisions,0);
 console.log('Independent assessment, goal invariance, alternatives and coaching evidence passed');
 
@@ -44,7 +44,8 @@ assert.equal(S.independentReport(balanced).coach,undefined);
 const triple=styleRows({combination:3,vertical:3,wide:3},{combination:1,vertical:1,wide:1});
 assert.deepEqual(S.independentReport(triple).expected,{combination:3,vertical:3,wide:3});
 assert.equal(S.independentReport(triple).status,'mixed');
-assert.equal(S.independentReport(combinations.slice(0,2)).coach,undefined);
+assert.equal(S.independentReport(combinations.slice(0,2)).status,'tentative');
+assert.equal(S.independentReport(combinations.slice(0,2)).coach,'Pep Guardiola');
 assert.equal(S.independentReport([{style:{offered:{combination:9,vertical:0,wide:0},chosen:{combination:9,vertical:0,wide:0},decisions:9}}]).coach,undefined);
 const contextual=S.collectIndependent([{...pass,goalSide:4,pattern:'counter'},{...pass,goalSide:9,pattern:'counter'},{...pass,goalSide:4,pattern:'overload'}]);
 assert.equal(contextual.transitionOffered,2);
@@ -75,3 +76,9 @@ assert.ok(!S.signatureMatches({origin:{x:400,y:185},goalSide:4,danger:.1,from:8}
 const tie=direct.map(r=>({style:{...r.style,signature:{flick:{offered:2,chosen:2},simeone:{offered:2,chosen:2}}}}));
 assert.equal(S.independentReport(tie).coach,'Jürgen Klopp');
 console.log('Five new manager parallels, minimum repeated evidence, tactical signatures and ambiguous comparisons passed.');
+
+const measuredPass={...pass,outcome:'Pass completed',q:.26,after:.56,gain:.30,room:4,progress:12};
+assert.match(G.passEffect(measuredPass),/advanced 12 m/);
+assert.match(G.passEffect(measuredPass),/26 to 56/);
+assert.match(G.passEffect({...measuredPass,q:.32,after:.26}),/fell from 32 to 26/);
+assert.match(G.assessmentExplanation({parts:{reading:10,selection:30,risk:18,creation:9}}),/10\/35/);
