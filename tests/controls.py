@@ -29,7 +29,7 @@ with sync_playwright() as pw:
             assert section.locator("summary").bounding_box()["height"]>=44
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             section.locator("summary").click()
-        assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Skill","Driven","Finesse","Chip"]
+        assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Driven","Finesse","Chip"]
         assert sum(map(int,page.locator(".score-reference dd").all_text_contents()))==100
         page.click("#practice")
         assert page.is_visible(".preplay-controls")
@@ -46,7 +46,8 @@ with sync_playwright() as pw:
             assert r["y"]>=-1 and r["y"]+r["height"]<=h+1,(sel,r)
             return r
         bounds("#pitch")
-        for sel in ["#dribble","#skill","#passAction","#shot"]:
+        assert page.locator("#actions > button").count()==3
+        for sel in ["#dribble","#passAction","#shot"]:
             assert bounds(sel)["height"]>=44
         deck=bounds(".action-deck")
         page.wait_for_timeout(350)
