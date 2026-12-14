@@ -509,3 +509,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{o
 #finish .result-detail .results>div{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
 #finish .result-detail .results details p{line-height:1.65;overflow-wrap:anywhere}
 @media(max-width:360px){#finish .results-head{gap:18px}#finish .mastery-heading{display:grid}}
+
+/* Three primary actions. Keep delivery and shooting menu footprints unchanged. */
+.playing .action-deck #actions{grid-template-columns:repeat(3,minmax(0,1fr));grid-row:1/3;align-content:center;align-self:stretch}
+.playing .action-deck #actions>button{min-height:48px;height:48px}
+.playing.training .action-deck #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
