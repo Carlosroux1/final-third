@@ -14,16 +14,17 @@ with sync_playwright() as pw:
         page.goto((Path(__file__).resolve().parents[1]/"index.html").as_uri())
         # Inject a passed mission result for session persistence tests only.
         # Real tactical route viability is covered separately, not by this fixture.
-        def passed_fixture():
-            page.evaluate("""() => {
+        def passed_fixture(mixed=False):
+            page.evaluate("""mixed => {
               const E=FTPossession,G=FTGrading, kick=E.kick, obj=G.objective, breakdown=E.breakdown;
-              E.kick=(s,id,...rest)=>{const r=kick(s,id,...rest);if(id==='goal')r.state.terminal='Goal!';return r};
+              let attempt=0;
+              E.kick=(s,id,...rest)=>{const r=kick(s,id,...rest);if(id==='goal')r.state.terminal=mixed&&++attempt===2?'Saved':'Goal!';return r};
               G.objective=s=>s.terminal==='Goal!'?{done:true,patternDone:true,goal:true,setup:true,points:40,label:'Mission achieved'}:obj(s);
               E.breakdown=s=>{const b=breakdown(s);if(s.terminal==='Goal!'){b.total+=40-b.execution;b.execution=40}return b};
-            }""")
+            }""",mixed)
         assert page.text_content("#dailyLabel")=="Daily challenge"
         assert page.text_content("#dailySubtitle")=="Six attacks · One attempt each"
-        passed_fixture()
+        passed_fixture(mixed=True)
         page.click("#daily")
         hit = page.tap if width<600 else page.click
         for mode in ["daily","practice"]:
@@ -65,7 +66,9 @@ with sync_playwright() as pw:
                 baseline=[row["assessment"] for row in rows]
                 assert len(baseline)==6 and all(r["status"]=="complete" for r in baseline)
                 assert page.text_content("#total")==str((sum(r["score"] for r in baseline)+3)//6)+"/100"
-                assert "6/6 missions passed" in page.text_content("#masteryTotal")
+                assert "5/6 missions passed" in page.text_content("#masteryTotal")
+                assert rows[1]["outcome"]=="Saved" and not rows[1]["passed"]
+                assert rows[1]["assessment"]["status"]=="complete"
                 final_iq=page.text_content("#total")
                 page.reload()
                 assert page.text_content("#dailyLabel")=="Daily results"
@@ -84,7 +87,7 @@ with sync_playwright() as pw:
                 page.reload()
                 assert page.text_content("#dailyLabel")=="Daily results"
                 hit("#daily")
-                assert "5/6 missions passed" in page.text_content("#masteryTotal")
+                assert "4/6 missions passed" in page.text_content("#masteryTotal")
                 locked=page.evaluate("key=>JSON.parse(localStorage.getItem(key))",key)
                 assert locked[-1]["outcome"]=="Abandoned" and locked[-1]["assessment"]["score"]==0
                 assert page.text_content("#again")=="Free play"
