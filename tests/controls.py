@@ -31,7 +31,7 @@ with sync_playwright() as pw:
             section.locator("summary").click()
         assert page.locator(".guide-reference dt").all_text_contents()==["Soft pass","Strong pass","Through ball","Lob through","Loft","Cross","Dribble","Skill","Driven","Finesse","Chip"]
         assert sum(map(int,page.locator(".score-reference dd").all_text_contents()))==100
-        page.click("#daily")
+        page.click("#practice")
         assert page.is_visible(".preplay-controls")
         assert "Tap a teammate" in page.text_content(".preplay-controls")
         page.tap("#start")
