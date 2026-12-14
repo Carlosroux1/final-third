@@ -26,7 +26,7 @@
     </svg>
   </div>
   <div class="welcome-modes">
-    <button id="daily" class="primary"><span class="mode-main"><span id="dailyLabel">Daily challenge</span><small id="dailySubtitle">Six attacks · First attempts count</small></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+    <button id="daily" class="primary"><span class="mode-main"><span id="dailyLabel">Daily challenge</span><small id="dailySubtitle">Six attacks · One attempt each</small></span><span class="mode-arrow" aria-hidden="true">→</span></button>
     <button id="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 9h3v6H3m18-6h-3v6h3"/><circle cx="12" cy="12" r="2.5"/></svg><span>Free play<small>Play all six attacks</small></span><span class="secondary-arrow" aria-hidden="true">›</span></button>
     <button id="training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg><span>Training<small>Learn the controls</small></span><span class="secondary-arrow" aria-hidden="true">›</span></button>
   </div>
@@ -44,7 +44,7 @@
 <div><dt>Skill</dt><dd>Feint past a defender.</dd></div>
 </dl><h3>Shooting</h3><dl class="guide-reference"><div><dt>Driven</dt><dd>Low and powerful.</dd></div><div><dt>Finesse</dt><dd>Curl towards a corner.</dd></div><div><dt>Chip</dt><dd>Over an advancing keeper.</dd></div></dl>
 <p>Tap another player to change your pass. Tap empty space or Cancel to resume.</p>
-<h3>Football IQ <span class="guide-total">/100</span></h3><p>Your first attempt counts towards IQ. You can retry each attack until you score using its tactic.</p>
+<h3>Football IQ <span class="guide-total">/100</span></h3><p>Daily: one attempt per attack, even if you fail or leave. Free play lets you retry. Football IQ uses your first decisions.</p>
 <dl class="score-reference"><div><dt>Reading</dt><dd>35</dd></div><div><dt>Decisions</dt><dd>35</dd></div><div><dt>Risk</dt><dd>20</dd></div><div><dt>Chance creation</dt><dd>10</dd></div></dl><p class="guide-note">IQ and mastery are separate game scores.</p>
 </div></details></div>
 </section>
@@ -71,4 +71,4 @@
   </div>
 </section>
 
-<dialog id="playerPanel" aria-labelledby="playersTitle"><div class="line"><h2 id="playersTitle">Player profiles</h2><button id="closePlayers">Close</button></div><p class="small">Game ratings by position, not real-player ratings.</p><label class="shortcut-setting"><input type="checkbox" id="allPositions"> Show all positions on pitch</label><div id="playerList"></div><p class="small">Player attributes and tactical indicators concept: Desiree.</p></dialog></main><script src="club-tactics.js?v=29.29-identity.3a"></script><script src="pitch.js?v=15"></script><script src="grading.js?v=29.29-coaching.1"></script><script src="shot-physics.js?v=29.29"></script><script src="player-profiles.js?v=29.1"></script><script src="possession.js?v=29.29"></script><script src="style-profile.js?v=29.29-identity.6a"></script><script src="player-labels.js?v=29.9"></script><script src="game.js?v=29.29-coaching.1"></script></body></html>
+<dialog id="playerPanel" aria-labelledby="playersTitle"><div class="line"><h2 id="playersTitle">Player profiles</h2><button id="closePlayers">Close</button></div><p class="small">Game ratings by position, not real-player ratings.</p><label class="shortcut-setting"><input type="checkbox" id="allPositions"> Show all positions on pitch</label><div id="playerList"></div><p class="small">Player attributes and tactical indicators concept: Desiree.</p></dialog></main><script src="club-tactics.js?v=29.29-identity.3a"></script><script src="pitch.js?v=15"></script><script src="grading.js?v=29.29-coaching.1"></script><script src="shot-physics.js?v=29.29"></script><script src="player-profiles.js?v=29.1"></script><script src="possession.js?v=29.29"></script><script src="style-profile.js?v=29.29-identity.6a"></script><script src="player-labels.js?v=29.9"></script><script src="game.js?v=29.29-single-attempt.1"></script></body></html>
