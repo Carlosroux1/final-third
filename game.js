@@ -3,8 +3,7 @@
     $ = id => document.getElementById(id),
     NS = 'http://www.w3.org/2000/svg';
   const utc = new Date().toISOString().slice(0, 10),
-    key = 'ft-context-daily-' + utc,
-    assessmentKey = 'ft-context-first-attempt-' + utc;
+    key = 'ft-single-attempt-daily-' + utc;
   let mode = 'daily',
     order = [],
     i = 0,
@@ -58,12 +57,12 @@
       const saved=JSON.parse(localStorage.getItem(key)||'null');
       const valid=Array.isArray(saved)&&saved.length>0&&saved.length<=expectedOrder.length&&saved.every((row,j)=>
         row?.n===E.init(expectedOrder[j].k,expectedOrder[j].mirror,expectedOrder[j].variation).name&&Number.isFinite(row.points)&&row.points>=0&&row.points<=100&&
-        row.outcome==='Goal!'&&row.grade?.execution===40&&Number.isFinite(row.passes)&&row.grade&&Object.keys(FTGrading.METRICS).every(k=>Number.isFinite(row.grade[k])));
+        typeof row.outcome==='string'&&typeof row.passed==='boolean'&&Number.isFinite(row.passes)&&row.grade&&Object.entries(FTGrading.METRICS).every(([k,max])=>Number.isFinite(row.grade[k])&&row.grade[k]>=0&&row.grade[k]<=max)&&row.assessment?.status==='complete'&&Number.isFinite(row.assessment.score)&&Object.entries(FTGrading.IQ_METRICS).every(([k,max])=>Number.isFinite(row.assessment.parts?.[k])&&row.assessment.parts[k]>=0&&row.assessment.parts[k]<=max));
       return valid?saved:[];
     }catch{return []}
   }
   function readFirstAttempts(){
-    try{const saved=JSON.parse(localStorage.getItem(assessmentKey)||'[]');return Array.isArray(saved)?saved.slice(0,6):[];}catch{return []}
+    return readDailyScores(buildOrder('daily')).map(row=>row.assessment);
   }
   function assessedAttempts(rows){
     return rows.filter(a=>a?.status==='complete'&&Number.isFinite(a.score)&&a.parts&&Object.entries(FTGrading.IQ_METRICS).every(([k,max])=>Number.isFinite(a.parts[k])&&a.parts[k]>=0&&a.parts[k]<=max));
@@ -75,6 +74,7 @@
     i = 0;
     scores = [];firstAttempts=[];firstInProgress=false;
     if(m==='daily')firstAttempts=readFirstAttempts();
+    $('restartPlay').classList.toggle('hide',m==='daily');
     order=buildOrder(m);
     $('welcome').classList.add('hide');
     $('sessionNav').classList.remove('hide');
@@ -84,8 +84,7 @@
     $('game').classList.remove('hide');
     $('finish').classList.add('hide');
     $('shareStatus').textContent = '';
-    if(m==='daily'&&fresh)try{localStorage.removeItem(key)}catch{}
-    if(m==='daily'&&!fresh){
+    if(m==='daily'){
       scores=readDailyScores(order);
       if(scores.length===order.length){finish();return}
       i=scores.length;
@@ -244,7 +243,7 @@
     controls();
   }
 
-  function saveAssessment(){if(mode==='daily')try{localStorage.setItem(assessmentKey,JSON.stringify(firstAttempts))}catch{}}
+  function saveDaily(){try{localStorage.setItem(key,JSON.stringify(scores));return true}catch{return false}}
   function load() {
     firstInProgress=false;
     cancelAnimationFrame(raf);
@@ -569,8 +568,17 @@
 
   function start() {
     if (phase !== 'ready') return;
+    if(mode==='daily'){
+      const saved=readDailyScores(order);
+      if(saved.length!==i){init('daily');return;}
+      // Reserve the attempt before play. Closing/reloading consumes it as an abandoned attack.
+      const grade=Object.fromEntries(Object.keys(FTGrading.METRICS).map(k=>[k,0]));grade.total=0;
+      const assessment={status:'complete',...FTGrading.assessment({gradeEvents:[]}),style:FTStyle.collectIndependent([])};
+      scores[i]={n:s.name,mission:s.goalTitle,points:0,outcome:'Abandoned',passed:false,passes:0,grade,assessment,actions:[]};
+      if(!saveDaily()){scores.length=i;$('openingInstruction').textContent='Enable local storage to start the daily challenge.';return;}
+    }
     phase = 'live';
-    if(mode!=='training'&&!firstAttempts[i]){firstInProgress=true;firstAttempts[i]={status:'interrupted',score:null};saveAssessment()}
+    if(mode!=='training'&&!firstAttempts[i]){firstInProgress=true;firstAttempts[i]={status:'interrupted',score:null};}
     record(s);
     $('game').classList.remove('briefing','reviewing');
     $('game').classList.add('playing');
@@ -690,22 +698,24 @@
     const objective=FTGrading.objective(s);
     const passed=mode==='training'?win:objective.done;
     const iq=FTGrading.assessment(s);
-    if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;saveAssessment()}
+    if(firstInProgress){firstAttempts[i]={status:'complete',...iq,style:FTStyle.collectIndependent(s.gradeEvents)};firstInProgress=false;}
     const baseline=firstAttempts[i];
     $('attemptIQ').textContent=mode==='training'?'Training is unscored':baseline?.status==='complete'?'Football IQ: '+baseline.score+'/100 (first try)': 'First try was interrupted';
     const coaching=FTGrading.coachingSummary(s);
     $('learningFeedback').textContent=coaching.decision;
     $('learningFeedback').classList.toggle('hide',!coaching.decision);
-    if(passed) scores[i]={
+    if(passed||mode==='daily') scores[i]={
       n: s.name,
       points,
       outcome: s.terminal,
+      passed,
+      assessment:baseline,
       passes: s.passes,
       grade:parts,
       stats,
       style:FTStyle.collect(s.gradeEvents),mission:s.goalTitle,objective:FTGrading.objective(s).label,actions:s.gradeEvents.map(a=>({from:a.from,to:a.to,type:a.type,outcome:a.outcome,quality:a.q,after:a.after,description:FTGrading.actionDescription(a)}))
     };
-    if(mode==='daily'&&passed)try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
+    if(mode==='daily')saveDaily();
     $('feedback').classList.remove('hide');
     // One factual result, one tactical status; keep advice separate.
     const result=s.terminal==='Goal!'?'Goal scored':s.terminal;
@@ -727,14 +737,15 @@
     $('timing').textContent = Object.entries(FTGrading.METRICS).map(([k,max])=>(k==='execution'?'Mission':k[0].toUpperCase()+k.slice(1))+' '+parts[k]+'/'+max).join(' · ');
     $('playBreakdown').textContent=s.gradeEvents.length?s.gradeEvents.map(a=>FTGrading.actionDescription(a)+(a.to!=='goal'?' · chance '+Math.round(a.q*100)+' → '+Math.round(a.after*100):'')).join('\n'):'No pass or shot recorded. Tap a teammate or Shoot during the read period.';
     $('status').textContent = s.terminal==='Tackled' ? 'No. '+s.carrier+' tackled' : s.terminal==='Intercepted'?'Pass intercepted':s.terminal;
-    $('hint').textContent = passed?'Play again or continue':'Try again';
+    $('hint').textContent = mode==='daily'?'':passed?'Play again or continue':'Try again';
     $('feedback').scrollIntoView({block:'start'});
-    $('quickRetry').classList.toggle('hide',mode==='training'||passed);
+    $('replay').classList.toggle('hide',mode==='daily');
+    $('quickRetry').classList.toggle('hide',mode==='daily'||mode==='training'||passed);
     $('replay').textContent=mode==='training'||passed?'Play again':'Review tactic';
     $('missionProgress').textContent=mode==='training'?'Unscored practice':scores.filter(Boolean).length+'/6 completed';
-    $('next').classList.toggle('hide',mode!=='training'&&!passed);
-    $('next').disabled = mode!=='training'&&!passed;
-    $('next').textContent = mode==='training'?'Daily challenge':!passed?'Try again':i === order.length - 1 ? 'Results' : 'Next';
+    $('next').classList.toggle('hide',mode==='practice'&&!passed);
+    $('next').disabled = mode==='practice'&&!passed;
+    $('next').textContent = mode==='training'?'Daily challenge':mode==='practice'&&!passed?'Try again':i === order.length - 1 ? 'Results' : 'Next';
     hud();
     draw(s)
   }
@@ -757,7 +768,7 @@
   }
 
   function replay(immediate=false) {
-    if(phase!=='done')return;
+    if(phase!=='done'||mode==='daily')return;
     // Same seed, same flank, same scenario. Replace the previous attempt.
     scores.length=i;
     if(mode==='daily')try{localStorage.setItem(key,JSON.stringify(scores))}catch{}
@@ -769,7 +780,7 @@
   function next() {
     if (phase !== 'done') return;
     if(mode==='training'){init('daily');return}
-    if(!FTGrading.objective(s).done)return;
+    if(mode!=='daily'&&!FTGrading.objective(s).done)return;
     if (i + 1 < order.length) {
       i++;
       load()
@@ -789,7 +800,7 @@
     $('game').classList.add('hide');
     $('finish').classList.remove('hide');
     $('total').textContent = iqTotal===null?'Not scored':iqTotal+'/100';
-    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':'First attempts only';
+    $('iqCoverage').textContent=measured.length<6?measured.length+'/6 first attempts assessed · incomplete score':mode==='daily'?'One attempt per attack':'First attempts only';
     $('resultsDetail').open=false;
     $('shareStatus').textContent='';
     function renderScoreBars(id,parts,metrics,labels,available){
@@ -801,7 +812,8 @@
     }
     renderScoreBars('iqBars',iq.parts,FTGrading.IQ_METRICS,iqLabels,iqTotal!==null);
     renderScoreBars('masteryBars',mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Chance creation',execution:'Tactical objective',timing:'Timing',finishing:'Finishing'},total!==null);
-    $('masteryTotal').textContent=(total===null?'Not scored':total+'/100')+' · '+scores.length+'/6 missions passed';
+    $('masteryTotal').textContent=(total===null?'Not scored':total+'/100')+' · '+scores.filter(x=>x.passed).length+'/6 missions passed';
+    $('again').textContent=mode==='daily'?'Free play':'Play again';
     $('rank').textContent = scores.filter(x => x.outcome === 'Goal!').length + ' goals · ' + scores.reduce((a,b)=>a+(b.stats?.keyPasses||0),0)+' key passes';
     $('iqGrade').textContent=iqTotal===null?'No completed first attempts.':formatParts(iq.parts,FTGrading.IQ_METRICS,iqLabels);
     $('sessionGrade').textContent='Mastery breakdown: '+formatParts(mastery.parts,FTGrading.METRICS,{reading:'Reading',decisions:'Decisions',creation:'Creation',execution:'Mission',timing:'Timing',finishing:'Finishing'});
@@ -822,7 +834,7 @@
       let row = document.createElement('div'),
         a = document.createElement('span'),
         b = document.createElement('strong');
-      a.textContent = (j + 1) + '. ' + (x.mission||x.n);
+      a.textContent = (j + 1) + '. ' + (x.mission||x.n)+' · '+(x.passed?'Objective complete':x.outcome==='Abandoned'?'Abandoned':x.outcome==='Goal!'?'Goal, tactic missed':x.outcome);
       b.textContent = x.points + '/100';
       row.append(a,b);
       if(x.actions?.length){
@@ -855,7 +867,7 @@
     $('sessionNav').classList.add('hide');$('welcome').classList.remove('hide');
     const saved=readDailyScores(buildOrder('daily'));
     $('dailyLabel').textContent=saved.length===6?'Daily results':saved.length?'Resume daily challenge':'Daily challenge';
-    let subtitle=saved.length?saved.length+' of 6 attacks completed':'Six attacks · First attempts count';
+    let subtitle=saved.length?saved.length+' of 6 attacks completed':'Six attacks · One attempt each';
     if(saved.length===6){
       const measured=assessedAttempts(readFirstAttempts());
       const iq=FTGrading.averageParts(measured.map(a=>a.parts),FTGrading.IQ_METRICS).total;
@@ -871,9 +883,9 @@
   $('training').onclick=()=>init('training');
   $('passAction').onclick=choosePass;
   $('allPositions').onchange=()=>draw(s);
-  $('again').onclick = () => init(mode,true);
+  $('again').onclick = () => init(mode==='daily'?'practice':mode,true);
   $('start').onclick = start;
-  $('restartPlay').onclick=()=>{if(phase==='live'||phase==='flight')load()};
+  $('restartPlay').onclick=()=>{if(mode!=='daily'&&(phase==='live'||phase==='flight'))load()};
   $('next').onclick = next;
   $('replay').onclick = ()=>replay(false);
   $('quickRetry').onclick = ()=>replay(true);
