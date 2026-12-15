@@ -193,10 +193,17 @@
     });
     const reading=mean(choices.map(a=>a.best>0?unit(a.value/a.best):0));
     const selection=mean(choices.map(a=>unit(a.value/.75)));
-    const risk=mean(choices.map(a=>a.shot?a.value:a.value>0?unit(.55+.45*unit(a.room/5)-.25*a.danger):0));
+    // A possession that ends without a delivery has an additional observed
+    // risk failure. Preserve earlier decision quality and do not double-count
+    // intercepted passes or saved shots, which already have a recorded action.
+    const last=events.at(-1);
+    const unresolvedLoss=['Tackled','Keeper claimed','Time expired'].includes(s.terminal)&&(!last||completed(last));
+    const risks=choices.map(a=>a.shot?a.value:a.value>0?unit(.55+.45*unit(a.room/5)-.25*a.danger):0);
+    if(unresolvedLoss)risks.push(0);
+    const risk=mean(risks);
     const creation=events.length?unit(Math.max(0,...events.filter(completed).map(e=>e.gain||0))/.30):0;
     const parts={reading:Math.round(35*reading),selection:Math.round(35*selection),risk:Math.round(20*risk),creation:Math.round(10*creation)};
-    return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length};
+    return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length,unresolvedLoss};
   }
   const deliveryName=t=>({ground:'soft pass',feet:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lobbed through ball',loft:'lofted pass',cross:'cross'}[t]||'pass');
   const finishName=t=>({driven:'driven shot',finesse:'finesse shot',chip:'chip'}[t]||'shot');
@@ -245,7 +252,7 @@
     const labels={reading:'recognising stronger available options',selection:'choosing higher-value passes or shots',risk:'managing pressure and receiving space',creation:'improving the scoring position'};
     const keys=Object.keys(IQ_METRICS),weak=keys.sort((x,y)=>a.parts[x]/IQ_METRICS[x]-a.parts[y]/IQ_METRICS[y])[0];
     if(a.parts[weak]===IQ_METRICS[weak])return 'First attempt: full marks in all four decision categories.';
-    return 'First-attempt priority: '+labels[weak]+' ('+a.parts[weak]+'/'+IQ_METRICS[weak]+'). Mastery also rewards completing the required tactic and scoring, including on retries.';
+    return 'First-attempt priority: '+labels[weak]+' ('+a.parts[weak]+'/'+IQ_METRICS[weak]+').'+(a.unresolvedLoss?' Losing possession or running out of time without a delivery reduced risk management.':'');
   }
   // Describe what happened, then suggest only a simulated, available alternative.
   function decisionFeedback(s){
