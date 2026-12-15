@@ -1,0 +1,27 @@
+# Optional Maestro desktop-web pilot; NOT a mobile-device test or release gate.
+# Requires Maestro CLI with web support. Run from repository root:
+#   maestro test tests/maestro/free-play-smoke.yaml
+# Targets the published game without creating or consuming daily attempts.
+# Maestro web beta uses managed Chromium and preset screen dimensions.
+# See https://docs.maestro.dev/get-started/supported-platform/web-browser
+# Start with this flow; verify selectors and repeatability before adding CI.
+# The game is time-sensitive after Play, so this first smoke test uses the
+# untimed briefing and navigation rather than relying on exact match timing.
+url: https://final-third-football-iq.vercel.app
+---
+- launchApp
+- assertVisible: "Free play.*"
+- tapOn: "Free play.*"
+- assertVisible: "Play 1 / 6"
+- assertVisible: "Objective"
+- assertVisible: "Situation"
+- assertVisible: "Play"
+- takeScreenshot: free-play-briefing
+- tapOn: "Home"
+- assertVisible: "Free play.*"
+- tapOn: "Training.*"
+- assertVisible: "Learn the controls"
+- assertVisible: "Play"
+- takeScreenshot: training-briefing
+- tapOn: "Home"
+- assertVisible: "Free play.*"
