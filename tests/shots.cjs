@@ -56,3 +56,18 @@ assert.equal(E.kick(advanced,'goal','driven',null,null,true).outcome,'Saved');
 assert.equal(E.kick(advanced,'goal','finesse',null,null,true).outcome,'Saved');
 assert.equal(E.kick(advanced,'goal','chip',null,null,true).outcome,'Goal!');
 console.log('Pressure-sensitive finishes and unique chip opportunity:',{open,pressed});
+
+// Selection score is based on release-time geometry, not conversion.
+const G=FTGrading;
+const close=setup(11,2.4);
+const rated=(s,type,aim=null)=>E.kick(s,'goal',type,null,aim).state.gradeEvents.at(-1);
+const closeDriven=rated(close,'driven'),closeChip=rated(close,'chip');
+assert.ok(closeDriven.shot>closeChip.shot);
+const advancedChip=rated(advanced,'chip'),advancedDriven=rated(advanced,'driven');
+assert.ok(advancedChip.shot>advancedDriven.shot);
+assert.ok(rated(close,'driven',P.cy).shot<closeDriven.shot);
+assert.deepEqual(G.assessment({gradeEvents:[{...closeDriven,outcome:'Saved'}]}),G.assessment({gradeEvents:[{...closeDriven,outcome:'Goal!'}]}));
+for(const state of [close,advanced,setup(32,6)])for(const type of S.types){
+ const event=rated(state,type);assert.ok(event.shot>=0&&event.shot<=1&&event.best>=event.shot);assert.equal(event.shotChoices.length,12);
+}
+console.log('Shot selection and aim suitability, advanced keeper, and outcome-invariant IQ passed');

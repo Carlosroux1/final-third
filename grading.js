@@ -25,7 +25,7 @@
     // Count outfield opponents bypassed along the attacking axis, not a literal line count.
     return defenders.filter(d=>d.id!==1&&d.x>origin.x+2&&d.x<arrival.x-2).length;
   }
-  function capture(s,id,type,api){
+  function capture(s,id,type,api,aim=null){
     const p=api.holder(s),P=api.pitch,scale=P.scale;
     const origin={x:p.x,y:p.y},q=round(api.quality(s));
     const defenders=s.d.map(d=>({id:d.id,x:d.x,y:d.y}));
@@ -46,14 +46,17 @@
         alternatives.push({id:option.id,type:option.type,value,arrival:{x:round(option.arrival.x),y:round(option.arrival.y)},chance:round(option.chance),room:round(option.room/scale)});
       }
     }
-    const shot=shotValue(q);
+    const shotChoices=api.shotSuitability&&s.objective!=='retain'?['driven','finesse','chip'].flatMap(t=>[null,P.cy,P.cy-P.goalWidth*.35,P.cy+P.goalWidth*.35].map(a=>api.shotSuitability(s,t,a))):[];
+    const chosenShot=id==='goal'&&api.shotSuitability?api.shotSuitability(s,type,aim):null;
+    const shot=chosenShot?.value??shotValue(q);
+    const bestShot=shotChoices.length?Math.max(chosenShot?.value??0,...shotChoices.map(a=>a.value)):s.objective==='retain'?0:shot;
     const plan=s.plans.find(r=>r.id===id)?.kind||null;
     return {from:p.id,to:id,type,clock:round(s.clock),elapsed:round(Math.max(0,(s.receivedAt??35)-s.clock)),
       origin,defenders,q,gap,danger,goalSide,plan,pattern:s.pattern,alternatives,
       intended:s.a.find(p=>p.id===id)?{x:s.a.find(p=>p.id===id).x,y:s.a.find(p=>p.id===id).y}:null,
       stepped:s.d.some(d=>[4,5].includes(d.id)&&d.homeX-d.x>13),
       nineDrawsMarker:s.marks?.some(m=>m.runner===9&&[4,5].includes(m.id)&&s.d.some(d=>d.id===m.id&&d.homeX-d.x>10))||false,
-      best:Math.max(shot,...alternatives.map(a=>a.value)),shot};
+      best:Math.max(bestShot,...alternatives.map(a=>a.value)),shot,chosenShot,shotChoices};
   }
   function resolve(snapshot,s,outcome,api){
     const {pitch:P}=api,scale=P.scale;
@@ -193,10 +196,17 @@
     });
     const reading=mean(choices.map(a=>a.best>0?unit(a.value/a.best):0));
     const selection=mean(choices.map(a=>unit(a.value/.75)));
-    const risk=mean(choices.map(a=>a.shot?a.value:a.value>0?unit(.55+.45*unit(a.room/5)-.25*a.danger):0));
+    // A possession that ends without a delivery has an additional observed
+    // risk failure. Preserve earlier decision quality and do not double-count
+    // intercepted passes or saved shots, which already have a recorded action.
+    const last=events.at(-1);
+    const unresolvedLoss=['Tackled','Keeper claimed','Time expired'].includes(s.terminal)&&(!last||completed(last));
+    const risks=choices.map(a=>a.shot?a.value:a.value>0?unit(.55+.45*unit(a.room/5)-.25*a.danger):0);
+    if(unresolvedLoss)risks.push(0);
+    const risk=mean(risks);
     const creation=events.length?unit(Math.max(0,...events.filter(completed).map(e=>e.gain||0))/.30):0;
     const parts={reading:Math.round(35*reading),selection:Math.round(35*selection),risk:Math.round(20*risk),creation:Math.round(10*creation)};
-    return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length};
+    return {score:Object.values(parts).reduce((a,b)=>a+b,0),parts,decisions:events.length,unresolvedLoss};
   }
   const deliveryName=t=>({ground:'soft pass',feet:'soft pass',strong:'strong pass',through:'through ball',lobThrough:'lobbed through ball',loft:'lofted pass',cross:'cross'}[t]||'pass');
   const finishName=t=>({driven:'driven shot',finesse:'finesse shot',chip:'chip'}[t]||'shot');
@@ -245,7 +255,7 @@
     const labels={reading:'recognising stronger available options',selection:'choosing higher-value passes or shots',risk:'managing pressure and receiving space',creation:'improving the scoring position'};
     const keys=Object.keys(IQ_METRICS),weak=keys.sort((x,y)=>a.parts[x]/IQ_METRICS[x]-a.parts[y]/IQ_METRICS[y])[0];
     if(a.parts[weak]===IQ_METRICS[weak])return 'First attempt: full marks in all four decision categories.';
-    return 'First-attempt priority: '+labels[weak]+' ('+a.parts[weak]+'/'+IQ_METRICS[weak]+'). Mastery also rewards completing the required tactic and scoring, including on retries.';
+    return 'First-attempt priority: '+labels[weak]+' ('+a.parts[weak]+'/'+IQ_METRICS[weak]+').'+(a.unresolvedLoss?' Losing possession or running out of time without a delivery reduced risk management.':'');
   }
   // Describe what happened, then suggest only a simulated, available alternative.
   function decisionFeedback(s){
@@ -262,7 +272,10 @@
     const {e,value,alt,miss}=shot||failed||ranked[0];
     const reason=actionDescription(e);
     if(shot){
-      if(e.outcome==='Goal!')return reason;
+      const bestShot=e.shotChoices?.slice().sort((a,b)=>b.value-a.value)[0];
+      const shotAdvice=e.chosenShot?.reason||'';
+      if(bestShot&&e.chosenShot&&bestShot.value-e.chosenShot.value>=.15)return reason+' '+shotAdvice+' '+(bestShot.type===e.type?'A different aim was rated higher.':'The model rated a '+finishName(bestShot.type)+' higher from this position.');
+      if(e.outcome==='Goal!')return reason+(shotAdvice?' '+shotAdvice:'');
       const other=e.finishAlternatives?.find(a=>a.outcome==='Goal!');
       if(other)return reason+' A '+finishName(other.type)+' scored from the same position in the simulation.';
       if(e.finishContext?.keeperRush)return reason+' The keeper was already rushing out.';
