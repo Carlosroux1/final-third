@@ -245,6 +245,28 @@
     return S.plan({origin:{x:h.x,y:h.y},goal:{x:P.right+P.ballRadius,y:P.cy},quality:clamp(quality(s)+(A.value(h,'finishing')-80)*.0015,0,1),pressure,keeper,aim,mirror:s.mirror,scale:P.scale,goalWidth:P.goalWidth,type});
   }
 
+  // Release-time shot suitability: geometry and type, not actual conversion.
+  // Deliberately a bounded heuristic, not an estimated goal probability.
+  function shotSuitability(s,type,aim=null){
+    const plan=shotPlan(s,aim,type),keeper=s.d.find(p=>p.id===1),h=holder(s);
+    const range=dist(h,{x:P.right,y:P.cy})/P.scale,depth=(P.right-keeper.x)/P.scale;
+    const margin=(P.goalWidth/2-Math.abs(plan.end.y-P.cy)-P.ballRadius)/P.scale;
+    const high=plan.endHeight>2.44-P.ballRadius/P.scale;
+    // Sample the planned trajectory at the keeper's current depth.
+    let at=S.position(plan,0);
+    for(let j=1;j<=40;j++){at=S.position(plan,plan.duration*j/40);if(at.x>=keeper.x)break}
+    const separation=Math.abs(at.y-keeper.y)/P.scale;
+    const clearance=at.height/P.scale;
+    const pressure=clamp(1-Math.min(...s.d.filter(d=>d.id!==1).map(d=>dist(d,h)))/25,0,1);
+    const chipWindow=type==='chip'&&depth>=4&&depth<=range-2&&clearance>2.35;
+    const aimFactor=.72+.28*clamp(separation/2.3,0,1);
+    const targetFactor=high?.22:margin<0?clamp(.55+margin*.45,.18,.55):.85+.15*clamp(margin/.5,0,1);
+    let typeFactor=type==='chip'?(chipWindow?1.12:.62+.18*clamp(depth/4,0,1)):type==='finesse'?1-.12*pressure:1;
+    const value=clamp(G.shotValue(quality(s))*aimFactor*targetFactor*typeFactor+(chipWindow?.10*targetFactor:0),0,1);
+    const reason=high||margin<0?'The planned trajectory risks missing the target.':chipWindow?'The keeper is advanced and the planned chip clears his current position.':type==='chip'?'A chip is less suitable with the keeper in this position.':separation<1?'The planned shot passes close to the keeper’s current position.':type==='finesse'&&pressure>.5?'Pressure reduces the time available to shape a finesse shot.':'The planned shot has room away from the keeper.';
+    return {type,aim,value:Math.round(value*1e6)/1e6,reason};
+  }
+
   function rankOptions(s) {
     const h = holder(s);
     return s.a.filter(p => p !== h && !offside(s, p)).map(p => {
@@ -767,7 +789,7 @@
     return {dest,goal,duration};
   }
 
-  const gradingAPI=()=>({holder,pitch:P,quality,pressureInfo,offside,canCross,passChoice});
+  const gradingAPI=()=>({holder,pitch:P,quality,pressureInfo,offside,canCross,passChoice,shotSuitability});
 
   function kick(state, id, type = 'ground', power = null, aim = null, preview = false) {
     let s = copy(state);
@@ -778,7 +800,7 @@
     if (!shot && (!target || id === h.id)) throw Error('Invalid receiver');
     if (shot) type = S.types.includes(type)?type:'driven';
     if (type === 'cross' && !canCross(s,id)) throw Error('Invalid crossing position');
-    const snapshot=preview?null:G.capture(state,id,type,gradingAPI());
+    const snapshot=preview?null:G.capture(state,id,type,gradingAPI(),aim);
     if (power == null) power = powerFor(s, id, type);
     const ideal = powerFor(s, id, type),
       error = power - ideal,
@@ -805,7 +827,7 @@
       }
     }
     const strike = shot ? shotPlan(s, aim, type) : null;
-    // Record shot context for coaching only; never change the score or trajectory.
+    // Record simulated alternative outcomes for coaching only, not scoring.
     if(snapshot&&shot){
       const keeper=state.d.find(p=>p.id===1);
       snapshot.finishContext={range:Math.hypot(P.right-origin.x,P.cy-origin.y)/P.scale,keeperDepth:(P.right-keeper.x)/P.scale,keeperRush:!!state.keeperRush,aim:aim==null?'automatic':'manual'};
@@ -1059,6 +1081,7 @@
   g.FTPossession = {
     quality,
     shotPlan,
+    shotSuitability,
     movementGuides,
     formations,
     init,
