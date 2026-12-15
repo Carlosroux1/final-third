@@ -82,3 +82,18 @@ assert.match(G.passEffect(measuredPass),/advanced 12 m/);
 assert.match(G.passEffect(measuredPass),/26 to 56/);
 assert.match(G.passEffect({...measuredPass,q:.32,after:.26}),/fell from 32 to 26/);
 assert.match(G.assessmentExplanation({parts:{reading:10,selection:30,risk:18,creation:9}}),/10\/35/);
+
+// Losing the ball after an otherwise good pass must not be invisible to IQ.
+const retained=G.assessment({gradeEvents:[pass]});
+for(const terminal of ['Tackled','Keeper claimed','Time expired']){
+ const lost=G.assessment({terminal,gradeEvents:[pass]});
+ assert.equal(lost.parts.reading,retained.parts.reading);
+ assert.equal(lost.parts.selection,retained.parts.selection);
+ assert.equal(lost.parts.creation,retained.parts.creation);
+ assert.ok(lost.parts.risk<retained.parts.risk);
+ assert.equal(lost.unresolvedLoss,true);
+ assert.match(G.assessmentExplanation(lost),/reduced risk management/);
+}
+assert.equal(G.assessment({terminal:'Tackled',gradeEvents:[]}).score,0);
+assert.equal(G.assessment({terminal:'Intercepted',gradeEvents:[{...pass,outcome:'Intercepted',to:3}]}).unresolvedLoss,false);
+console.log('Unresolved possession loss affects risk management without rewriting previous decisions or penalising shot conversion.');
