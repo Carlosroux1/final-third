@@ -46,6 +46,30 @@ def click(p, name, scope="body"):
     button(p, name, scope).click()
 
 
+def option(p, name):
+    # Confirm can repeat the label on the selected action.
+    return button(p, name, "#action").and_(p.locator("button:not(#commit)"))
+
+
+def choose(p, name):
+    option(p, name).click()
+
+
+def commit(p):
+    expect(p.locator("#commit")).to_be_enabled()
+    p.locator("#commit").click()
+
+
+def swap_striker(p, name, unavailable=None):
+    p.locator('.starter[data-slot="0"]').click()
+    expect(p.locator("#dialogBody .choices button")).to_have_count(3)
+    if unavailable:
+        expect(button(p, unavailable, ".choices")).to_be_disabled()
+    click(p, name, ".choices")
+    expect(p.locator("#dialog")).not_to_be_visible()
+    expect(p.locator('.starter[data-slot="0"]')).to_contain_text(name)
+
+
 def saved(p, key="fixture"):
     raw = p.evaluate("k => localStorage.getItem(k)", PREFIX + key)
     return json.loads(raw) if raw is not None else None
@@ -65,9 +89,11 @@ def layout(p, width, height):
 
 
 def shoot(p, style="Power", aim="Centre"):
-    p.locator('#lineup button[aria-label*="on the ball"]').click()
+    clock = p.locator("#clock").inner_text()
     for label in ("Shoot", style, aim):
-        click(p, label, "#action")
+        choose(p, label)
+    expect(p.locator("#clock")).to_have_text(clock)
+    commit(p)
     expect(button(p, "Replay", "#action")).to_be_visible()
 
 
@@ -76,24 +102,44 @@ def training(p):
     p.locator("#help").tap()
     expect(p.locator("#dialogName")).to_have_text("How to play")
     click(p, "Got it")
+    p.locator("#menu").tap()
+    expect(p.locator("#dialogName")).to_have_text("Settings")
+    expect(p.locator("#speed")).to_have_text("Animations · 1×")
     p.locator("#speed").tap()
-    expect(p.locator("#speed")).to_have_text("2×")
+    expect(p.locator("#speed")).to_have_text("Animations · 2×")
     p.reload()
-    expect(p.locator("#speed")).to_have_text("2×")
+    p.locator("#menu").tap()
+    expect(p.locator("#speed")).to_have_text("Animations · 2×")
+    click(p,"Done","#dialogBody")
     click(p, "Training")
     for w,h in [(320,568), (844,390), (1366,768), (390,844)]:
         layout(p,w,h)
+        for action in ("Pass","Make a run","Dribble","Shoot"):
+            expect(option(p,action)).to_be_visible()
     p.locator("#menu").tap()
     click(p,"Player profiles")
     expect(p.locator("#dialogBody .who")).to_have_count(4)
     p.locator("#dismiss").tap()
-    p.locator('#markers button[aria-label$="number 9"]').tap()
-    click(p,"Near post run")
+    p.locator('#markers button[aria-label*="Valença"]').tap()
+    expect(option(p,"Pass to")).to_be_visible()
+    option(p,"Run with").tap()
+    choose(p,"Near post")
+    expect(p.locator("#clock")).to_have_text("30s")
+    commit(p)
     expect(p.locator("#clock")).to_have_text("27s")
-    expect(p.locator("#context")).to_contain_text("Cutback")
-    p.locator("#lineup button").nth(2).tap()
-    click(p,"Pass here")
-    click(p,"Cutback")
+    expect(p.locator("#response")).to_contain_text("Valença")
+    expect(p.locator("#response")).to_contain_text("No. 4")
+    expect(p.locator("#markers .back-number")).to_have_text("4")
+    expect(p.locator("#markers button:visible")).to_have_count(4)
+    expect(p.locator("#context")).to_contain_text(re.compile("cutback",re.I))
+    choose(p,"Pass")
+    expect(p.locator("#context")).to_contain_text("Choose a receiver")
+    expect(p.locator('#lineup button[aria-label^="Select "]:enabled')).to_have_count(3)
+    button(p,"Select Rahal","#lineup").tap()
+    choose(p,"Cutback")
+    expect(p.locator("#commit")).to_contain_text("Cut back to Rahal")
+    expect(p.locator("#clock")).to_have_text("27s")
+    commit(p)
     expect(p.locator("#clock")).to_have_text("25s")
     shoot(p,"Finesse","Far post")
     expect(p.locator("#action h2")).to_have_text("Objective complete")
@@ -108,13 +154,15 @@ def training(p):
     click(p,"Retry")
     expect(p.locator("#clock")).to_have_text("30s")
     expect(p.locator("#score")).to_have_text("0 0")
-    click(p,"Match menu")
+    p.locator("#menu").tap()
+    expect(p.locator("#dialogName")).to_have_text("Match menu")
     click(p,"Back to home")
     click(p,"Free play")
     expect(p.locator("#front .fixture")).to_have_count(6)
     click(p,"Blind-side run")
     click(p,"Mirror play")
-    expect(p.locator("#lineup button").nth(1)).to_have_attribute("aria-label",re.compile("on the ball"))
+    # A mirrored opening moves the ball from the right wing to the left.
+    expect(p.locator("#markers button.has")).to_contain_text("7")
     shoot(p,"Chip","Near post")
     click(p,"Attacks")
     click(p,"Back")
@@ -124,15 +172,28 @@ def training(p):
 
 def cpu_match(p):
     layout(p,1366,768)
-    click(p,"Play match")
-    expect(p.locator(".squad button")).to_have_count(4)
-    expect(p.locator(".choices button")).to_have_count(3)
-    click(p,"Koffi",".choices")
+    click(p,"Play vs AI")
+    expect(p.locator(".starter[data-slot]")).to_have_count(4)
+    expect(p.locator(".clubtabs button")).to_have_count(3)
+    click(p,"Athletic",".clubtabs")
+    expect(p.locator('.starter[data-slot="0"]')).to_contain_text("Zorić")
+    click(p,"Rovers",".clubtabs")
+    click(p,"Switch AI opponent")
+    expect(button(p,"Switch AI opponent")).to_have_attribute("aria-label",re.compile("Athletic"))
+    swap_striker(p,"Koffi")
+    click(p,"Reset lineup")
+    expect(p.locator('.starter[data-slot="0"]')).to_contain_text("Valença")
+    swap_striker(p,"Koffi")
     click(p,"Expert")
     click(p,"Kick off")
     save = saved(p)
     assert save["difficulty"] == 2 and save["decks"][0][0] == 1
-    click(p,"Near post run")
+    assert save["clubs"] == [0,2]
+    choose(p,"Make a run")
+    expect(button(p,"Select Koffi","#lineup")).to_be_enabled()
+    choose(p,"Near post")
+    assert saved(p) == save, "Preview spent a turn"
+    commit(p)
     save = saved(p)
     assert len(save["frames"]) == 2
     p.reload()
@@ -149,12 +210,15 @@ def cpu_match(p):
             if not button(p,"Replay","#action").count():
                 shoot(p)
         else:
-            expect(p.locator("#context")).to_contain_text("Defend")
+            expect(p.locator("#match")).to_contain_text(re.compile("defen",re.I))
             expect(p.locator("#markers button")).to_have_count(0)
             for _ in range(30):
                 if button(p,"Replay","#action").count():
                     break
-                click(p,calls[defended % len(calls)],"#action")
+                before = saved(p)
+                choose(p,calls[defended % len(calls)])
+                assert saved(p) == before, "A defensive preview advanced the CPU"
+                commit(p)
                 defended += 1
         expect(button(p,"Replay","#action")).to_be_visible()
         if index != 5:
@@ -218,21 +282,24 @@ def daily(p):
 def local_match(p):
     layout(p,390,844)
     click(p,"Two players")
-    click(p,"Koffi",".choices")
-    click(p,"Pick City")
-    click(p,"Valença",".choices")
+    swap_striker(p,"Koffi")
+    click(p,"Next · Player 2")
+    expect(button(p,"Rovers",".clubtabs")).to_be_disabled()
+    swap_striker(p,"Valença",unavailable="Koffi")
     click(p,"Kick off")
     snap = saved(p)
     assert snap["mode"] == "local" and [d[0] for d in snap["decks"]] == [1,0]
     for index in range(6):
         club = "City" if index%2 else "Rovers"
-        expect(p.locator("#context")).to_contain_text("Rovers" if index%2 else "City")
-        expect(p.locator("#action")).to_contain_text("Defensive call")
-        click(p,"Track runner")
-        expect(p.locator("#action")).to_contain_text("Pass to "+club)
+        defender = "Rovers" if index%2 else "City"
+        expect(p.locator("#match")).to_contain_text(re.compile(defender+"|Player "+str(1 if index%2 else 2)))
+        expect(p.locator("#match")).to_contain_text(re.compile("defen",re.I))
+        choose(p,"Track runner")
+        commit(p)
+        expect(p.locator("#action")).to_contain_text(re.compile(club+"|Player "+str(2 if index%2 else 1)))
         expect(p.locator("#match")).not_to_contain_text("Track runner")
         expect(p.locator("#markers button")).to_have_count(0)
-        expect(p.locator("#lineup button:disabled")).to_have_count(4)
+        expect(p.locator("#lineup button:enabled")).to_have_count(0)
         click(p,"Ready")
         expect(p.locator("#match")).not_to_contain_text("Track runner")
         shoot(p,"Finesse","Far post")

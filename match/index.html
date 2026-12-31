@@ -7,10 +7,11 @@
     <meta name="theme-color" content="#08121a" />
     <meta
       name="description"
-      content="A turn-based football game. Draft four players, direct runs, create space and defend your goal."
+      content="A turn-based football game. Choose your club, direct runs, create space and defend your goal."
     />
     <title>Final Third · Matchday</title>
     <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/title.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="match.css" />
   </head>
   <body>
@@ -18,18 +19,17 @@
       <nav>
         <button id="brand" aria-label="Final Third home"><i></i>FINAL <em>THIRD</em></button>
         <div class="tools">
-          <button id="speed" aria-label="Animation speed">1×</button
-          ><button id="help" aria-label="How to play">?</button
-          ><button id="menu" aria-label="Match menu"><i></i></button>
+          <button id="help">How to play</button>
+          <button id="menu" aria-label="Settings and menu"><i></i></button>
         </div>
       </nav>
       <div id="notice" role="status" hidden></div>
       <section id="front"></section>
       <section id="match" hidden>
+        <div id="topline"><span id="phase"></span><span id="count"></span></div>
         <div id="board">
           <div class="scorebar"><span id="red"></span><b id="score"></b><span id="blue"></span></div>
-          <div id="count"></div>
-          <div id="clock"></div>
+          <div class="time"><span>Attack time</span><strong id="clock"></strong></div>
         </div>
         <div id="play">
           <div class="scene">
@@ -41,13 +41,16 @@
                 role="img"
                 aria-label="Football pitch, attacking the goal on the right"
               ></canvas>
+              <canvas id="path" width="1600" height="888" aria-hidden="true"></canvas>
               <div id="markers"></div>
               <div id="banner" hidden></div>
             </div>
-            <div id="lineup"></div>
+            <div id="teamline"></div>
+            <div id="response" aria-live="polite"></div>
           </div>
           <section id="controls">
             <div id="context"></div>
+            <div id="lineup" role="group"></div>
             <div id="action" aria-live="polite"></div>
           </section>
         </div>
@@ -65,6 +68,10 @@
     <script src="player.js"></script>
     <script src="render.js"></script>
     <script src="engine.js"></script>
+    <script src="cover.js"></script>
+    <script src="commentary.js"></script>
+    <script src="routes.js"></script>
+    <script src="design.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

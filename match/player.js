@@ -32,7 +32,7 @@ function footballer(ctx, x, y, scale, team, num, dir, pose, phase, portrait) {
     const R = Math.round,
       min = Math.min,
       max = Math.max;
-    const home = team === 'home',
+    const home = team === 'home' || team === 'violet',
       gk = team === 'keeper';
     const id = portrait ?? (+num || 1) + (home ? 0 : gk ? 5 : 3);
     const run = pose === 'run',
@@ -45,7 +45,10 @@ function footballer(ctx, x, y, scale, team, num, dir, pose, phase, portrait) {
     const celebrate = pose === 'cheer' ? frame : 0;
     const ink = '#101729',
       white = '#fffcf4';
-    const red = ['#9d143b', '#e31d3b', '#ff4650', '#ff8f7d'];
+    const red =
+      team === 'violet'
+        ? ['#57259b', '#8732ce', '#bb68ff', '#ecbaff']
+        : ['#9d143b', '#e31d3b', '#ff4650', '#ff8f7d'];
     const navy = ['#121a40', '#1e3162', '#314e84', '#6283ae'];
     const snow = ['#829cae', '#d2e3e8', white, white];
     const gold = ['#c26113', '#ffad11', '#ffdc35', '#fff38b'];

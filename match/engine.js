@@ -910,6 +910,8 @@ globalThis.MatchEngine = (() => {
     choices,
     runTarget,
     passTarget,
+    attackMovement,
+    shotTarget: (s, a) => shots(s, a.style, a.aim).target,
     rng,
   };
 })();

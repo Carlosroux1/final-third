@@ -81,7 +81,8 @@ function createRenderer(canvas) {
     oval(b.x, b.y, 10, 3.5, b.z > 48 ? '#06251954' : '#06251993');
     for (const p of sorted) {
       const attacking = p.i < 4;
-      const kit = p.i === 8 ? 'keeper' : attacking !== !!s.away ? 'home' : 'away';
+      const slot = attacking !== !!s.away ? 0 : 1;
+      const kit = p.i === 8 ? 'keeper' : ['home', 'away', 'violet'][s.clubs?.[slot] ?? slot];
       footballer(
         ctx,
         p.x,
