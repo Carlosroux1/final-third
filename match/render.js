@@ -12,7 +12,26 @@ function createRenderer(canvas) {
   const shot = (kind) => ['shot', 'chip', 'finesse'].includes(kind);
   const strike = (kind) => shot(kind) || ['pass', 'cross', 'lob'].includes(kind);
   const faces = (i) => (i < 4 ? 1 : -1);
-  let scene, active;
+  let scene,
+    active,
+    portrait = false;
+  function setPortrait(next) {
+    if (next === portrait) return;
+    portrait = next;
+    scene = null;
+    canvas.width = portrait ? 1200 : 1600;
+    canvas.height = portrait ? 1320 : 888;
+  }
+  function project(p) {
+    if (!portrait) return p;
+    const f = 710 - p.x;
+    return {
+      ...p,
+      x: 300 + (p.y - 274) * (1.54 + f * 0.00027),
+      y: 153 + f * 0.73,
+      scale: 0.8 + f * 0.00049,
+    };
+  }
 
   function background(light = 'night') {
     const w = canvas.width,
@@ -21,13 +40,14 @@ function createRenderer(canvas) {
       pitch.width = w;
       pitch.height = h;
       const back = pitch.getContext('2d');
-      back.scale(w / 800, h / 444);
-      stadium(back, light);
+      back.scale(2, 2);
+      if (portrait) uprightStadium(back, light);
+      else stadium(back, light);
       scene = light;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(pitch, 0, 0);
-    ctx.setTransform(w / 800, 0, 0, h / 444, 0, 0);
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
   }
 
   function oval(x, y, rx, ry, fill, stroke, lineWidth = 1) {
@@ -52,7 +72,7 @@ function createRenderer(canvas) {
   }
 
   function drawBall(b) {
-    const size = 0.9 + 0.1 * depth(b.y);
+    const size = portrait ? 1.08 : 0.9 + 0.1 * depth(b.y);
     ctx.save();
     ctx.translate(b.x, b.y - 8 - b.z);
     ctx.scale(size, size);
@@ -68,9 +88,27 @@ function createRenderer(canvas) {
 
   function paint(s, players, selected, b, time) {
     background(s.light);
+    if (portrait) {
+      players = players.map((p) => {
+        const q = project(p);
+        q.dir = q.x < 300 ? 1 : -1;
+        if (p.pose === 'dive') q.dir = q.x < 300 ? -1 : 1;
+        return q;
+      });
+      b = project(b);
+      // Keep the ball at the visible boot as the screen depth axis changes.
+      if (!s.done && time === 1) b.x += 13 * players[s.owner].dir;
+      else if (time < 1) {
+        const close = players.slice(0, 4).find((p) => Math.hypot(p.x - b.x, p.y - b.y) < 20);
+        if (close) {
+          const gap = Math.hypot(close.x - b.x, close.y - b.y);
+          b.x += 13 * close.dir * (1 - between(gap, 13, 20));
+        }
+      }
+    }
     const sorted = players.slice().sort((a, b) => a.y - b.y);
     for (const p of sorted) {
-      const d = depth(p.y);
+      const d = p.scale ?? depth(p.y);
       const wide = p.pose === 'dive' ? p.phase * 10 : 0;
       oval(p.x + 3, p.y, (23 + wide) * d, 6.3 * d, '#03253d4c');
       if (selected === p.i) {
@@ -87,7 +125,7 @@ function createRenderer(canvas) {
         ctx,
         p.x,
         p.y,
-        depth(p.y),
+        p.scale ?? depth(p.y),
         kit,
         p.n,
         p.dir,
@@ -289,5 +327,5 @@ function createRenderer(canvas) {
     });
   }
 
-  return { draw, animate, cancel };
+  return { draw, animate, cancel, project, setPortrait, isPortrait: () => portrait };
 }

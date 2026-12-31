@@ -85,6 +85,8 @@
     return c;
   }
   function change(name, playing = false) {
+    clearTimeout(autoTimer);
+    replaying = false;
     view = name;
     document.body.dataset.view = name;
     session++;
@@ -123,7 +125,7 @@
     teamline = $('teamline');
   const myRole = ['Striker', 'Left wing', 'Playmaker', 'Right wing'];
   const fullNames = ['Striker', 'Left winger', 'Playmaker', 'Right winger'];
-  const kits = ['red', 'blue', 'violet'];
+
   const localName = (i) => 'Player ' + (i + 1);
   const gameClub = (i) => game?.clubs?.[i] ?? i;
   function appendIcon(el, key, first = false) {
@@ -154,35 +156,78 @@
         dlg.close();
     }
   };
+  const quick = () => game?.mode === 'cpu' && game.quick === true;
+  let autoTimer,
+    replaying = false;
+  const tall = matchMedia('(orientation: portrait) and (max-width: 1024px)');
+  function setCamera() {
+    const up = quick() && tall.matches;
+    renderer.setPortrait(up);
+    match.classList.toggle('upright', up);
+    match.classList.toggle('simple', quick());
+    canvas.setAttribute(
+      'aria-label',
+      up
+        ? 'Football pitch, attacking the goal at the top'
+        : 'Football pitch, attacking the goal on the right',
+    );
+  }
+  tall.addEventListener('change', () => {
+    if (view === 'play' && quick() && !locked) show();
+  });
   function how() {
     modal('How to play');
-    for (const [symbol, t, x] of [
-      [
-        'cpu',
-        'A short match',
-        'Each side gets three attacks. The team with more goals wins. You control the four attackers and call tactics for the defence.',
-      ],
-      [
-        'pass',
-        'On the ball',
-        'Choose Pass, Dribble or Shoot. Pick a teammate for a pass. The line on the pitch previews the move. The green button plays it.',
-      ],
-      [
-        'run',
-        'Without the ball',
-        'Choose Make a run and pick a teammate. The ball stays with your current player while the defence reacts.',
-      ],
-      [
-        'hold',
-        'Defending',
-        'The attacking side always plays to the right. Pick a tactic and confirm it. Against the AI, you’ll see both moves after each turn.',
-      ],
-      [
-        'free',
-        'The clock',
-        'Thinking is free. Each action spends some of the 30 seconds. A shot, lost ball or empty clock ends the attack.',
-      ],
-    ]) {
+    const easy = view === 'home' || quick();
+    for (const [symbol, t, x] of easy
+      ? [
+          [
+            'pass',
+            'Tap a teammate to pass',
+            'The player in gold has the ball. Tap a teammate’s name or their player on the pitch to pass.',
+          ],
+          [
+            'carry',
+            'Dribble or shoot',
+            'Dribble to get past a defender. Shoot to go for goal. Your player chooses the technique and aim.',
+          ],
+          [
+            'hold',
+            'Three attacks each',
+            'Take your time. Only moves use the clock. Your team defends automatically when the other side attacks.',
+          ],
+          [
+            'run',
+            'Want to call every move?',
+            'Open the match menu and choose Full controls for runs, pass types, shot placement and manual defending.',
+          ],
+        ]
+      : [
+          [
+            'cpu',
+            'A short match',
+            'Each side gets three attacks. The team with more goals wins. You control the four attackers and call tactics for the defence.',
+          ],
+          [
+            'pass',
+            'On the ball',
+            'Choose Pass, Dribble or Shoot. Pick a teammate for a pass. The line on the pitch previews the move. The green button plays it.',
+          ],
+          [
+            'run',
+            'Without the ball',
+            'Choose Make a run and pick a teammate. The ball stays with your current player while the defence reacts.',
+          ],
+          [
+            'hold',
+            'Defending',
+            'The attacking side always plays to the right. Pick a tactic and confirm it. Against the AI, you’ll see both moves after each turn.',
+          ],
+          [
+            'free',
+            'The clock',
+            'Thinking is free. Each action spends some of the 30 seconds. A shot, lost ball or empty clock ends the attack.',
+          ],
+        ]) {
       const info = div(body, 'helpitem');
       appendIcon(info, symbol);
       const text = div(info, '');
@@ -200,25 +245,70 @@
   }
   function menu() {
     modal(view === 'play' ? 'Match menu' : 'Settings');
-    if (game && view === 'play') btn(body, 'Player profiles', profiles);
-    const b = btn(body, '', () => {
+    const simpleMenu = view === 'play' && quick();
+    if (simpleMenu) btn(body, 'Resume', () => dlg.close(), 'primary');
+    if (game?.mode === 'cpu' && view === 'play' && !replaying) {
+      btn(
+        body,
+        quick() ? 'Full controls' : 'One-touch controls',
+        () => {
+          game.quick = !quick();
+          persist();
+          dlg.close();
+          if (!locked) {
+            resetView();
+            show();
+          }
+        },
+        'mode-toggle',
+        quick()
+          ? 'Choose runs, pass types, aim and defence'
+          : 'Tap to pass, dribble or shoot. Auto defence.',
+      );
+      if (quick() && s.done) {
+        btn(body, 'Decision review', details);
+      }
+    }
+    let settings = body;
+    if (simpleMenu) {
+      settings = block('details', body, '', 'more-settings');
+      block('summary', settings, 'More options');
+    }
+    if (game && view === 'play') btn(settings, 'Player profiles', profiles);
+    const b = btn(settings, '', () => {
       speed = speed === 1 ? 2 : speed === 2 ? 0 : 1;
       save('speed', speed);
       setSpeed();
     });
     b.id = 'speed';
     setSpeed();
-    btn(body, 'How to play', how);
+    if (!simpleMenu) btn(body, 'How to play', how);
     if (view !== 'home') btn(body, 'Back to home', leave);
-    const l = block('a', body, 'Classic Final Third', 'btn ghost');
+    const l = block('a', settings, 'Classic Final Third', 'btn ghost');
     l.href = '../';
     l.target = '_blank';
     l.rel = 'noopener';
-    btn(body, view === 'play' ? 'Resume' : 'Done', () => dlg.close(), 'primary');
+    if (!simpleMenu) btn(body, view === 'play' ? 'Resume' : 'Done', () => dlg.close(), 'primary');
   }
   $('brand').onclick = leave;
   $('menu').onclick = menu;
   $('help').onclick = how;
+  function moreModes() {
+    modal('More modes');
+    const rows = read(dailyKey(today()), []);
+    for (const [symbol, label, caption, fn] of [
+      ['duo', 'Two players', 'Take turns on this device', () => replaceGame(() => draft('local'))],
+      ['train', 'Training', 'Learn the full controls', () => startSingle('train', 0, false, 8)],
+      [
+        'daily',
+        'Daily six',
+        rows.length ? rows.length + ' of 6 played' : 'Six challenges, one try each',
+        daily,
+      ],
+      ['free', 'Free play', 'Practise a specific attack', practice],
+    ])
+      rowButton(body, symbol, label, caption, fn);
+  }
   function home() {
     change('home');
     game = s = null;
@@ -233,41 +323,62 @@
     div(copy, 'competition', 'Turn-based football');
     block('h1', copy).innerHTML = 'Final<br><em>Third</em>';
     const box = div(ui, 'homepanel');
-    const pending = read('fixture', null),
-      resumeGame = pending?.frames?.length && pending.results.length < 6;
+    const pending = read('fixture', null);
+    const resumeGame = pending?.frames?.length && pending.results.length < 6;
     if (resumeGame) {
       rowButton(
         box,
         'replay',
         'Resume match',
-        pending.score.join(' – ') + '  ·  Attack ' + (pending.round + 1) + ' of 6',
+        clubs[pending.clubs?.[0] ?? 0].name +
+          ' ' +
+          pending.score.join(' – ') +
+          ' ' +
+          clubs[pending.clubs?.[1] ?? 1].name +
+          ' · Attack ' +
+          (pending.round + 1) +
+          '/6',
         () => resume(pending),
         'primary',
       );
     }
-    rowButton(
-      box,
-      'cpu',
-      'Play vs AI',
-      'Pick your team · 3 attacks each',
-      () => replaceGame(() => draft('cpu')),
-      resumeGame ? '' : 'primary',
-    );
-    rowButton(box, 'duo', 'Two players', 'Take turns on this device', () =>
-      replaceGame(() => draft('local')),
-    );
-    const sections = div(box, 'moremodes');
-    const rows = read(dailyKey(today()), []);
-    for (const [glyph, txt, caption, fn] of [
-      ['train', 'Training', 'Learn by playing', () => startSingle('train', 0, false, 8)],
-      ['daily', 'Daily six', rows.length ? rows.length + ' of 6 played' : 'One try each', daily],
-      ['free', 'Free play', 'Choose a drill', practice],
-    ]) {
-      const card = btn(sections, '', fn, 'minor');
-      appendIcon(card, glyph);
-      block('b', card, txt);
-      block('small', card, caption);
+    const picker = div(box, 'quick-picker');
+    const lead = div(picker, 'line');
+    block('h2', lead, resumeGame ? 'New match' : 'Choose your team');
+    block('span', lead, 'vs AI', 'kicker');
+    const tabs = div(picker, 'clubtabs');
+    let chosen = 0;
+    function select(i) {
+      chosen = i;
+      for (const [index, el] of [...tabs.children].entries())
+        el.setAttribute('aria-pressed', String(index === i));
+      kick.replaceChildren();
+      block('span', kick, 'Play as ' + clubs[i].name);
+      appendIcon(kick, 'next');
     }
+    for (const [i, club] of clubs.entries()) {
+      const tile = btn(tabs, '', () => select(i), 'club');
+      tile.style.setProperty('--club', club.color);
+      tile.insertAdjacentHTML('beforeend', crest(i));
+      const labels = div(tile, '');
+      block('b', labels, club.name);
+      block('small', labels, club.style);
+    }
+    const kick = btn(
+      picker,
+      '',
+      () =>
+        replaceGame(() => {
+          setupTeams('cpu', chosen);
+          kickoff();
+        }),
+      resumeGame ? 'rematch' : 'primary',
+    );
+    kick.id = 'kick';
+    select(0);
+    const links = div(box, 'home-links');
+    btn(links, 'Match settings', () => draft('cpu', chosen), 'ghost');
+    btn(links, 'More modes', moreModes, 'ghost');
   }
   function replaceGame(next) {
     if (!read('fixture', null)) return next();
@@ -291,10 +402,13 @@
     'Find runners and play the final pass.',
     'Attack the right side or cut in to shoot.',
   ];
-  function draft(kind) {
+  function setupTeams(kind, index = 0) {
     team = 0;
-    temp = { mode: kind, decks: [], clubs: [0, 1], difficulty: 1 };
+    temp = { mode: kind, clubs: [index, index === 0 ? 1 : 0], difficulty: 1 };
     temp.sets = clubs.map((x) => x.deck.slice());
+  }
+  function draft(kind, index = 0) {
+    setupTeams(kind, index);
     showDraft();
   }
   function resolveDeck(i) {
@@ -478,21 +592,7 @@
           team = 1;
           return showDraft();
         }
-        const roll = E.rng(chooseSeed()),
-          order = [0, 1 + Math.floor(roll() * 2), 3 + Math.floor(roll() * 3)];
-        game = {
-          mode: temp.mode,
-          decks: [resolveDeck(0), resolveDeck(1)],
-          clubs: temp.clubs.slice(),
-          difficulty: temp.difficulty,
-          score: [0, 0],
-          results: [],
-          round: 0,
-          fixtures: order.flatMap((id) =>
-            [false, true].map((mirror) => ({ id, mirror, seed: Math.floor(roll() * 4294967295) })),
-          ),
-        };
-        startAttack();
+        replaceGame(kickoff);
       },
       'primary kick',
     );
@@ -502,6 +602,27 @@
       ui.querySelectorAll('.club, .opponent, .levels button')[focusIndex]?.focus({
         preventScroll: true,
       });
+  }
+  function fixtures() {
+    const roll = E.rng(chooseSeed()),
+      order = [0, 1 + Math.floor(roll() * 2), 3 + Math.floor(roll() * 3)];
+    return order.flatMap((id) =>
+      [false, true].map((mirror) => ({ id, mirror, seed: Math.floor(roll() * 4294967295) })),
+    );
+  }
+  function kickoff() {
+    game = {
+      mode: temp.mode,
+      quick: temp.mode === 'cpu',
+      decks: [resolveDeck(0), resolveDeck(1)],
+      clubs: temp.clubs.slice(),
+      difficulty: temp.difficulty,
+      score: [0, 0],
+      results: [],
+      round: 0,
+      fixtures: fixtures(),
+    };
+    startAttack();
   }
   function practice() {
     change('practice');
@@ -650,6 +771,22 @@
   function matchLabel(i) {
     return fixture() ? teamName(i) : [E.scenes[s.scene].team, E.scenes[s.scene].rival][i];
   }
+  // The short view uses names, since shirt numbers aren't shown there.
+  function quickRecap() {
+    const info = MatchRead.recap(game.frames.at(-2), s);
+    const names = (text) =>
+      text.replace(/No\. (\d+)/g, (_, num) => {
+        const i = no.indexOf(+num);
+        return i >= 0 ? E.stat(s, i).name : s.away ? 'Your defender' : 'A defender';
+      });
+    return {
+      attack: names(info.attack),
+      defence: names(info.defence)
+        .replace(/^A defender is tight to (.+)$/, '$1 is under pressure')
+        .replace(/^A defender is closest to (.+)$/, 'A defender is near $1')
+        .replace(/^A defender moved towards (.+)$/, 'A defender approached $1'),
+    };
+  }
   function board(current = s, playback = false) {
     const display = game.score.slice();
     if (playback) {
@@ -693,10 +830,21 @@
             : player === 'You'
               ? ' attack'
               : ' · Attack');
+    if (quick() && !playback) {
+      $('phase').textContent = s.done ? 'Attack over' : s.away ? teamName(1) + ' attack' : 'Your attack';
+    }
     match.dataset.phase = defending() ? 'defence' : 'attack';
     teamline.replaceChildren();
     const c = gameClub(side());
-    if (!current.done) {
+    if (quick() && !playback) {
+      if (!current.done && !s.away) {
+        const who = E.stat(current, current.owner).name;
+        const tag = div(teamline, 'balltag');
+        appendIcon(tag, 'ball');
+        const tip = current.turn ? quickRecap().defence : who + ' has the ball';
+        block('b', tag, tip);
+      }
+    } else if (!current.done) {
       const tag = div(teamline, 'balltag');
       tag.style.setProperty('--club', clubs[c].color);
       appendIcon(tag, 'ball');
@@ -757,7 +905,7 @@
   }
   function recap() {
     responses.replaceChildren();
-    if (s.turn === 0 || page !== 'base' || (defending() && defenceChoice)) return;
+    if (quick() || s.turn === 0 || page !== 'base' || (defending() && defenceChoice)) return;
     const info = MatchRead.recap(game.frames.at(-2), s);
     // Anchor the defender mentioned in the move recap to his position on the pitch.
     const n = Number(info.defence.match(/^No\. (\d+)/)?.[1]);
@@ -783,7 +931,7 @@
   function instruction() {
     const ctx = $('context');
     ctx.replaceChildren();
-    if (s.done || page === 'handover') return;
+    if (quick() || s.done || page === 'handover') return;
     if (game.mode === 'train') {
       div(ctx, 'guide', guide());
       return;
@@ -852,6 +1000,19 @@
     page = 'base';
     show();
   }
+  function quickTarget(i) {
+    const carrier = i === s.owner,
+      off = !carrier && E.offside(s, i);
+    const name = E.stat(s, i).name;
+    const b =
+      carrier || off
+        ? block('div', markers, '', 'opponent-tag ' + (carrier ? 'has' : 'offside'))
+        : btn(markers, '', () => playNow(QuickPlay.pass(s, i)), 'pass-target');
+    const tag = block('span', b, off ? 'Offside' : name);
+    if (carrier) appendIcon(tag, 'ball', true);
+    if (!carrier && !off) b.setAttribute('aria-label', 'Pass to ' + name);
+    b.dataset.index = i;
+  }
   function label(i) {
     const p = s.p[i],
       k = E.stat(s, i),
@@ -874,16 +1035,16 @@
   function avoidCollisions() {
     const { width, height } = markers.getBoundingClientRect();
     if (!width || !s) return;
-    const scale = width / 800;
+    const up = renderer.isPortrait();
+    const scale = width / (up ? 600 : 800);
     const size = (p) => (0.745 + p.y * 0.00092) * 68 * scale;
     const used = [],
       boxes = [],
-      people = s.p.map((p) => ({
-        x: p.x * scale,
-        y: p.y * scale - size(p) * 0.48,
-        w: 30 * scale,
-        h: size(p) * 0.92,
-      }));
+      people = s.p.map((p) => {
+        const q = renderer.project(p);
+        const h = up ? q.scale * 68 * scale : size(p);
+        return { x: q.x * scale, y: q.y * scale - h * 0.48, w: 30 * scale, h: h * 0.92 };
+      });
     const overlaps = (a, b, pad = 0) =>
       Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + pad;
     for (const b of markers.querySelectorAll('[data-index]')) {
@@ -896,15 +1057,23 @@
         r = tag.getBoundingClientRect();
       const dy = point.h / 2 + 5 + r.height / 2;
       const room = r.width / 2 + point.w / 2 + 6;
-      const base = def ? 1 : -1;
+      const base = def || (quick() && up) ? 1 : -1;
       const options = [
         [0, dy * base],
         [-room, -6],
         [room, -6],
         [0, -dy * base],
       ];
-      for (const dx of [25, 46, 64, 86])
+      for (const dx of [25, 46, 64, 86, 108, 132])
         for (const side of [1, -1]) for (const y of [-dy, 0, dy]) options.push([side * dx, y]);
+      if (quick()) {
+        // Crowded penalty areas sometimes need a second row of name tags.
+        for (const dy2 of [48, 68, 92]) {
+          for (const dx of [0, 25, -25, 50, -50, 75, -75, 100, -100]) {
+            options.push([dx, dy2], [dx, -dy2]);
+          }
+        }
+      }
       let best = null;
       for (const [dx, y] of options) {
         const mark = { x: point.x + dx, y: point.y + y, w: r.width, h: r.height };
@@ -917,7 +1086,13 @@
           continue;
         const tap = {
           x: point.x + dx,
-          y: point.y + (Math.abs(y) > dy / 2 ? y * 0.52 : y),
+          y:
+            point.y +
+            (quick()
+              ? y - Math.sign(y) * Math.min(6, Math.abs(y) / 2)
+              : Math.abs(y) > dy / 2
+                ? y * 0.52
+                : y),
           w: 44,
           h: 44,
         };
@@ -949,7 +1124,13 @@
       line.style.top = tag.style.top;
       line.style.width = Math.max(0, Math.hypot(dx, dyLine) - point.w / 2) + 'px';
       line.style.transform = 'rotate(' + Math.atan2(dyLine, dx) + 'rad)';
-      line.hidden = Math.abs(dx) < 1;
+      line.hidden = Math.abs(dx) < 1 && Math.abs(dyLine) <= dy + 2;
+      if (quick()) {
+        // Keep the actual player clickable even if his tag needed to move.
+        const spot = b.querySelector('u') || block('u', b);
+        spot.style.left = 22 + point.x - tap.x + 'px';
+        spot.style.top = 22 + point.y - tap.y + 'px';
+      }
     }
   }
   new ResizeObserver(() => {
@@ -960,6 +1141,13 @@
     lineup.removeAttribute('aria-label');
     markers.replaceChildren();
     if (s.done || locked || page === 'handover') return;
+    if (quick()) {
+      if (!defending()) {
+        for (const i of [...new Set([s.owner, ...E.attackers])]) quickTarget(i);
+        avoidCollisions();
+      }
+      return;
+    }
     for (const i of [...new Set([active, s.owner, ...E.attackers])]) label(i);
     avoidCollisions();
     if (defending() || !['base', 'run', 'pass'].includes(page)) return;
@@ -1129,8 +1317,58 @@
         'reason',
       );
   }
+  function playNow(a) {
+    if (!quick() || locked || s.done || defending() || view !== 'play') return;
+    commit(a, E.autoDef(s));
+  }
+  function autoTurn() {
+    clearTimeout(autoTimer);
+    const frame = s,
+      run = session;
+    function step() {
+      if (session !== run || frame !== s || !quick() || !s.away || s.done || locked || view !== 'play')
+        return;
+      if (dlg.open || document.hidden) {
+        autoTimer = setTimeout(step, 180);
+        return;
+      }
+      commit(E.cpu(s), QuickPlay.defend(s));
+    }
+    autoTimer = setTimeout(step, speed === 0 ? 125 : s.turn ? 480 / speed : 825 / speed);
+  }
+  function simpleUI() {
+    if (defending()) {
+      const strip = div(pad, 'auto-watch');
+      block('h2', strip, 'Your team is defending');
+      para(
+        strip,
+        s.turn ? quickRecap().attack + '.' : 'Watch the play. Your defenders move automatically.',
+      );
+      autoTurn();
+      return;
+    }
+    const available = !!markers.querySelector('button:not([hidden])');
+    const hint = block(
+      'h2',
+      pad,
+      available ? 'Tap a teammate to pass' : 'Dribble or shoot',
+      'pass-prompt',
+    );
+    const choices = div(pad, 'two-actions');
+    const dribble = btn(choices, 'Dribble', () => playNow(QuickPlay.dribble(s)));
+    appendIcon(dribble, 'carry', true);
+    const shoot = btn(choices, 'Shoot', () => playNow(QuickPlay.shoot(s)), 'primary');
+    appendIcon(shoot, 'shoot', true);
+    if (s.clock <= 2) {
+      hint.textContent = 'Last chance to shoot';
+      dribble.disabled = true;
+      for (const b of markers.querySelectorAll('button')) b.disabled = true;
+    }
+  }
   function show() {
     if (locked) return;
+    clearTimeout(autoTimer);
+    setCamera();
     const hide = page === 'handover';
     board();
     renderer.draw(s, defending() || s.done || hide ? -1 : active);
@@ -1147,11 +1385,12 @@
     banner('');
     match.dataset.page = s.done ? 'end' : defending() ? 'defend' : page;
     if (s.done) endUI();
+    else if (quick()) simpleUI();
     else if (defending()) defendUI();
     else attackUI();
     // Bring the final action into reach on compact phones without losing the pitch.
     const bottom = pad.getBoundingClientRect().bottom;
-    if (bottom > innerHeight && innerWidth <= 530) {
+    if (!quick() && bottom > innerHeight && innerWidth <= 530) {
       const delta = Math.min(bottom - innerHeight + 8, Math.max(0, canvas.getBoundingClientRect().top));
       if (delta > 0) window.scrollBy(0, delta);
     }
@@ -1164,7 +1403,18 @@
     markers.replaceChildren();
     drawMove(target, s, null);
     for (const el of [...pad.querySelectorAll('button'), ...lineup.children]) el.disabled = true;
-    banner(after.fx.signature || E.styles[a.style], !!after.fx.signature);
+    banner(
+      quick()
+        ? a.type === 'pass'
+          ? 'Pass to ' + E.stat(s, a.i).name
+          : a.type === 'shot'
+            ? 'Shot'
+            : a.type === 'carry'
+              ? 'Dribble'
+              : E.stat(s, a.i).name + ' runs'
+        : after.fx.signature || E.styles[a.style],
+      !quick() && !!after.fx.signature,
+    );
     await renderer.animate(s, after, speed);
     if (session !== id) return;
     s = after;
@@ -1213,6 +1463,41 @@
   function endUI() {
     const r = E.report(s),
       mode = game.mode;
+    if (quick()) {
+      const box = div(pad, 'quick-result');
+      const result = r.score ? (s.away ? teamName(1) + ' scored' : 'You scored!') : s.fx.text;
+      block('h2', box, result, r.score ? 'goal-caption' : '');
+      const info = quickRecap();
+      const tip = {
+        block: 'Try passing around the defender.',
+        save: 'Try a different angle next time.',
+        tackle: 'Pass before the defender reaches you.',
+        interception: 'Look for a teammate with more space.',
+        time: 'Get a shot away before the clock runs out.',
+      };
+      para(
+        box,
+        r.score
+          ? info.attack + '.'
+          : s.away
+            ? info.defence + '.'
+            : tip[s.fx.outcome] || info.defence + '.',
+      );
+      const row = div(pad, 'result-row');
+      btn(row, 'Replay', () => replay(game.frames), 'ghost');
+      const next = btn(
+        row,
+        game.round === 5 ? 'Full time' : 'Next attack · ' + (s.away ? 'You' : teamName(1)),
+        () => {
+          if (game.round === 5) return summary();
+          game.round++;
+          startAttack();
+        },
+        'primary',
+      );
+      appendIcon(next, 'next');
+      return;
+    }
     const result = fixture()
       ? s.fx.text
       : r.mission
@@ -1263,6 +1548,8 @@
   async function replay(frames, returnToSummary = false) {
     if (locked) return;
     const id = ++session;
+    replaying = true;
+    setCamera();
     locked = true;
     markers.replaceChildren();
     lineup.replaceChildren();
@@ -1274,6 +1561,7 @@
       session++;
       renderer.cancel();
       locked = false;
+      replaying = false;
       if (returnToSummary) summary();
       else show();
     };
@@ -1295,20 +1583,7 @@
     }
     if (session === id) done();
   }
-  function summary() {
-    change('summary');
-    const [a, b] = game.score;
-    title(ui, 'Full time', a === b ? 'Honours even' : teamName(a > b ? 0 : 1) + ' win');
-    div(ui, 'tally', teamName(0) + '  ' + a + ' – ' + b + '  ' + teamName(1));
-    for (let j = 0; j < 2; j++) {
-      const list = game.results.filter((_, i) => i % 2 === j);
-      stat(
-        ui,
-        teamName(j) + ' · Attacking IQ',
-        Math.round(list.reduce((v, r) => v + r.res.total, 0) / list.length) + ' / 100',
-      );
-    }
-    const list = div(ui, 'grid');
+  function replayList(list) {
     game.results.forEach((v, i) =>
       btn(
         list,
@@ -1323,6 +1598,53 @@
         'Replay',
       ),
     );
+  }
+  function summary() {
+    change('summary');
+    const [a, b] = game.score;
+    if (quick()) {
+      const end = div(ui, 'quick-summary');
+      div(end, 'kicker', 'Full time');
+      block('h1', end, a === b ? 'Draw' : a > b ? 'You win!' : teamName(1) + ' win');
+      const result = div(end, 'tally', a + ' – ' + b);
+      for (const i of [0, 1]) {
+        const club = div(result, 'result-club');
+        club.insertAdjacentHTML('beforeend', crest(gameClub(i)));
+        block('small', club, teamName(i));
+        if (!i) result.prepend(club);
+      }
+      const row = div(end, 'duo');
+      btn(row, 'Home', home);
+      btn(
+        row,
+        'Rematch',
+        () => {
+          game.round = 0;
+          game.results = [];
+          game.score = [0, 0];
+          game.fixtures = fixtures();
+          startAttack();
+        },
+        'primary',
+      );
+      const replays = block('details', end, '', 'review-list');
+      block('summary', replays, 'Watch replays');
+      const list = div(replays, 'grid');
+      replayList(list);
+      return;
+    }
+    title(ui, 'Full time', a === b ? 'Honours even' : teamName(a > b ? 0 : 1) + ' win');
+    div(ui, 'tally', teamName(0) + '  ' + a + ' – ' + b + '  ' + teamName(1));
+    for (let j = 0; j < 2; j++) {
+      const list = game.results.filter((_, i) => i % 2 === j);
+      stat(
+        ui,
+        teamName(j) + ' · Attacking IQ',
+        Math.round(list.reduce((v, r) => v + r.res.total, 0) / list.length) + ' / 100',
+      );
+    }
+    const list = div(ui, 'grid');
+    replayList(list);
     const row = div(ui, 'row');
     btn(row, 'New match', () => draft(game.mode), 'primary');
     btn(row, 'Home', home);
