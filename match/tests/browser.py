@@ -1,0 +1,267 @@
+"""Browser tests for Matchday. Use CHROMIUM=/path/to/chromium python3 match/tests/browser.py.
+
+Requires Python Playwright with Chromium. The server binds only to an ephemeral
+loopback port, and all saves stay in a fresh temporary browser context.
+"""
+import json
+import os
+import re
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+PREFIX = "ft-matchday-1."
+DATE = "2026-12-30"
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+@contextmanager
+def serve():
+    handler = partial(QuietHandler, directory=str(ROOT))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/match/"
+        finally:
+            server.shutdown()
+            worker.join()
+
+
+def button(p, name, scope="body"):
+    return p.locator(scope).get_by_role("button", name=re.compile("^" + re.escape(name)))
+
+
+def click(p, name, scope="body"):
+    button(p, name, scope).click()
+
+
+def saved(p, key="fixture"):
+    raw = p.evaluate("k => localStorage.getItem(k)", PREFIX + key)
+    return json.loads(raw) if raw is not None else None
+
+
+def layout(p, width, height):
+    p.set_viewport_size({"width": width, "height": height})
+    expect(p.locator("#shell")).to_be_visible()
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+    assert p.evaluate("""() => {
+        const rects = [...document.querySelectorAll('#markers button:not([hidden])')]
+            .map(b=>b.getBoundingClientRect()).filter(r=>r.width);
+        return rects.every((r,i)=>r.width>=43.9 && r.height>=43.9 &&
+            rects.slice(i+1).every(d=>r.right<=d.left || r.left>=d.right ||
+                                    r.bottom<=d.top || r.top>=d.bottom));
+    }"""), f"Overlapping or undersized player buttons at {width}×{height}"
+
+
+def shoot(p, style="Power", aim="Centre"):
+    p.locator('#lineup button[aria-label*="on the ball"]').click()
+    for label in ("Shoot", style, aim):
+        click(p, label, "#action")
+    expect(button(p, "Replay", "#action")).to_be_visible()
+
+
+def training(p):
+    layout(p, 390, 844)
+    p.locator("#help").tap()
+    expect(p.locator("#dialogName")).to_have_text("How to play")
+    click(p, "Got it")
+    p.locator("#speed").tap()
+    expect(p.locator("#speed")).to_have_text("2×")
+    p.reload()
+    expect(p.locator("#speed")).to_have_text("2×")
+    click(p, "Training")
+    for w,h in [(320,568), (844,390), (1366,768), (390,844)]:
+        layout(p,w,h)
+    p.locator("#menu").tap()
+    click(p,"Player profiles")
+    expect(p.locator("#dialogBody .who")).to_have_count(4)
+    p.locator("#dismiss").tap()
+    p.locator('#markers button[aria-label$="number 9"]').tap()
+    click(p,"Near post run")
+    expect(p.locator("#clock")).to_have_text("27s")
+    expect(p.locator("#context")).to_contain_text("Cutback")
+    p.locator("#lineup button").nth(2).tap()
+    click(p,"Pass here")
+    click(p,"Cutback")
+    expect(p.locator("#clock")).to_have_text("25s")
+    shoot(p,"Finesse","Far post")
+    expect(p.locator("#action h2")).to_have_text("Objective complete")
+    expect(p.locator("#score")).to_have_text("1 0")
+    click(p,"IQ ")
+    expect(p.locator("#dialogName")).to_have_text("Decision review")
+    expect(p.locator("#dialogBody")).to_contain_text("Mastery")
+    p.keyboard.press("Escape")
+    click(p,"Replay")
+    click(p,"Close replay")
+    expect(p.locator("#score")).to_have_text("1 0")
+    click(p,"Retry")
+    expect(p.locator("#clock")).to_have_text("30s")
+    expect(p.locator("#score")).to_have_text("0 0")
+    click(p,"Match menu")
+    click(p,"Back to home")
+    click(p,"Free play")
+    expect(p.locator("#front .fixture")).to_have_count(6)
+    click(p,"Blind-side run")
+    click(p,"Mirror play")
+    expect(p.locator("#lineup button").nth(1)).to_have_attribute("aria-label",re.compile("on the ball"))
+    shoot(p,"Chip","Near post")
+    click(p,"Attacks")
+    click(p,"Back")
+    assert saved(p) is None
+    print("PASS training, profiles, review, replay, mirrored free play and mobile layout")
+
+
+def cpu_match(p):
+    layout(p,1366,768)
+    click(p,"Play match")
+    expect(p.locator(".squad button")).to_have_count(4)
+    expect(p.locator(".choices button")).to_have_count(3)
+    click(p,"Koffi",".choices")
+    click(p,"Expert")
+    click(p,"Kick off")
+    save = saved(p)
+    assert save["difficulty"] == 2 and save["decks"][0][0] == 1
+    click(p,"Near post run")
+    save = saved(p)
+    assert len(save["frames"]) == 2
+    p.reload()
+    click(p,"Two players")
+    click(p,"Keep match")
+    assert saved(p) == save
+    click(p,"Resume match")
+    expect(p.locator("#clock")).to_have_text(str(save["frames"][-1]["clock"])+"s")
+    calls = ("Hold shape","Track runner","Press ball","Rush keeper")
+    defended = 0
+    for index in range(6):
+        expect(p.locator("#count")).to_have_text(f"Attack {index+1}/6")
+        if index % 2 == 0:
+            if not button(p,"Replay","#action").count():
+                shoot(p)
+        else:
+            expect(p.locator("#context")).to_contain_text("Defend")
+            expect(p.locator("#markers button")).to_have_count(0)
+            for _ in range(30):
+                if button(p,"Replay","#action").count():
+                    break
+                click(p,calls[defended % len(calls)],"#action")
+                defended += 1
+        expect(button(p,"Replay","#action")).to_be_visible()
+        if index != 5:
+            snap = saved(p)
+            assert len(snap["results"]) == index+1
+            assert snap["frames"][-1]["done"]
+            if index == 1:
+                p.reload()
+                click(p,"Resume match")
+                expect(p.locator("#count")).to_have_text("Attack 2/6")
+                assert saved(p) == snap
+            click(p,"Next attack")
+    assert defended >= 3 and saved(p) is None
+    click(p,"Full time")
+    expect(p.locator("#front .fixture")).to_have_count(6)
+    score = p.locator(".tally").inner_text()
+    p.locator("#front .fixture").first.click()
+    expect(p.locator(".tally")).to_have_text(score,timeout=16000)
+    click(p,"Home")
+    expect(button(p,"Resume match")).to_have_count(0)
+    print(f"PASS full CPU fixture, {defended} defensive turns, saved match and result reload, summary replay")
+
+
+def daily(p):
+    key = "daily."+DATE
+    click(p,"Daily six")
+    expect(p.locator("#front h1")).to_have_text("Attack 1 of 6")
+    click(p,"Start attack")
+    click(p,"Final Third home")
+    click(p,"Keep playing")
+    expect(p.locator("#count")).to_have_text("Daily 1/6")
+    click(p,"Final Third home")
+    click(p,"Leave attack")
+    assert saved(p,key)[0]["missed"]
+    click(p,"Daily six")
+    click(p,"Start attack")
+    p.reload()
+    click(p,"Daily six")
+    expect(p.locator("#front h1")).to_have_text("Attack 3 of 6")
+    assert [r["missed"] for r in saved(p,key)] == [True,True]
+    for index in range(2,6):
+        click(p,"Start attack")
+        expect(p.locator("#count")).to_have_text(f"Daily {index+1}/6")
+        shoot(p,"Power","Far post")
+        expect(button(p,"Retry","#action")).to_have_count(0)
+        rows = saved(p,key)
+        assert len(rows) == index+1 and not rows[-1].get("missed")
+        assert not rows[-1]["mission"]
+        click(p,"Next daily attack" if index < 5 else "See results")
+    assert any(not r["score"] for r in rows[2:])
+    p.reload()
+    click(p,"Daily six")
+    expect(p.locator("#front h1")).to_have_text("Daily results")
+    expect(p.locator("#front .stat")).to_have_count(6)
+    expect(button(p,"Start attack")).to_have_count(0)
+    assert saved(p,key) == rows
+    click(p,"Back")
+    print("PASS daily misses, leave confirmation, refresh penalty and all six lockouts")
+
+
+def local_match(p):
+    layout(p,390,844)
+    click(p,"Two players")
+    click(p,"Koffi",".choices")
+    click(p,"Pick City")
+    click(p,"Valença",".choices")
+    click(p,"Kick off")
+    snap = saved(p)
+    assert snap["mode"] == "local" and [d[0] for d in snap["decks"]] == [1,0]
+    for index in range(6):
+        club = "City" if index%2 else "Rovers"
+        expect(p.locator("#context")).to_contain_text("Rovers" if index%2 else "City")
+        expect(p.locator("#action")).to_contain_text("Defensive call")
+        click(p,"Track runner")
+        expect(p.locator("#action")).to_contain_text("Pass to "+club)
+        expect(p.locator("#match")).not_to_contain_text("Track runner")
+        expect(p.locator("#markers button")).to_have_count(0)
+        expect(p.locator("#lineup button:disabled")).to_have_count(4)
+        click(p,"Ready")
+        expect(p.locator("#match")).not_to_contain_text("Track runner")
+        shoot(p,"Finesse","Far post")
+        if index != 5:
+            assert saved(p)["frames"][-1]["fx"]["call"] == "track"
+            click(p,"Next attack")
+    click(p,"Full time")
+    expect(p.locator("#front .fixture")).to_have_count(6)
+    assert saved(p) is None
+    print("PASS two local drafts, six hidden defensive calls, player handoffs and full time")
+
+
+def main():
+    with serve() as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None,
+                                     args=["--disable-dev-shm-usage"])
+        try:
+            page = browser.new_page(has_touch=True,reduced_motion="reduce")
+            page.set_default_timeout(4500)
+            errors = []
+            page.on("pageerror",lambda e: errors.append(str(e)))
+            page.clock.set_fixed_time(datetime.fromisoformat(DATE).replace(hour=12,tzinfo=timezone.utc))
+            page.goto(url)
+            for test in [training,cpu_match,daily,local_match]:
+                test(page)
+                assert not errors, errors
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

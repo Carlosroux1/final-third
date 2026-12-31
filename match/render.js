@@ -1,0 +1,292 @@
+// All public coordinates use the same 800 x 444 plane as the match engine.
+// Ball x/y refer to the point on the turf below it. Height z is in pixels.
+function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const pitch = document.createElement('canvas');
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const depth = (y) => 0.745 + y * 0.00092;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const between = (t, start, end) => ease(clamp((t - start) / (end - start)));
+  const shot = (kind) => ['shot', 'chip', 'finesse'].includes(kind);
+  const strike = (kind) => shot(kind) || ['pass', 'cross', 'lob'].includes(kind);
+  const faces = (i) => (i < 4 ? 1 : -1);
+  let scene, active;
+
+  function background(light = 'night') {
+    const w = canvas.width,
+      h = canvas.height;
+    if (pitch.width !== w || pitch.height !== h || scene !== light) {
+      pitch.width = w;
+      pitch.height = h;
+      const back = pitch.getContext('2d');
+      back.scale(w / 800, h / 444);
+      stadium(back, light);
+      scene = light;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(pitch, 0, 0);
+    ctx.setTransform(w / 800, 0, 0, h / 444, 0, 0);
+  }
+
+  function oval(x, y, rx, ry, fill, stroke, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function atBall(s) {
+    const b = s.fx?.ball;
+    if (b && s.fx.outcome) return { x: b.x, y: b.y, z: b.z || 0 };
+    const p = s.p[s.owner] || s.p[0];
+    return { x: p.x + 18 * faces(s.owner), y: p.y, z: 0 };
+  }
+
+  function drawBall(b) {
+    const size = 0.9 + 0.1 * depth(b.y);
+    ctx.save();
+    ctx.translate(b.x, b.y - 8 - b.z);
+    ctx.scale(size, size);
+    ctx.rotate((b.x + b.y * 0.5) * 0.1);
+    oval(0, 0, 9, 9, '#f9ffff', '#081628', 2);
+    for (let i = 0; i < 5; i++) {
+      ctx.rotate(Math.PI * 0.4);
+      oval(0, 7.2, 2.6, 1.7, '#18253a');
+    }
+    oval(0, 0, 3.5, 3.5, '#122238');
+    ctx.restore();
+  }
+
+  function paint(s, players, selected, b, time) {
+    background(s.light);
+    const sorted = players.slice().sort((a, b) => a.y - b.y);
+    for (const p of sorted) {
+      const d = depth(p.y);
+      const wide = p.pose === 'dive' ? p.phase * 10 : 0;
+      oval(p.x + 3, p.y, (23 + wide) * d, 6.3 * d, '#03253d4c');
+      if (selected === p.i) {
+        oval(p.x, p.y, 31 * d, 9 * d, '#3cfdc531', '#063b37', 7);
+        oval(p.x, p.y, 31 * d, 9 * d, null, '#6effda', 4);
+      }
+    }
+    oval(b.x, b.y, 10, 3.5, b.z > 48 ? '#06251954' : '#06251993');
+    for (const p of sorted) {
+      const attacking = p.i < 4;
+      const kit = p.i === 8 ? 'keeper' : attacking !== !!s.away ? 'home' : 'away';
+      footballer(
+        ctx,
+        p.x,
+        p.y,
+        depth(p.y),
+        kit,
+        p.n,
+        p.dir,
+        p.pose,
+        p.phase,
+        attacking ? p.id : undefined,
+      );
+    }
+    // A brief flex of the back net when the ball crosses the goal line.
+    if (s.fx?.outcome === 'goal' && time > 0.81 && time < 1) {
+      const flex = Math.sin(((time - 0.81) * Math.PI) / 0.19);
+      const y = b.y - 8 - b.z,
+        x = b.x;
+      ctx.save();
+      ctx.globalAlpha = flex * 0.85;
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#efffff';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + i * 4 - 4, y - 16);
+        ctx.quadraticCurveTo(x + i * 4 + flex * 18, y, x + i * 4 + 2, y + 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    drawBall(b);
+  }
+
+  function reaches(fx) {
+    return fx && (fx.outcome === 'save' || (shot(fx.kind) && ['goal', 'wide'].includes(fx.outcome)));
+  }
+
+  function draw(s, selected = -1) {
+    cancel();
+    const b = atBall(s);
+    const players = s.p.map((p, i) => {
+      const keeper = i === 8 && reaches(s.fx);
+      const celebrates = i < 4 && s.fx?.outcome === 'goal';
+      const pose = keeper ? 'dive' : celebrates ? 'cheer' : 'idle';
+      return { ...p, i, dir: faces(i), pose, phase: 1 };
+    });
+    paint(s, players, selected, b, 1);
+  }
+
+  // Record paths once. A defender is a fraction late to react, an off-ball
+  // runner arcs into space and the passer plants before the follow-through.
+  function action(before, after) {
+    const fx = after.fx;
+    const owner = before.owner;
+    const kick = strike(fx.kind);
+    const a = atBall(before),
+      b = atBall(after);
+    const dx = b.x - a.x,
+      dy = b.y - a.y,
+      distance = Math.hypot(dx, dy * 1.6);
+    const scorer = fx.outcome === 'goal';
+    const save = fx.outcome === 'save';
+    const stops = ['interception', 'block', 'tackle'].includes(fx.outcome);
+    const release = kick ? Math.min(0.21, 115 / Math.max(1, fx.ms || 800)) : 0;
+    const contact = scorer ? 0.83 : fx.outcome ? 0.94 : 0.98;
+    const lob = fx.kind === 'lob' || fx.kind === 'cross';
+    const loft =
+      fx.kind === 'chip'
+        ? 66
+        : lob
+          ? Math.min(91, distance * 0.235)
+          : fx.kind === 'finesse'
+            ? 20
+            : fx.kind === 'shot'
+              ? 11
+              : 2.5;
+    const arc = Math.min(loft, distance * 0.3, Math.min(a.y, b.y) - 36);
+    const cross = fx.kind === 'cross' ? Math.sign(dy) * 13 : 0;
+    const curl = fx.kind === 'finesse' ? (b.y < 274 ? 14 : -14) : 0;
+    const shotDir = dx < -12 ? -1 : 1;
+    const paths = after.p.map((p, i) => {
+      const from = before.p[i];
+      const vx = p.x - from.x,
+        vy = p.y - from.y;
+      const len = Math.hypot(vx, vy * 1.52);
+      const shooter = i === owner && kick;
+      const keeper = i === 8 && reaches(fx);
+      const begin = shooter ? release : keeper ? 0.29 : i >= 4 ? 0.075 : 0;
+      const end = scorer ? 0.88 : i === after.owner || keeper ? contact : 1;
+      const turn = Math.abs(vx) > 11 ? Math.sign(vx) : faces(i);
+      const bend =
+        i !== owner && i < 4 && len > 65 ? (from.y < 274 ? 1 : -1) * Math.min(19, len * 0.09) : 0;
+      return { from, p, i, len, shooter, keeper, begin, end, turn, bend };
+    });
+
+    return function frame(t) {
+      const players = paths.map(({ from, p, i, len, shooter, keeper, begin, end, turn, bend }) => {
+        const u = clamp((t - begin) / (end - begin));
+        const moving = u > 0 && u < 1 && len > 7;
+        const f = 0.42 * u + 0.58 * ease(u);
+        let x = mix(from.x, p.x, f),
+          y = mix(from.y, p.y, f) + bend * Math.sin(Math.PI * f);
+        if (fx.kind === 'skill' && i === owner)
+          y += (from.y > 274 ? -1 : 1) * 12 * Math.sin(2 * Math.PI * f);
+        let dir = moving ? turn : faces(i),
+          pose = moving ? 'run' : 'idle',
+          phase = f * len * 0.093;
+        if (shooter && t < 2 * release) {
+          pose = 'kick';
+          phase = t / (2 * release);
+          dir = shotDir;
+        } else if (keeper && t > 0.27) {
+          pose = 'dive';
+          phase = between(t, 0.27, save ? 0.91 : 0.81);
+          dir = -1;
+        } else if (scorer && i < 4 && t > 0.85) {
+          pose = 'cheer';
+          phase = between(t, 0.85, 1);
+        } else if (stops && i >= 4 && Math.hypot(p.x - b.x, p.y - b.y) < 42 && t > 0.72) {
+          pose = 'kick';
+          phase = (t - 0.72) / 0.28;
+          dir = -1;
+        }
+        return { i, n: p.n, id: p.id, x, y, pose, phase, dir };
+      });
+      let ball;
+      if (!kick) {
+        const p = players[owner];
+        const sweep = Math.sin(Math.PI * t);
+        const touches = Math.max(1, Math.round(paths[owner].len / 70));
+        const rhythm = Math.sin(2 * Math.PI * t * touches);
+        const back = paths[owner].turn < 0 ? between(t, 0, 0.22) - between(t, 0.75, 1) : 0;
+        const carry = {
+          x: p.x + (18 + 6 * rhythm) * (1 - 2 * back),
+          y: p.y + (fx.kind === 'skill' ? 11 * Math.sin(2 * Math.PI * t) : sweep * 2),
+          z: 2 * rhythm * rhythm,
+        };
+        const transfer = stops || owner !== after.owner ? between(t, 0.58, 0.95) : between(t, 0.87, 1);
+        ball = {
+          x: mix(carry.x, b.x, transfer),
+          y: mix(carry.y, b.y, transfer),
+          z: mix(carry.z, b.z, transfer),
+        };
+      } else {
+        const u = clamp((t - release) / (contact - release));
+        const f = u + 0.11 * u * (1 - u);
+        const bend = Math.sin(Math.PI * f);
+        // A backwards pass requires the passer to bring the ball across first.
+        const sx = a.x + (shotDir < 0 ? -36 * between(t, 0, release) : 0);
+        ball = {
+          x: mix(sx, b.x, f) + bend * cross,
+          y: mix(a.y, b.y, f) + bend * curl,
+          z: mix(a.z, b.z, f) + 4 * arc * f * (1 - f),
+        };
+        if (scorer && t > contact) {
+          const bounce = Math.sin((Math.PI * (t - contact)) / (1 - contact));
+          ball.x += 9 * bounce;
+          ball.z += 3 * bounce;
+        }
+      }
+      paint(after, players, -1, ball, t);
+    };
+  }
+
+  function cancel() {
+    if (!active) return;
+    const old = active;
+    active = null;
+    cancelAnimationFrame(old.raf);
+    old.resolve();
+  }
+
+  function animate(before, after, speed = 1) {
+    cancel();
+    if (!before || !after.fx || !(speed > 0) || reduced?.matches || after.fx.ms === 0) {
+      draw(after);
+      return Promise.resolve();
+    }
+    const render = action(before, after);
+    const duration = (after.fx.ms || 800) / speed;
+    return new Promise((resolve, reject) => {
+      const job = { resolve };
+      active = job;
+      let start;
+      function tick(now) {
+        if (active !== job) return;
+        if (start === undefined) start = now;
+        const t = reduced?.matches ? 1 : clamp((now - start) / duration);
+        try {
+          if (t === 1) {
+            active = null;
+            draw(after);
+            resolve();
+            return;
+          }
+          render(t);
+          job.raf = requestAnimationFrame(tick);
+        } catch (error) {
+          active = null;
+          reject(error);
+        }
+      }
+      job.raf = requestAnimationFrame(tick);
+    });
+  }
+
+  return { draw, animate, cancel };
+}
