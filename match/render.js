@@ -86,12 +86,12 @@ function createRenderer(canvas) {
     ctx.restore();
   }
 
-  function paint(s, players, selected, b, time) {
+  function paint(s, players, selected, b, time, trail = null) {
     background(s.light);
     if (portrait) {
       players = players.map((p) => {
         const q = project(p);
-        q.dir = q.x < 300 ? 1 : -1;
+        q.dir = p.building ? p.dir : q.x < 300 ? 1 : -1;
         if (p.pose === 'dive') q.dir = q.x < 300 ? -1 : 1;
         return q;
       });
@@ -106,6 +106,7 @@ function createRenderer(canvas) {
         }
       }
     }
+    if (trail) showRun(trail);
     const sorted = players.slice().sort((a, b) => a.y - b.y);
     for (const p of sorted) {
       const d = p.scale ?? depth(p.y);
@@ -152,6 +153,83 @@ function createRenderer(canvas) {
       ctx.restore();
     }
     drawBall(b);
+  }
+
+  // Forward motion is measured in pitch units. The runner accelerates before
+  // the covering defender, who reacts after a short delay.
+  function buildUp(before, plan, t) {
+    const index = plan.runner;
+    const players = [],
+      p = before.p.map((a, i) => {
+        const end = plan.p[i],
+          dx = end.x - a.x,
+          dy = end.y - a.y;
+        const distance = Math.hypot(dx, dy * 1.65);
+        const start = i === index ? 0 : i < 4 ? 0.09 + i * 0.035 : 0.15 + (i % 3) * 0.04;
+        const q = clamp((t - start) / (1 - start));
+        const f = 0.33 * q + 0.67 * ease(q);
+        const moving = q > 0 && q < 1 && distance > 4;
+        const pos = { ...a, x: mix(a.x, end.x, f), y: mix(a.y, end.y, f) };
+        const dir = (portrait ? dy : dx) > 0 ? 1 : -1;
+        players.push({
+          ...pos,
+          i,
+          dir: moving ? dir : faces(i),
+          pose: moving ? 'run' : 'idle',
+          phase: f * distance * 0.109,
+          building: moving,
+        });
+        return pos;
+      });
+    const state = { ...before, p, live: true };
+    const dx = plan.p[index].x - before.p[index].x,
+      dy = plan.p[index].y - before.p[index].y;
+    if (dx > 20 && t > 0.05) state.last = { ...before.last, runner: index, dx, dy };
+    paint(state, players, before.owner, atBall(before), 1, { a: before.p[index], b: plan.p[index], t });
+    return state;
+  }
+
+  function showRun({ a, b, t }) {
+    const from = project(a),
+      to = project(b);
+    const dx = to.x - from.x,
+      dy = to.y - from.y,
+      length = Math.hypot(dx, dy);
+    if (length < 23) return;
+    ctx.save();
+    ctx.translate(from.x, from.y);
+    ctx.rotate(Math.atan2(dy, dx));
+    const fading = ctx.createLinearGradient(0, 0, length, 0);
+    fading.addColorStop(0, '#75ffe011');
+    fading.addColorStop(0.65, '#6dffed70');
+    fading.addColorStop(1, '#e2fff890');
+    ctx.fillStyle = fading;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length - 3, -6);
+    ctx.lineTo(length - 3, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([5, 8]);
+    ctx.lineDashOffset = -t * 26;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length - 8, 0);
+    ctx.strokeStyle = '#cafffae8';
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#d6fff5';
+    ctx.lineWidth = 3;
+    for (const end of [length - 12, length - 3]) {
+      ctx.beginPath();
+      ctx.moveTo(end - 6, -7);
+      ctx.lineTo(end, 0);
+      ctx.lineTo(end - 6, 7);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function reaches(fx) {
@@ -299,7 +377,11 @@ function createRenderer(canvas) {
       draw(after);
       return Promise.resolve();
     }
-    const render = action(before, after);
+    const lead = after.fx.runIn;
+    // Only replays start from the original shape. Live play is already at release.
+    const buildup = lead && !before.atRelease ? lead.ms * lead.t : 0;
+    const released = buildup ? { ...before, p: lead.release } : before;
+    const render = action(released, after);
     const duration = (after.fx.ms || 800) / speed;
     return new Promise((resolve, reject) => {
       const job = { resolve };
@@ -308,8 +390,13 @@ function createRenderer(canvas) {
       function tick(now) {
         if (active !== job) return;
         if (start === undefined) start = now;
-        const t = reduced?.matches ? 1 : clamp((now - start) / duration);
+        const t = reduced?.matches ? 1 : clamp((now - start - buildup / speed) / duration);
         try {
+          if (buildup && !reduced?.matches && (now - start) * speed < buildup) {
+            buildUp(before, lead, ((now - start) * speed) / lead.ms);
+            job.raf = requestAnimationFrame(tick);
+            return;
+          }
           if (t === 1) {
             active = null;
             draw(after);
@@ -327,5 +414,5 @@ function createRenderer(canvas) {
     });
   }
 
-  return { draw, animate, cancel, project, setPortrait, isPortrait: () => portrait };
+  return { draw, animate, cancel, buildUp, project, setPortrait, isPortrait: () => portrait };
 }

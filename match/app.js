@@ -85,6 +85,8 @@
     return c;
   }
   function change(name, playing = false) {
+    rememberShape();
+    stopRun();
     clearTimeout(autoTimer);
     replaying = false;
     view = name;
@@ -175,6 +177,96 @@
   tall.addEventListener('change', () => {
     if (view === 'play' && quick() && !locked) show();
   });
+  // One short piece of off-ball play per decision. The match clock only
+  // advances on a committed action. Clicking during a run uses the live shape.
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let movement = null,
+    animationTick = 0,
+    heldUntil = 0;
+  function stopRun() {
+    cancelAnimationFrame(animationTick);
+    animationTick = 0;
+    movement = null;
+    match.dataset.running = 'false';
+  }
+  function rememberShape() {
+    if (movement && movement.t > 0 && !movement.instant && view === 'play' && !locked) {
+      game.staged = movement.t;
+      persist();
+    }
+  }
+  window.addEventListener('pagehide', rememberShape);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rememberShape();
+  });
+  markers.addEventListener(
+    'pointerdown',
+    () => {
+      heldUntil = performance.now() + 540;
+    },
+    { passive: true },
+  );
+  markers.addEventListener(
+    'pointerup',
+    () => {
+      heldUntil = performance.now() + 100;
+    },
+    { passive: true },
+  );
+  function prepareRun() {
+    if (!quick() || defending() || s.done || s.clock <= 2) return;
+    const origin = game.frames.at(-1);
+    if (!movement || movement.origin !== origin) {
+      const plan = RunPlay.plan(origin);
+      if (!plan) return;
+      movement = { origin, plan, t: game.staged || 0, stamp: 0 };
+    }
+    if (lessMotion.matches || !speed) {
+      movement.t = 1;
+      movement.instant = true;
+    }
+    s = renderer.buildUp(origin, movement.plan, movement.t);
+  }
+  function startRun() {
+    if (!movement || !quick() || locked || defending() || s.done) return;
+    const m = movement;
+    cancelAnimationFrame(animationTick);
+    const runner = markers.querySelector('[data-index="' + m.plan.runner + '"]');
+    if (runner) runner.classList.add('runner');
+    if (m.t >= 1) {
+      match.dataset.running = 'false';
+      return;
+    }
+    match.dataset.running = 'true';
+    m.stamp = 0;
+    function tick(now) {
+      if (m !== movement || locked || !quick() || view !== 'play') return;
+      const elapsed = m.stamp ? Math.min(80, now - m.stamp) : 0;
+      m.stamp = now;
+      if (!dlg.open && !document.hidden && now > heldUntil) {
+        m.t = speed && !lessMotion.matches ? Math.min(1, m.t + (elapsed * speed) / m.plan.ms) : 1;
+        s = renderer.buildUp(m.origin, m.plan, m.t);
+        updateRunTargets();
+      }
+      if (m.t < 1) animationTick = requestAnimationFrame(tick);
+      else match.dataset.running = 'false';
+    }
+    animationTick = requestAnimationFrame(tick);
+  }
+  function updateRunTargets() {
+    // Preserve target nodes on a moving pitch, including through pointer-down.
+    for (const i of E.attackers) {
+      if (i === s.owner) continue;
+      const el = markers.querySelector('[data-index="' + i + '"]');
+      if (!el || E.offside(s, i) !== el.classList.contains('offside')) {
+        players();
+        markers.querySelector('[data-index="' + movement.plan.runner + '"]')?.classList.add('runner');
+        return;
+      }
+    }
+    avoidCollisions();
+  }
+
   function how() {
     modal('How to play');
     const easy = view === 'home' || quick();
@@ -183,7 +275,7 @@
           [
             'pass',
             'Tap a teammate to pass',
-            'The player in gold has the ball. Tap a teammate’s name or their player on the pitch to pass.',
+            'Gold marks the ball. Watch the dashed run. Tap a teammate or their name during the run or once they’re in space.',
           ],
           [
             'carry',
@@ -252,7 +344,11 @@
         body,
         quick() ? 'Full controls' : 'One-touch controls',
         () => {
+          if (movement) game.staged = movement.t;
+          cancelAnimationFrame(animationTick);
+          match.dataset.running = 'false';
           game.quick = !quick();
+          s = { ...s, live: quick() };
           persist();
           dlg.close();
           if (!locked) {
@@ -359,7 +455,7 @@
     for (const [i, club] of clubs.entries()) {
       const tile = btn(tabs, '', () => select(i), 'club');
       tile.style.setProperty('--club', club.color);
-      tile.insertAdjacentHTML('beforeend', crest(i));
+      tile.insertAdjacentHTML('beforeend', clubShirt(i));
       const labels = div(tile, '');
       block('b', labels, club.name);
       block('small', labels, club.style);
@@ -603,12 +699,20 @@
         preventScroll: true,
       });
   }
-  function fixtures() {
+  function fixtures(vary = false) {
     const roll = E.rng(chooseSeed()),
       order = [0, 1 + Math.floor(roll() * 2), 3 + Math.floor(roll() * 3)];
-    return order.flatMap((id) =>
-      [false, true].map((mirror) => ({ id, mirror, seed: Math.floor(roll() * 4294967295) })),
-    );
+    // Pair identical situations on opposite flanks, but vary the opening
+    // so a rematch doesn't always start with the same crossing opportunity.
+    if (vary)
+      for (let j = order.length - 1; j > 0; j--) {
+        const k = Math.floor(roll() * (j + 1));
+        [order[k], order[j]] = [order[j], order[k]];
+      }
+    return order.flatMap((id) => {
+      const left = vary && roll() < 0.5;
+      return [left, !left].map((mirror) => ({ id, mirror, seed: Math.floor(roll() * 4294967295) }));
+    });
   }
   function kickoff() {
     game = {
@@ -620,7 +724,7 @@
       score: [0, 0],
       results: [],
       round: 0,
-      fixtures: fixtures(),
+      fixtures: fixtures(temp.mode === 'cpu'),
     };
     startAttack();
   }
@@ -731,6 +835,8 @@
     const f = game.fixtures[game.round];
     s = E.fresh(f.id, game.decks[side()], f.seed, !!side(), f.mirror, game.difficulty);
     s.clubs = game.clubs || [0, 1];
+    if (quick()) s.live = true;
+    delete game.staged;
     game.frames = [s];
     secret = null;
     resetView();
@@ -741,6 +847,12 @@
     change('play', true);
     game = old;
     s = old.frames.at(-1);
+    if (game.mode === 'cpu') s = { ...s, live: quick() };
+    if (!quick() && game.staged && !s.away && !s.done) {
+      const plan = RunPlay.plan(s);
+      movement = { origin: game.frames.at(-1), plan, t: game.staged, stamp: 0 };
+      s = { ...renderer.buildUp(s, plan, game.staged), live: false };
+    }
     secret = null;
     resetView();
     show();
@@ -836,13 +948,31 @@
     match.dataset.phase = defending() ? 'defence' : 'attack';
     teamline.replaceChildren();
     const c = gameClub(side());
+    match.style.setProperty('--time-left', (current.clock / 30) * 100 + '%');
+    match.style.setProperty('--home-ink', clubs[gameClub(0)].color);
+    match.style.setProperty('--away-ink', clubs[gameClub(1)].color);
     if (quick() && !playback) {
       if (!current.done && !s.away) {
-        const who = E.stat(current, current.owner).name;
-        const tag = div(teamline, 'balltag');
-        appendIcon(tag, 'ball');
-        const tip = current.turn ? quickRecap().defence : who + ' has the ball';
-        block('b', tag, tip);
+        const holder = E.stat(current, current.owner);
+        const onBall = div(teamline, 'balltag active-player');
+        portrait(onBall, holder.id, c);
+        const name = div(onBall, 'who-now');
+        block('small', name, 'On the ball');
+        block('b', name, holder.name);
+        if (movement && current.clock > 2) {
+          const run = div(teamline, 'runner-read');
+          const copy = div(run, 'who-now');
+          block('small', copy, movement.plan.label);
+          block('b', copy, E.stat(current, movement.plan.runner).name);
+          appendIcon(run, 'run');
+        } else {
+          block(
+            'span',
+            teamline,
+            current.turn ? quickRecap().defence : 'Look for a free teammate',
+            'sub',
+          );
+        }
       }
     } else if (!current.done) {
       const tag = div(teamline, 'balltag');
@@ -1098,7 +1228,23 @@
         };
         if (!def && boxes.some((q) => overlaps(q, tap, 1))) continue;
         if (used.some((q) => overlaps(q, mark, 2))) continue;
+        const crossesPlayer =
+          quick() &&
+          people.some((person, k) => {
+            if (k === i) return false;
+            const x = person.x - point.x,
+              v = person.y - point.y;
+            const f = (x * dx + v * y) / (dx * dx + y * y || 1);
+            return (
+              f > 0.08 &&
+              f < 1 &&
+              Math.abs(x - dx * f) < person.w * 0.72 &&
+              Math.abs(v - y * f) < person.h * 0.48
+            );
+          });
         const cost =
+          (crossesPlayer ? 110 : 0) +
+          (b.previous && Math.hypot(b.previous.x - dx, b.previous.y - y) > 18 ? 13 : 0) +
           people.filter((q) => overlaps(q, mark, 1)).length * 130 +
           Math.abs(dx) +
           Math.abs(y) +
@@ -1111,6 +1257,7 @@
         continue;
       }
       const { tap, mark } = best;
+      if (quick()) b.previous = { x: mark.x - point.x, y: mark.y - point.y };
       if (!def) boxes.push(tap);
       used.push(mark);
       b.style.left = tap.x + 'px';
@@ -1370,8 +1517,9 @@
     clearTimeout(autoTimer);
     setCamera();
     const hide = page === 'handover';
+    prepareRun();
     board();
-    renderer.draw(s, defending() || s.done || hide ? -1 : active);
+    if (!movement || !quick()) renderer.draw(s, defending() || s.done || hide ? -1 : active);
     drawMove(target, s, null);
     if (!s.done && !hide) {
       if (currentAction) drawMove(target, s, currentAction);
@@ -1385,8 +1533,10 @@
     banner('');
     match.dataset.page = s.done ? 'end' : defending() ? 'defend' : page;
     if (s.done) endUI();
-    else if (quick()) simpleUI();
-    else if (defending()) defendUI();
+    else if (quick()) {
+      simpleUI();
+      startRun();
+    } else if (defending()) defendUI();
     else attackUI();
     // Bring the final action into reach on compact phones without losing the pitch.
     const bottom = pad.getBoundingClientRect().bottom;
@@ -1399,6 +1549,9 @@
     if (locked || s.done) return;
     const id = session,
       after = E.play(s, a, call);
+    if (movement && movement.t > 0) after.fx.runIn = { ...movement.plan, t: movement.t, release: s.p };
+    stopRun();
+    delete game.staged;
     locked = true;
     markers.replaceChildren();
     drawMove(target, s, null);
@@ -1415,9 +1568,10 @@
         : after.fx.signature || E.styles[a.style],
       !quick() && !!after.fx.signature,
     );
-    await renderer.animate(s, after, speed);
+    await renderer.animate({ ...s, atRelease: true }, after, speed);
     if (session !== id) return;
     s = after;
+    if (game.mode === 'cpu') s.live = quick();
     game.frames.push(s);
     if (s.done) {
       const res = E.report(s);
@@ -1599,6 +1753,35 @@
       ),
     );
   }
+  function matchStats(end) {
+    const stats = [0, 1].map((side) => {
+      const actions = game.results
+        .filter((_, i) => i % 2 === side)
+        .flatMap((turn) => turn.frames.slice(1).map((f) => f.fx));
+      const shots = actions.filter((f) => f.action.type === 'shot');
+      const passes = actions.filter((f) => f.action.type === 'pass');
+      return [
+        shots.length,
+        shots.filter((f) => ['save', 'goal'].includes(f.outcome)).length,
+        passes.filter((f) => !f.outcome).length,
+      ];
+    });
+    const chart = div(end, 'match-stats');
+    for (const [i, title] of ['Shots', 'On target', 'Passes completed'].entries()) {
+      const a = stats[0][i],
+        b = stats[1][i];
+      const row = div(chart, 'stat-pair');
+      for (const [side, n] of [a, b].entries()) {
+        if (side === 1) block('span', row, title);
+        const stat = div(row, 'stat-team');
+        block('b', stat, String(n));
+        const bar = div(stat, 'stat-track');
+        const fill = div(bar, '');
+        fill.style.width = (n / Math.max(a, b, 1)) * 100 + '%';
+        fill.style.background = clubs[gameClub(side)].color;
+      }
+    }
+  }
   function summary() {
     change('summary');
     const [a, b] = game.score;
@@ -1613,6 +1796,7 @@
         block('small', club, teamName(i));
         if (!i) result.prepend(club);
       }
+      matchStats(end);
       const row = div(end, 'duo');
       btn(row, 'Home', home);
       btn(
@@ -1622,7 +1806,7 @@
           game.round = 0;
           game.results = [];
           game.score = [0, 0];
-          game.fixtures = fixtures();
+          game.fixtures = fixtures(true);
           startAttack();
         },
         'primary',

@@ -344,6 +344,16 @@ globalThis.MatchEngine = (() => {
   function autoDef(s) {
     const b = s.p[s.owner],
       r = rng(s.seed ^ 0x9012ab)();
+    if (s.live === true && !s.away && s.difficulty > 0) {
+      // Choose a call from the current picture, before any attacking move is known.
+      const gap = nearest(s.p, b),
+        cover = lane(s.p, b, { x: 710, y: 274 }).near < 43;
+      if (b.x > 553 && Math.abs(b.y - 274) < 49 && !cover && gap > 67 && s.p[8].x > b.x + 36)
+        return 'rush';
+      if (gap < 82 || (gap < 136 && b.x < 400)) return 'press';
+      if (s.last?.type === 'run' || isWing(b)) return 'track';
+      return cover ? 'hold' : 'press';
+    }
     if (b.x > 517 && central(b) && nearest(s.p, b) > 73 && r > 0.39) return 'rush';
     const shape = scenes[s.scene].shape;
     if (resistance(s) === 0 && r < 0.48) return 'hold';
@@ -428,7 +438,8 @@ globalThis.MatchEngine = (() => {
       presser = closest(old, b);
     const speed =
       (0.84 + 0.16 * resistance(s)) * (a.type === 'shot' ? 0.17 : a.type === 'pass' ? 0.55 : 1);
-    const mark = new Set();
+    const coached = s.live === true && !s.away && s.difficulty > 0;
+    const mark = new Set(coached ? [s.owner] : []);
     for (const j of [4, 7, 5, 6]) {
       const d = p[j],
         base = scenes[s.scene].xy[j],
@@ -439,7 +450,32 @@ globalThis.MatchEngine = (() => {
         },
         step = 79;
       if (j === 6) target.x = clamp(ball.x + 25, 245, 464);
-      if (call === 'press' && j === presser) {
+      if (coached) {
+        // One player closes the carrier. Each other defender takes a different
+        // threat, stepping across the supply line or covering the goal side.
+        // Assignments are made from the positions before the ball is released.
+        if (j === presser) {
+          const ahead = call === 'press' ? 39 : 62;
+          const f = Math.min(0.42, ahead / Math.max(80, 710 - b.x));
+          target = { x: b.x + ahead, y: b.y + (274 - b.y) * f };
+          step = call === 'press' ? 125 : 93;
+        } else {
+          const threats = attackers.filter((i) => !mark.has(i));
+          const danger = (i) => dist(old[i], d) - 0.18 * old[i].x + 0.37 * Math.abs(old[i].y - 274);
+          const id = threats.sort((u, v) => danger(u) - danger(v))[0];
+          mark.add(id);
+          const r = old[id],
+            high = r.x > 365 && central(r);
+          const cut = !high && b.x > r.x && call === 'track';
+          target = cut
+            ? { x: r.x + (b.x - r.x) * 0.22, y: r.y + (b.y - r.y) * 0.22 }
+            : {
+                x: Math.max(r.x + 55, b.x + 26),
+                y: r.y + (274 - r.y) * (call === 'hold' ? 0.36 : 0.16),
+              };
+          step = high ? 105 : 84;
+        }
+      } else if (call === 'press' && j === presser) {
         target = { x: ball.x + 19, y: ball.y };
         step = 132;
       } else if (call === 'rush' && j === presser) {
@@ -463,11 +499,11 @@ globalThis.MatchEngine = (() => {
         target.x = 565;
         step = 100;
       }
-      if (a.type === 'shot' && call === 'hold') {
+      if (!coached && a.type === 'shot' && call === 'hold') {
         target = { x: d.x, y: d.y + (274 - d.y) * 0.48 };
         step = 48;
       }
-      if (a.type === 'shot' && call === 'press' && j === presser) {
+      if (!coached && a.type === 'shot' && call === 'press' && j === presser) {
         target = { x: ball.x + 46, y: ball.y };
         step = 202;
       }
@@ -480,7 +516,10 @@ globalThis.MatchEngine = (() => {
     const targetX = rush
       ? clamp(ball.x + 50, 527, 661)
       : clamp(675 - Math.max(0, ball.x - 485) * 0.16, 621, 678);
-    const dy = clamp((ball.y - 274) * 0.24, -24, 24);
+    // Anticipate the angle of the ball, never the chosen corner.
+    const dy = coached
+      ? clamp(((ball.y - 274) * (710 - targetX)) / Math.max(95, 710 - ball.x), -17, 17)
+      : clamp((ball.y - 274) * 0.24, -24, 24);
     p[8] = {
       ...keeper,
       x: keeper.x + clamp(targetX - keeper.x, -(rush ? 116 : 44), 36) * (a.type === 'shot' ? 0.5 : 1),
@@ -558,6 +597,31 @@ globalThis.MatchEngine = (() => {
       0.06,
       0.97,
     );
+    if (s.live === true) {
+      // Same finishing geometry for both sides. Distance buys the keeper time,
+      // a narrow angle hides the far corner, and defenders can screen a curling shot.
+      const range = clamp((distance - 205) / 215, 0, 1);
+      const acute = clamp((angle - 0.21) / 0.75, 0, 1);
+      const close = clamp((80 - pressure) / 45, 0, 1);
+      const obstruction = clamp((39 - screen.near) / 32, 0, 1);
+      const covered = block + (1 - block) * obstruction * (high ? 0.1 : bend ? 0.43 : 0.34);
+      const accurate = on * (1 - 0.38 * range - 0.18 * acute - 0.11 * close);
+      const clear = clamp((290 - distance) / 95, 0, 1) * (1 - close) * (1 - obstruction) * (1 - acute);
+      const finish =
+        Math.min(0.97, score + 0.085 * clear) *
+        (1 - 0.72 * range) *
+        (1 - 0.75 * acute) *
+        (1 - 0.21 * close);
+      return {
+        screen,
+        block: covered,
+        on: accurate,
+        score: finish,
+        target,
+        quality: (1 - covered) * accurate * finish,
+        signature,
+      };
+    }
     return { screen, block, on, score, target, quality: (1 - block) * on * score, signature };
   }
   function passCheck(s, i, style) {
@@ -642,10 +706,56 @@ globalThis.MatchEngine = (() => {
       .map((a) => ({ a, ...evaluate(s, a) }))
       .sort((a, b) => b.value - a.value);
   }
+  function buildAttack(s, list, r) {
+    // Compare shooting now with reaching a better shooting position. This uses
+    // the visible defence only, without resolving a turn or sampling its result.
+    const b = s.p[s.owner],
+      space = nearest(s.p, b);
+    for (const item of list) {
+      const { a, risk, value } = item;
+      const variation = r() * [0.31, 0.13, 0.06][s.difficulty];
+      if (a.type === 'shot') {
+        item.weight =
+          (value - 0.19) / 1.32 + variation * 0.72 + (s.clock <= 4 ? 2 : 0.13 + 0.04 * s.turn);
+        continue;
+      }
+      if (a.type === 'run') {
+        const runner = attackMovement(s, a)[a.i];
+        const draws = a.i === 0 && isWing(b) && central(runner) && runner.x > 500;
+        const clean = Math.min(1, nearest(s.p, runner) / 90);
+        item.weight =
+          0.47 * value +
+          variation +
+          (!s.turn && space > 74 ? 0.08 + (draws ? 0.2 : 0.1) * clean : -0.15);
+        continue;
+      }
+      const pass = a.type === 'pass',
+        owner = pass ? a.i : s.owner;
+      const p = attackMovement(s, a),
+        spot = p[owner],
+        shape = { ...s, p, owner, last: a };
+      const quality = Math.max(
+        ...['near', 'far'].flatMap((aim) =>
+          ['shot', 'finesse', 'chip'].map((style) => shots(shape, style, aim).quality),
+        ),
+      );
+      const room = nearest(s.p, spot);
+      const travel = (dist(b, { x: 710, y: 274 }) - dist(spot, { x: 710, y: 274 })) / 485;
+      const wall = pass ? 0 : lane(s.p, b, spot).near < 28 ? 0.18 : 0;
+      const safety = pass
+        ? risk * clamp(room / 76, 0.38, 1)
+        : Math.min(risk, clamp(room / 90, 0.38, 0.96));
+      item.weight = variation + 0.17 * value + safety * (0.22 + 0.64 * quality + 0.22 * travel) - wall;
+      if (!pass && a.style === 'step' && space < 65) item.weight += 0.055;
+      if (s.last?.type === a.type && travel < 0.08) item.weight -= 0.075;
+    }
+    return list.sort((a, b) => b.weight - a.weight)[0].a;
+  }
   function cpu(s) {
     const r = rng(s.seed ^ 0x7f123d),
       b = s.p[s.owner],
       list = best(s);
+    if (s.live === true && s.away && s.difficulty > 0) return buildAttack(s, list, r);
     for (const item of list) {
       const a = item.a;
       item.weight = item.value + r() * (s.difficulty === 0 ? 0.37 : s.difficulty === 1 ? 0.19 : 0.07);
